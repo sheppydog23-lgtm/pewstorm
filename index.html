@@ -5,9 +5,9 @@
 (async function(){
  var N=5,parts=new Array(N),done=0,p=document.getElementById("p");
  try{
-  await Promise.all(parts.map(async function(_,i){
+  await Promise.all(Array.from({length:N},function(_,i){return (async function(){
    var r=await fetch("p"+(i+1)+".txt");if(!r.ok)throw new Error("part "+(i+1)+" "+r.status);
-   parts[i]=await r.text();done++;p.textContent=done+" / "+N;
+   parts[i]=await r.text();done++;p.textContent=done+" / "+N;})();
   }));
   var h=parts.join("");parts=null;
   document.open();document.write(h);document.close();
