@@ -10250,7 +10250,9 @@ function updateView(dt){
       if(RD){RD=null;if(heroObj)heroObj.rotation.set(0,yaw,0);}
       return _uv(dt);
     }
-    if(!RD){const p=camera.position;RD=make(heroObj,p.x,p.y-PLAYER_HEIGHT,p.z,_hv.vf,_hv.vr,yaw,verticalVelocity);}
+    if(!RD){const p=camera.position;RD=make(heroObj,p.x,p.y-PLAYER_HEIGHT,p.z,_hv.vf,_hv.vr,yaw,verticalVelocity);
+      try{const B=window.__blast;if(B&&performance.now()-B.t<500){const dx=p.x-B.x,dz=p.z-B.z,d=Math.hypot(dx,dz)||1,f=Math.max(.35,1-d/B.R)*B.P;
+        RD.v.x+=dx/d*f*.55;RD.v.z+=dz/d*f*.55;RD.v.y+=5+f*.32;RD.wx+=(Math.random()-.5)*f*.5;RD.wz+=(Math.random()-.5)*f*.5;RD.wy+=(Math.random()-.5)*f*.3;}}catch(e){}}
     _uv(dt);step(RD,heroObj,dt);
     const third=(settings.view==="third"||(window.WPEM&&WPEM.active()))&&heroObj&&heroObj.visible;
     if(!third&&!mpd){   /* first person: the camera rides the ragdoll's head */
@@ -14800,4 +14802,41 @@ function lightBudgetTick(now){
         if(dist>=bd||dist<.4)continue;
         /* only mines ahead of the bot, toward the player */
         const px=camera.position.x-bp.x,pz=camera.position.z-bp.z,pl=Math.hypot(px,pz)||1;
-        if((dx*px+dz*pz)/(dist*pl)<.3)
+        if((dx*px+dz*pz)/(dist*pl)<.3)continue;
+        best=m;bd=dist;
+      }
+      if(!best)continue;
+      const mp=best.m.position,dx=(mp.x-bp.x)/bd,dz=(mp.z-bp.z)/bd;
+      const pull=.2+.5*(1-bd/NUDGE_R);          /* gentle far away, stronger up close */
+      const next=bp.clone();
+      next.x+=dx*b.speed*pull*d;next.z+=dz*b.speed*pull*d;
+      if(!botCollides(next,b)){bp.x=next.x;bp.z=next.z;}
+    }
+  }
+
+  function updateShock(d){
+    for(let i=shock.length-1;i>=0;i--){
+      const s=shock[i];s.t+=d;
+      const k=Math.min(1,s.t/s.max);
+      s.m.scale.setScalar(s.rad*(.15+.85*k)*1.0);
+      s.m.material.opacity=.85*(1-k);
+      if(k>=1){scene.remove(s.m);s.m.geometry.dispose();s.m.material.dispose();shock.splice(i,1);}
+    }
+  }
+
+  function clearAll(){
+    for(const g of grenades)scene.remove(g.m);
+    for(const m of mines)scene.remove(m.m);
+    for(const s of shock)scene.remove(s.m);
+    grenades.length=0;mines.length=0;shock.length=0;
+  }
+
+  /* v208: DEFLECT catches spherical kabooms and kaboom plates near you: they are defused (no damage to anyone here) and the caller counts them so the player can be launched. */
+  GM.parry=function(c,R){
+    let n=0;
+    for(let i=grenades.length-1;i>=0;i--){
+      const g=grenades[i],q=g.m.position;
+      if(q.distanceTo(c)>R)continue;
+      try{createBurst(q.clone(),0x63ff9b,24,1.2);}catch(e){}
+      scene.remove(g.m);grenades.splice(i,1);n++;
+  

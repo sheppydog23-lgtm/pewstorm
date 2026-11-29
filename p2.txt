@@ -1,41 +1,4 @@
-continue;
-        best=m;bd=dist;
-      }
-      if(!best)continue;
-      const mp=best.m.position,dx=(mp.x-bp.x)/bd,dz=(mp.z-bp.z)/bd;
-      const pull=.2+.5*(1-bd/NUDGE_R);          /* gentle far away, stronger up close */
-      const next=bp.clone();
-      next.x+=dx*b.speed*pull*d;next.z+=dz*b.speed*pull*d;
-      if(!botCollides(next,b)){bp.x=next.x;bp.z=next.z;}
-    }
   }
-
-  function updateShock(d){
-    for(let i=shock.length-1;i>=0;i--){
-      const s=shock[i];s.t+=d;
-      const k=Math.min(1,s.t/s.max);
-      s.m.scale.setScalar(s.rad*(.15+.85*k)*1.0);
-      s.m.material.opacity=.85*(1-k);
-      if(k>=1){scene.remove(s.m);s.m.geometry.dispose();s.m.material.dispose();shock.splice(i,1);}
-    }
-  }
-
-  function clearAll(){
-    for(const g of grenades)scene.remove(g.m);
-    for(const m of mines)scene.remove(m.m);
-    for(const s of shock)scene.remove(s.m);
-    grenades.length=0;mines.length=0;shock.length=0;
-  }
-
-  /* v208: DEFLECT catches spherical kabooms and kaboom plates near you: they are defused (no damage to anyone here) and the caller counts them so the player can be launched. */
-  GM.parry=function(c,R){
-    let n=0;
-    for(let i=grenades.length-1;i>=0;i--){
-      const g=grenades[i],q=g.m.position;
-      if(q.distanceTo(c)>R)continue;
-      try{createBurst(q.clone(),0x63ff9b,24,1.2);}catch(e){}
-      scene.remove(g.m);grenades.splice(i,1);n++;
-    }
     for(let i=mines.length-1;i>=0;i--){
       const m=mines[i],q=m.m.position;
       if(Math.hypot(q.x-c.x,q.y-(c.y-PLAYER_HEIGHT),q.z-c.z)>R)continue;
@@ -7576,7 +7539,7 @@ function corpse(bot){
     if(c.t>=1.95){scene.remove(g);corpses.splice(i,1);}
   }})();
 const _dbO=damageBot;
-damageBot=function(bot,damage,hp,color){const was=bot&&bot.alive;const r=_dbO.apply(this,arguments);if(was&&!bot.alive)try{corpse(bot);}catch(e){console.warn("corpse",e);}return r;};
+damageBot=function(bot,damage,hp,color){const was=bot&&bot.alive;const r=_dbO.apply(this,arguments);if(was&&!bot.alive&&!window.__botRagdoll)try{corpse(bot);}catch(e){console.warn("corpse",e);}return r;};
 })();
 </script>
 <script id="v84Gun7">
@@ -9209,4 +9172,66 @@ function typeStep(d){
       if(b._dash>0){
         b._dash-=d;moveBot(b,b._dv[0]*d,b._dv[1]*d);
         if(Math.random()<d*45)burst(new THREE.Vector3(p.x,1.6,p.z),0x42f5ff,5,.7);
-    
+      }else{
+        b._dt=(b._dt===undefined?1+Math.random()*2:b._dt)-d;
+        if(b._dt<=0&&dist<62&&dist>5){
+          const nx=dx/dist,nz=dz/dist,side=Math.random()<.5?-1:1,toward=Math.random()<.45;
+          b._dv=toward?[nx*28,nz*28]:[-nz*side*28,nx*side*28];
+          b._dash=.26;b._dt=2.3+Math.random()*2;burst(new THREE.Vector3(p.x,1.6,p.z),0x42f5ff,16,1.2);
+        }
+      }
+    }else if(k==="berserk"){
+      if(b._od>0){
+        b._od-=d;b.cooldown-=d*1.3;b._aura.rotation.z+=d*6;b._aura.scale.setScalar(1+.12*Math.sin(performance.now()*.02));
+        if(Math.random()<d*10)burst(new THREE.Vector3(p.x,2,p.z),0xff5a2a,4,.8);
+        if(b._od<=0){b.speed=b._sp0;b._aura.visible=false;}
+      }else{
+        b._oc=(b._oc===undefined?3+Math.random()*5:b._oc)-d;
+        if(b._oc<=0&&dist<72){b._od=4.5;b._oc=11+Math.random()*4;b.speed=b._sp0*1.55;b._aura.visible=true;burst(new THREE.Vector3(p.x,2,p.z),0xff5a2a,26,1.6);}
+      }
+    }else if(k==="sniper"){
+      if(dist<30)moveBot(b,-dx/dist*b.speed*1.7*d,-dz/dist*b.speed*1.7*d);
+      if(b._chg>0){
+        b._chg-=d;
+        const l=b._laser;
+        if(l){const o=new THREE.Vector3(p.x,p.y+2.1,p.z),t=cp.clone();t.y-=.4;const len=o.distanceTo(t);l.position.copy(o).add(t).multiplyScalar(.5);l.scale.set(1,1,len);l.lookAt(t);l.material.opacity=.35+.5*Math.min(1,(.8-b._chg)/.8);}
+        if(b._chg<=0){
+          killLaser(b);
+          const o=new THREE.Vector3(p.x,p.y+2.1,p.z),dir=cp.clone().sub(o).normalize(),df=getDifficulty();
+          const m=new THREE.Mesh(new THREE.SphereGeometry(.16,8,8),bm(0x7dff6a));m.position.copy(o);scene.add(m);
+          projectiles.push({mesh:m,velocity:dir.multiplyScalar(120),damage:24*df.damage,owner:"enemy",shooter:b,life:3,ricochet:false,explosive:false,bounces:0,maxBounces:0,weaponColor:0x7dff6a});
+          burst(o,0x7dff6a,10,1);b._sc=2.6+Math.random()*1.2;
+        }
+      }else{
+        b._sc=(b._sc===undefined?1+Math.random()*2:b._sc)-d;
+        if(b._sc<=0&&dist>16&&dist<90&&hasLineOfSight(b)){
+          b._chg=.8;
+          const l=new THREE.Mesh(new THREE.BoxGeometry(.05,.05,1),new THREE.MeshBasicMaterial({color:0xff3b3b,transparent:true,opacity:.4,toneMapped:false,depthWrite:false}));
+          scene.add(l);b._laser=l;LASERS.push(l);
+        }
+      }
+    }
+  }
+}
+window.__botTypeStep=typeStep;
+const _ub=updateBots;
+updateBots=function(d){
+  const r=_ub.apply(this,arguments);
+  try{typeStep(d);}catch(e){console.warn("typeStep",e);}
+  return r;
+};
+
+/* ---------- weapons: gunslinger swaps by range, heavy fires slow big shells, sniper fires its own charged bolt ---------- */
+const _es=enemyShoot;
+enemyShoot=function(bot){
+  const k=bot&&bot.type;
+  if(!k||k==="dasher"||k==="berserk")return _es.apply(this,arguments);
+  if(k==="sniper")return;
+  if(k==="heavy"){
+    const n=projectiles.length;_es.apply(this,arguments);
+    const pr=projectiles[projectiles.length-1];
+    if(projectiles.length>n&&pr){pr.damage*=1.6;try{pr.mesh.scale.setScalar(2);}catch(e){}}
+    bot._cdMul=1.5;return;
+  }
+  /* gunslinger */
+  const cp=ca
