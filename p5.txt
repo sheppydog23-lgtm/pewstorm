@@ -1,4 +1,7 @@
-5);
++.25,w.z+Math.cos(a)*3.2,w.x,w.y,w.z,lerp(38,30,(t-8.9)/.9),.05,sh+.03);
+  }else if(t>=9.8&&t<10.2){                          /* extreme close-up: his eyes catch fire */
+    const k=(t-9.8)/.4;
+    scCam(B.x+.1,5.78,B.z+lerp(3.6,3.1,k),B.x,5.82,B.z+.9,lerp(21,16,k),0,sh+.05);
   }else if(t>=11.9&&t<13.2){                         /* close-up: the beckoning hand, low angle */
     const w=hand(R,V()),k=(t-11.9)/1.3;
     scCam(w.x-lerp(2.8,1.9,k),w.y-.9,w.z+lerp(3.6,2.7,k),w.x,w.y+.1,w.z,lerp(44,32,k),-.12,sh+.02);
@@ -5796,7 +5799,7 @@ body.mbOn #aiChip{top:auto;bottom:calc(60px + env(safe-area-inset-bottom,0px))}
   }
   /* the duel borrows the Classic round: put the player's own mode choice back afterwards, and name the result properly */
   try{const pm=sessionStorage.getItem("wpDuelPrev");if(pm){sessionStorage.removeItem("wpDuelPrev");const ms=$("modeSelect");if(ms&&[...ms.options].some(o=>o.value===pm)){ms.value=pm;ms.dispatchEvent(new Event("input",{bubbles:true}));ms.dispatchEvent(new Event("change",{bubbles:true}));}}}catch(e){}
-  {const _eg=endGame;endGame=function(won,msg){if(window.__aiWatchOn){let was=false;try{was=gameOver;}catch(e){}const n=(brain()||{}).name||"STORM AI";if(!msg)msg=won?n+" CLEARED IT":n+" WAS ZAPPED";const r=_eg.call(this,won,msg);if(!was){try{watchEnd(won);}catch(e){console.warn(e);}}return r;}if(window.__aiDuelOn&&!msg){const n=(brain()||{}).name||"STORM AI";msg=won?"YOU BEAT "+n:n+" WINS";}return _eg.call(this,won,msg);};}
+  {const _eg=endGame;endGame=function(won,msg){if(window.__aiWatchOn){document.body.classList.add("aiEnd");let was=false;try{was=gameOver;}catch(e){}const n=(brain()||{}).name||"STORM AI";if(!msg)msg=won?n+" CLEARED IT":n+" WAS ZAPPED";const r=_eg.call(this,won,msg);if(!was){try{watchEnd(won);}catch(e){console.warn(e);}}return r;}if(window.__aiDuelOn&&!msg){const n=(brain()||{}).name||"STORM AI";msg=won?"YOU BEAT "+n:n+" WINS";}return _eg.call(this,won,msg);};}
 
   /* ================= WATCH IT PLAY: a real round of Classic, real map, real bots, and the AI holds the controls =================
      Nothing is simulated here. Each frame, just before the game moves the player, the AI decides what a player would do and
@@ -5822,6 +5825,25 @@ body.mbOn #aiChip{top:auto;bottom:calc(60px + env(safe-area-inset-bottom,0px))}
       chip.querySelector("button").addEventListener("click",e=>{e.stopPropagation();try{sessionStorage.removeItem("wpAIWatch");sessionStorage.setItem("wpAIOpen","1");}catch(x){}restoreStats();location.reload();});}
     chip.querySelector("span").textContent=t;chip.querySelector("button").textContent=btn||"STOP";chip.style.display="flex";}
   function restoreStats(){try{if(W.stats&&window.wpStatsIO)window.wpStatsIO.save(JSON.parse(W.stats));}catch(e){}}
+  /* v282: end-of-round card for the AI (the player's results and rank screens are not shown) */
+  let card=null,cardIv=0;
+  function nextRound(){clearInterval(cardIv);if(card)card.remove();card=null;restoreStats();try{sessionStorage.setItem("wpAIWatch","1");}catch(e){}location.reload();}
+  function stopTraining(){clearInterval(cardIv);if(card)card.remove();card=null;restoreStats();try{sessionStorage.removeItem("wpAIWatch");sessionStorage.setItem("wpAIOpen","1");}catch(e){}location.reload();}
+  function roundCard(r){
+    if(card)card.remove();
+    card=document.createElement("div");card.id="aiNext";
+    card.innerHTML='<div class="stLine"></div><div class="stEye">AI STUDIO · ROUND '+r.round+'</div><h2></h2>'+
+      '<div class="aiNs"><span><b>'+r.kills+'/'+r.of+'</b>BOTS</span><span><b>'+r.F+'</b>SCORE</span><span class="'+(r.good?"g":"")+'"><b>'+(r.good?"&#10003;":"&#8226;")+'</b>'+r.verdict+'</span></div>'+
+      '<div class="aiNt">NEXT ROUND IN <b>6</b></div><div class="aiNb"><button type="button" class="go">NEXT ROUND<small>ENTER</small></button><button type="button" class="st">STOP TRAINING</button></div>';
+    card.querySelector("h2").textContent=r.name+(r.won?" CLEARED THE ROUND":" WENT DOWN");
+    document.body.appendChild(card);
+    card.querySelector(".go").addEventListener("click",e=>{e.stopPropagation();nextRound();});
+    card.querySelector(".st").addEventListener("click",e=>{e.stopPropagation();stopTraining();});
+    let left=6;const tb=card.querySelector(".aiNt b");
+    cardIv=setInterval(()=>{left--;if(!card){clearInterval(cardIv);return;}if(left<=0){nextRound();return;}tb.textContent=left;},1000);
+  }
+  /* Enter belongs to the card while it is up (the hidden results screen also listens for Enter) */
+  addEventListener("keydown",e=>{if(!card)return;if(e.code==="Enter"||e.code==="NumpadEnter"){e.preventDefault();e.stopImmediatePropagation();nextRound();}else if(e.code==="Escape"){e.preventDefault();e.stopImmediatePropagation();stopTraining();}},true);
   function watch(){
     const ms=$("modeSelect"),sb=$("startButton");if(!ms||!sb)return;
     try{if(typeof started!=="undefined"&&started)return;}catch(e){}
@@ -5833,8 +5855,8 @@ body.mbOn #aiChip{top:auto;bottom:calc(60px + env(safe-area-inset-bottom,0px))}
     window.__aiWatchOn=true;W.tgt=null;W.prev=new Map();W.un=0;W.chk=0;
     sb.click();
     let n=0;const iv=setInterval(()=>{n++;let go=false;try{go=started&&bots.length>0;}catch(e){}
-      if(!go){if(n>80){clearInterval(iv);window.__aiWatchOn=false;}return;}
-      clearInterval(iv);W.on=true;W.yaw=yaw;W.pitch=0;W.lx=camera.position.x;W.lz=camera.position.z;W.n0=bots.filter(b=>!b.isAI).length;W.wp=pickWeapon();W.wpT=.6;
+      if(!go){if(n>80){clearInterval(iv);window.__aiWatchOn=false;document.documentElement.classList.remove("aiChain");}return;}
+      clearInterval(iv);W.on=true;document.documentElement.classList.remove("aiChain");W.yaw=yaw;W.pitch=0;W.lx=camera.position.x;W.lz=camera.position.z;W.n0=bots.filter(b=>!b.isAI).length;W.wp=pickWeapon();W.wpT=.6;
       chipShow(p.name+" IS PLAYING · ROUND "+(C.n+1)+" · "+(W.champ?"ITS BEST HABITS":"TRYING NEW HABITS")+" · V = VIEW · ESC = PAUSE");
       try{banner(p.name+" HAS THE CONTROLS",2400);}catch(e){}
     },100);
@@ -5852,11 +5874,8 @@ body.mbOn #aiChip{top:auto;bottom:calc(60px + env(safe-area-inset-bottom,0px))}
     C.n++;C.best=Math.max(C.best|0,F);const x=C.w[W.wp]=C.w[W.wp]||{n:0,sum:0};x.n++;x.sum+=F;
     C.last={F,kept,champ:W.champ,won:!!won,kills,of:W.n0,w:W.wp};keep();
     setTimeout(restoreStats,0);setTimeout(restoreStats,400);setTimeout(restoreStats,1500);
-    let left=7;const line=()=>p.name+(won?" CLEARED THE ROUND":" WENT DOWN")+" · "+kills+" OF "+W.n0+" BOTS · SCORE "+F+" · "+(W.champ?"BASELINE ROUND":kept?"BETTER: NEW HABITS KEPT":"NO BETTER: OLD HABITS STAY")+" · NEXT ROUND IN "+left;
-    chipShow(line(),"STOP TRAINING");
-    const iv=setInterval(()=>{left--;if(!chip||chip.style.display==="none"){clearInterval(iv);return;}
-      if(left<=0){clearInterval(iv);restoreStats();try{sessionStorage.setItem("wpAIWatch","1");}catch(e){}location.reload();return;}
-      chip.querySelector("span").textContent=line();},1000);
+    if(chip)chip.style.display="none";
+    roundCard({name:p.name,won:!!won,kills,of:W.n0,F,round:C.n,verdict:W.champ?"BASELINE ROUND":kept?"NEW HABITS KEPT":"OLD HABITS STAY",good:W.champ||kept});
   }
   try{const again=sessionStorage.getItem("wpAIWatch")==="1",reopen=sessionStorage.getItem("wpAIOpen")==="1";sessionStorage.removeItem("wpAIWatch");sessionStorage.removeItem("wpAIOpen");
     if(again||reopen){const go=()=>setTimeout(()=>{try{if(again)watch();else open();}catch(e){console.warn(e);}},500);

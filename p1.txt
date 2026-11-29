@@ -1,6 +1,36 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>try{if(sessionStorage.getItem("wpAIWatch")==="1")document.documentElement.classList.add("aiChain");}catch(e){}</script>
+<style id="v282ai">
+#aiChainCover{display:none}
+html.aiChain #aiChainCover{display:flex;position:fixed;inset:0;z-index:2147483000;align-items:center;justify-content:center;background:#07061a;font-family:Arial,sans-serif;color:#e9eeff;text-align:center}
+#aiChainCover .b{display:flex;flex-direction:column;align-items:center;gap:10px}
+#aiChainCover span{font-size:11px;letter-spacing:.32em;color:#8f9dc0}
+#aiChainCover b{font-size:clamp(22px,4vw,34px);letter-spacing:.12em;font-weight:900}
+#aiChainCover i{display:block;width:180px;height:2px;margin-top:6px;background:linear-gradient(90deg,#42f5ff,#ff42e6);transform-origin:left;animation:aiCv 1.4s ease-in-out infinite}
+@keyframes aiCv{0%{transform:scaleX(.1);opacity:.4}50%{transform:scaleX(1);opacity:1}100%{transform:scaleX(.1);opacity:.4}}
+body.aiEnd #endScr,body.aiEnd #wpRankScr,body.aiEnd #wpCont{display:none!important}
+html.aiChain #gcBtn,html.aiChain #gcBox{visibility:hidden!important}
+#aiNext{position:fixed;left:50%;bottom:max(18px,4vh);transform:translateX(-50%);z-index:60;width:min(520px,calc(100vw - 24px));box-sizing:border-box;padding:18px 20px 16px;border-radius:14px;
+  background:var(--st-bg,rgba(13,11,34,.94));border:1px solid var(--st-line,rgba(255,255,255,.1));color:var(--st-txt,#e9eeff);font-family:Arial,sans-serif;overflow:hidden;animation:aiNin .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes aiNin{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
+#aiNext .stLine{position:absolute;left:0;right:0;top:0;height:2px;background:var(--st-acc,linear-gradient(90deg,#42f5ff,#ff42e6))}
+#aiNext .stEye{font-size:10px;letter-spacing:.3em;color:var(--st-dim,#8f9dc0);margin-bottom:6px}
+#aiNext h2{margin:0 0 12px;font-size:clamp(17px,2.4vw,22px);letter-spacing:.06em;font-weight:900}
+#aiNext .aiNs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#aiNext .aiNs span{display:flex;align-items:baseline;gap:6px;padding:6px 10px;border-radius:8px;border:1px solid var(--st-line,rgba(255,255,255,.1));font-size:10px;letter-spacing:.16em;color:var(--st-dim,#8f9dc0)}
+#aiNext .aiNs b{font-size:15px;letter-spacing:.02em;color:var(--st-txt,#e9eeff)}
+#aiNext .aiNs .g b{color:#46f0a0}
+#aiNext .aiNt{font-size:11px;letter-spacing:.22em;color:var(--st-dim,#8f9dc0);margin-bottom:12px}
+#aiNext .aiNt b{color:var(--st-txt,#e9eeff)}
+#aiNext .aiNb{display:flex;gap:10px;flex-wrap:wrap}
+#aiNext button{all:unset;box-sizing:border-box;cursor:pointer;flex:1 1 160px;display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:0 16px;border-radius:10px;font:900 13px Arial,sans-serif;letter-spacing:.14em}
+#aiNext button small{font-size:9px;letter-spacing:.2em;opacity:.65}
+#aiNext .go{background:var(--st-acc,linear-gradient(90deg,#42f5ff,#ff42e6));color:#0a0620}
+#aiNext .st{border:1px solid var(--st-line,rgba(255,255,255,.14));color:var(--st-txt,#e9eeff)}
+#aiNext button:hover{filter:brightness(1.1)}
+</style>
 <meta charset="UTF-8">
 <script>
 /* NOTE: whenever anything new comes out, add it to the wiki (the ABOUT page, see ABOUT_DATA in the v56AboutJs script). */
@@ -829,6 +859,8 @@ body #startBox .mmLeft .menuButtons button:not(#startButton):hover{animation:non
 </head>
 
 <body>
+<div id="aiChainCover"><div class="b"><span>AI STUDIO</span><b>NEXT ROUND</b><i></i></div></div>
+<script>setTimeout(function(){document.documentElement.classList.remove("aiChain");},25000);</script>
 <style id="v276splashCss">
 /* v276 OPENING SPLASH: shows the moment the page starts loading, then waits for the player (press any key / tap). */
 #wpSplash{position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;overflow:hidden;color:#fff;font-family:var(--ui-disp,"Segoe UI",Arial,sans-serif);user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
@@ -10376,10 +10408,4 @@ const LOOK_UI=[
   ["Aura","aura","sel",["None","Ring","Hex rings","Pulse","Twin rings","Square","Triangle pulse","Octagon","Spinning arcs","Triple ring","Pentagon","Double pulse","Hex pulse","Dashed ring","Heptagon","Tri arcs","Square pulse","Pentagon pulse","Star points"]],
   ["Trail","trail","sel",["None","Sparks","Rainbow sparks","Embers","Frost","Toxic","Gold dust","Violet smoke","Pink flame","Cyan lightning","Blood mist","Stardust","Ocean wave","Sunset glow","Mint breeze","Void sparks","Neon green","Prism","Bubblegum","Lime fizz","Amber glow","Shadow smoke","Aurora","Cotton candy","Lava drip","Silver dust","Teal ripple","Confetti"]],
   ["Shoulders","shoulder","sel",["None","Round pads","Spiked","Heavy plates","Orbs","Fins","Cannons","Antennas","Horns","Layered plates","Crystals","Round plates","Shoulder rings","Missile pods","Dome shields","Wing tips","Orb cages","Stacked spikes","Sat dishes"]],
-  ["Boots","boots","sel",["Standard","Heavy","Hover rings","Cleats","Wing boots","Spiked tops","Rocket boots","Neon soles","Ankle rings","Flame jets","Platforms","Skates","Shin guards","Claw toes","Spurs","Leg bands","Hover discs","Toe caps","Winged heels"]],
-  ["FX color","fxc","col"],
-  ["Face gear","face","sel",["None","Respirator","Goggles","Eye patch","Bandana mask","Monocle","Whiskers","Headset","Shades","Mustache","VR headset","Grill","Scar","Warpaint","Image face","Draw face","Surgical mask","Ski goggles","Cyber lines","Fangs","Clown nose"]],
-  ["Neckwear","neck","sel",["None","Scarf","Collar ring","Spiked collar","Bow tie","Chain","High collar","Twin rings","Pendant","Sash","Fur ruff","Dog tags","Gorget","Flower lei","Choker","Medal","Bell collar","Cape clasps","Ascot"]],
-  ["Hip gear","hip","sel",["None","Pouch belt","Holster","Core buckle","Tassets","Grenade belt","Twin holsters","Hip fins","Core orb","Bedrolls","Skirt","Chain belt","Hip thrusters","Sword","Pouch trio","Rear cape","Hip rings","Canteen","Spike belt"]],
-  ["Arm gear","armg","sel",["None","Bracers","Armbands","Gauntlets","Ring set","Blade","Big fists","Wrist screens","Arm spikes","Shield arm","Mini turret","Energy claws","Coils","Arm fins","Hand cannon","Ribbed guards","Wrist blades","Mini shields","Rocket fists"]],
-  ["Orbit","orbit","sel",["None","Fireflies","Shards","Gyro rings","Cubes","Planets","Blades","Halo bands","Pyramids",
+  ["Boots","boots","sel",["Standard","Heavy","Hover rings","Cleats","Wing boots","Spiked tops","Rocket boots","Neon soles","Ankle rings","Flame jets","Platforms","Skates","Shin guards","Claw toes","Spurs","Leg

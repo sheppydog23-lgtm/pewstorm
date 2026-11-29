@@ -1,13 +1,4 @@
-ast("r",{t:"mmv",mode:k});addChat("SYS","You suggested mode: "+MP_MODES[k].n);g$("lbMode").value=mp.mode;g$("lbMode").blur();return;}
-  if(k===mp.mode)return;
-  mp.mode=k;mp.timeLeft=(MP_MODES[k]||{}).time||0;mp.over=false;mp.sugs=[];if(k==="coop"&&!mp.horde)mp.horde=Math.min(10,Math.max(1,(difficultyIndex|0)+1));
-  mp.teams={};
-  const L=lbMapList();
-  if(k==="pkrace"){newPkSeed();}
-  if(L.length&&L.indexOf(mapIndex)<0){mapIndex=L[0];updateMapDisplay();}
-  if(isTeam()){mp.teams[mp.id]=0;for(const P of mp.peers.values())if(P.idDone)assignTeam(P.id);}
-  bcast("r",{t:"tm",m:mp.teams});
-  bcast("r",{t:"cfg",map:mapIndex,max:mp.max,room:mp.room,mode:mp.mode,tl:mp.timeLeft,live:0,ps:mp.pkSeed||0,mo:mp.mods||[],dl:mp.horde||0,ur:mp.unranked?1:0,cm:(window.__CMsend?window.__CMsend():0)});
+CMsend?window.__CMsend():0)});
   addChat("SYS","You picked mode: "+MP_MODES[k].n);try{publish();}catch(e){}lobbyRender();hud();
 }
 g$("lbMode").onchange=e=>lbSetMode(e.target.value);
@@ -1169,6 +1160,82 @@ updateView=function(dt){
 window.__wpMX={ST,stLoad,stUpdate,mxSwPh,mxSwing,MX_SW,CH,chTick,chStep,mxChase,MX,mkGape,mxStab,mxPsycho,mxImpLook,mxLocal,mxPush,stats,onData,mxNew,mxIn,mxKill,mxFlagAct,mxBegin,mxApply,mxFinish,mxHnsCheck,mxSetJugg,mxJP,mxTryStart,mxGone,mxReset,mxIds,mxFlagXYZ,mxPos};
 
 window.WPMP=mp;
+
+/* v282: voice chat for players on the Pi relay.
+   A direct connection carries voice as a WebRTC audio track. A relayed player has no direct
+   connection, so the mic is sent as small packets through the Pi instead: 8 kHz mono, mu-law
+   (8 bits a sample), 40 ms a packet, only while you are talking. Same mic, same mute key (M),
+   same lobby mic button. The Firebase backup relay does not carry voice (it would use up the
+   free database allowance in minutes). */
+(function(){try{
+  const RATE=8000,FRAME=320,GATE=.012,HANG=.4,BUF=.12;
+  /* ---- mu-law ---- */
+  function mulawEnc(x){let s=Math.max(-1,Math.min(1,x))*32635|0;const sign=s<0?0x80:0;if(s<0)s=-s;s+=0x84;let e=7;for(let m=0x4000;(s&m)===0&&e>0;e--,m>>=1);const man=(s>>(e+3))&0x0f;return ~(sign|(e<<4)|man)&0xff;}
+  const DEC=new Float32Array(256);for(let i=0;i<256;i++){const u=~i&0xff,sign=u&0x80,e=(u>>4)&7,man=u&0x0f;let v=((man<<3)+0x84)<<e;v-=0x84;DEC[i]=(sign?-v:v)/32768;}
+  const b64e=u=>{let s="";for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s);};
+  const b64d=a=>{const s=atob(a),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;};
+  const V=window.__wpVoice={sent:0,got:0,played:0,on:false,enc:mulawEnc,dec:DEC};
+  const piPeers=()=>{if(V.peerFilter)return V.peerFilter();const out=[];try{if(!mp.on)return out;for(const P of mp.peers.values())if(P.relay&&P.idDone!==false&&relayVia(P)==="pi")out.push(P);}catch(e){}return out;};
+  /* ---- sending ---- */
+  let ctx=null,src=null,proc=null,acc=new Float32Array(FRAME),accN=0,phase=0,lastLoud=-9,seq=0,micRef=null;
+  function startCapture(m){
+    try{stopCapture();micRef=m;ctx=new (window.AudioContext||window.webkitAudioContext)();
+      src=ctx.createMediaStreamSource(m);proc=ctx.createScriptProcessor(2048,1,1);
+      const sink=ctx.createGain();sink.gain.value=0;src.connect(proc);proc.connect(sink);sink.connect(ctx.destination);
+      const step=ctx.sampleRate/RATE;phase=0;accN=0;
+      proc.onaudioprocess=ev=>{
+        const peers=piPeers();if(!peers.length)return;
+        let t;try{t=micRef.getAudioTracks()[0];}catch(e){return;}if(!t||!t.enabled||t.readyState!=="live")return;
+        const inp=ev.inputBuffer.getChannelData(0);
+        /* downsample by averaging each step-wide slice */
+        let sum=0,cnt=0;
+        for(let i=0;i<inp.length;i++){sum+=inp[i];cnt++;phase+=1;
+          if(phase>=step){phase-=step;acc[accN++]=sum/cnt;sum=0;cnt=0;
+            if(accN===FRAME){accN=0;sendFrame(peers);}}}
+      };
+      V.on=true;if(ctx.state==="suspended")ctx.resume().catch(()=>{});
+    }catch(e){console.warn("v282 voice capture",e);}
+  }
+  function stopCapture(){try{if(proc){proc.onaudioprocess=null;proc.disconnect();}if(src)src.disconnect();if(ctx)ctx.close();}catch(e){}ctx=src=proc=null;V.on=false;}
+  function sendFrame(peers){
+    let r=0;for(let i=0;i<FRAME;i++)r+=acc[i]*acc[i];r=Math.sqrt(r/FRAME);
+    const now=performance.now()/1000;if(r>GATE)lastLoud=now;
+    if(now-lastLoud>HANG)return;              /* quiet: send nothing */
+    const u=new Uint8Array(FRAME);for(let i=0;i<FRAME;i++)u[i]=mulawEnc(acc[i]);
+    try{(V.tap||relayMulti)(peers,"g",'{"t":"v","q":'+(seq++)+',"a":"'+b64e(u)+'"}');V.sent++;}catch(e){}
+  }
+  /* start / stop with the mic the game already asks for */
+  setInterval(()=>{let m=null;try{m=mic;}catch(e){}
+    if(m&&m!==micRef&&mp.on)startCapture(m);
+    else if((!m||!mp.on)&&ctx){stopCapture();micRef=null;}},1000);
+  /* ---- receiving ---- */
+  let out=null;const ST=new Map();
+  function play(P,u){
+    try{if(!out){out=new (window.AudioContext||window.webkitAudioContext)();}
+      if(out.state==="suspended")out.resume().catch(()=>{});
+      if(!P.audio)P.audio={muted:false,srcObject:null,remove(){},play(){return Promise.resolve();},relayVoice:true};
+      if(P.audio.muted)return;
+      let st=ST.get(P.id);if(!st){const g=out.createGain();g.gain.value=1;g.connect(out.destination);st={next:0,g};ST.set(P.id,st);}
+      const b=out.createBuffer(1,u.length,RATE),ch=b.getChannelData(0);for(let i=0;i<u.length;i++)ch[i]=DEC[u[i]];
+      const s=out.createBufferSource();s.buffer=b;s.connect(st.g);
+      const now=out.currentTime;if(st.next<now+.02||st.next>now+.6)st.next=now+BUF;   /* (re)start the jitter buffer */
+      s.start(st.next);st.next+=b.duration;V.played++;
+      P.talkT=performance.now();
+    }catch(e){}
+  }
+  const _od=onData;
+  onData=function(P,raw){
+    if(typeof raw==="string"&&raw.charCodeAt(6)===118&&raw.startsWith('{"t":"v"')){
+      let m;try{m=JSON.parse(raw);}catch(e){return;}
+      if(typeof m.a==="string"&&m.a.length<2000){V.got++;try{play(P,b64d(m.a));}catch(e){}}
+      return;}
+    return _od.apply(this,arguments);
+  };
+  /* test hooks (used by the automated tests only) */
+  V.inject=(P,raw)=>onData(P,raw);V.setMic=m=>{mic=m;};V.ctxState=()=>[ctx&&ctx.state,out&&out.state];
+  /* a player who leaves takes their voice state with them */
+  setInterval(()=>{try{for(const id of ST.keys())if(!mp.peers.has(id))ST.delete(id);}catch(e){}},5000);
+}catch(e){console.warn("v282voice",e);}})();
 window.WPHZ=Object.assign(window.WPHZ||{},{send:m=>{if(mp.on&&mp.peers.size)bcast("r",m);},sendTo:(id,m)=>{const P=mp.peers.get(id);if(P&&mp.on)rsend(P,m);}});   /* poison clouds + orbital strikes ride this */
 /* let other players see (and be hurt by) your grenades and land mines */
 if(window.WPGM){
@@ -5414,30 +5481,4 @@ damageBot=function(bot,damage,hp,color){const was=bot&&bot.alive;const r=_dbO.ap
     const beam=new THREE.Mesh(geoBeam,mat(0xbff7ff,Object.assign({side:THREE.DoubleSide},ADD)));beam.position.y=20;g.add(beam);
     const core=new THREE.Mesh(geoBeam,mat(0xffffff,Object.assign({side:THREE.DoubleSide},ADD)));core.position.y=20;g.add(core);
     const ring=new THREE.Mesh(geoRing,mat(0xfff3a0,ADD));ring.rotation.x=Math.PI/2;ring.position.y=.12;g.add(ring);
-    for(let i=0;i<16;i++){const m=new THREE.Mesh(geoDot,mat(i%2?0xfff3a0:0x9cf1ff,ADD));m.position.y=.5;g.add(m);const a=rnd(0,6.28),sp=rnd(2,6);P.push({m,v:new V3(Math.cos(a)*sp,rnd(4,9),Math.sin(a)*sp)});}
-    return{g,t:0,dur:.9,tick(dt){
-      const k=Math.max(0,1-this.t/.6);beam.scale.set(.5*k+.001,1,.5*k+.001);beam.material.opacity=k;core.scale.set(.2*k+.001,1,.2*k+.001);core.material.opacity=k;
-      const q=Math.min(1,this.t/.6);ring.scale.setScalar(.5+q*6.5);ring.material.opacity=Math.max(0,1-q);
-      for(const p of P){p.v.y-=20*dt;p.m.position.addScaledVector(p.v,dt);if(p.m.position.y<.05){p.m.position.y=.05;p.v.set(0,0,0);}p.m.material.opacity=Math.max(0,1-this.t/this.dur);}
-    }};
-  }
-  /* 5: a tiny black hole sucks the enemy in, then pops */
-  function blackhole(pos){
-    const g=grp(pos),P=[];
-    const hole=new THREE.Mesh(geoSph,mat(0x000000));hole.position.y=1.1;hole.scale.setScalar(.01);g.add(hole);
-    const halo=new THREE.Mesh(geoRing,mat(0xb06bff,ADD));halo.position.y=1.1;g.add(halo);
-    const flash=new THREE.Mesh(geoSph,mat(0xffffff,ADD));flash.position.y=1.1;flash.visible=false;g.add(flash);
-    for(let i=0;i<40;i++){const m=new THREE.Mesh(geoDot,mat(i%2?0xb06bff:0xff42e6,ADD));g.add(m);P.push({m,a:rnd(0,6.28),r:rnd(1.2,2.8),y:rnd(.2,2.1)});}
-    return{g,t:0,dur:1.3,tick(dt){
-      const t=this.t,grow=Math.min(1,t/.35);
-      for(const p of P){p.r*=Math.exp(-2.6*dt);p.a+=(9+4/(p.r+.2))*dt;p.y+=(1.1-p.y)*Math.min(1,4*dt);p.m.position.set(Math.cos(p.a)*p.r,p.y,Math.sin(p.a)*p.r);p.m.visible=t<.85;}
-      hole.scale.setScalar(t<.85?.5*grow:.001);halo.scale.setScalar(t<.85?.9*grow+.1:.001);halo.rotation.x=t*5;halo.rotation.y=t*3;
-      if(t>=.85){flash.visible=true;const q=(t-.85)/(this.dur-.85);flash.scale.setScalar(.4+q*3);flash.material.opacity=Math.max(0,1-q);}
-    }};
-  }
-  const geoCoin=new THREE.CylinderGeometry(.12,.12,.03,10),geoOct=new THREE.OctahedronGeometry(.15);
-  function floorBounce(p,fl,dt){p.v.y-=24*dt;p.m.position.addScaledVector(p.v,dt);spin(p.m,p.w,dt);if(p.m.position.y<fl){p.m.position.y=fl;if(p.v.y<-1.2)p.v.y*=-.4;else p.v.y=0;const f=Math.exp(-6*dt);p.v.x*=f;p.v.z*=f;p.w.multiplyScalar(Math.exp(-4*dt));}}
-  /* 7: a shower of gold coins */
-  function goldrain(pos){
-    const g=grp(pos),P=[],fl=new THREE.Mesh(geoSph,mat(0xffe27a,ADD));fl.position.y=1.2;g.add(fl);
-  
+    for(let i=0;i<16;i++){const m=new THREE.Mesh(geoDot,mat(i%2?0xfff3a0:0x

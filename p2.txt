@@ -1,4 +1,10 @@
-"Donuts","Bubbles","Helix","Discs","Spiky mines","Crescents","Stars","Cones","Hex nuts","Comets"]],
+ bands","Hover discs","Toe caps","Winged heels"]],
+  ["FX color","fxc","col"],
+  ["Face gear","face","sel",["None","Respirator","Goggles","Eye patch","Bandana mask","Monocle","Whiskers","Headset","Shades","Mustache","VR headset","Grill","Scar","Warpaint","Image face","Draw face","Surgical mask","Ski goggles","Cyber lines","Fangs","Clown nose"]],
+  ["Neckwear","neck","sel",["None","Scarf","Collar ring","Spiked collar","Bow tie","Chain","High collar","Twin rings","Pendant","Sash","Fur ruff","Dog tags","Gorget","Flower lei","Choker","Medal","Bell collar","Cape clasps","Ascot"]],
+  ["Hip gear","hip","sel",["None","Pouch belt","Holster","Core buckle","Tassets","Grenade belt","Twin holsters","Hip fins","Core orb","Bedrolls","Skirt","Chain belt","Hip thrusters","Sword","Pouch trio","Rear cape","Hip rings","Canteen","Spike belt"]],
+  ["Arm gear","armg","sel",["None","Bracers","Armbands","Gauntlets","Ring set","Blade","Big fists","Wrist screens","Arm spikes","Shield arm","Mini turret","Energy claws","Coils","Arm fins","Hand cannon","Ribbed guards","Wrist blades","Mini shields","Rocket fists"]],
+  ["Orbit","orbit","sel",["None","Fireflies","Shards","Gyro rings","Cubes","Planets","Blades","Halo bands","Pyramids","Donuts","Bubbles","Helix","Discs","Spiky mines","Crescents","Stars","Cones","Hex nuts","Comets"]],
   ["Dash style","dashfx","sel",["Ghosts","Rainbow ghosts","Streaks only","None","Gold ghosts","Fire ghosts","Ice ghosts","Toxic ghosts","Void ghosts","Pink ghosts","Cyan ghosts","Blood ghosts","Starlight ghosts","Ocean ghosts","Sunset ghosts","Mint ghosts","Violet ghosts","Neon green ghosts","Prism ghosts","Bubblegum ghosts","Lime ghosts","Amber ghosts","Shadow ghosts","Aurora ghosts","Coral ghosts","Teal ghosts","Silver ghosts","Sakura ghosts","Cobalt ghosts"]],
   ["Companion","pet","sel",["None","Mini drone","Orb buddy","Cube bot","Mini UFO","Crystal","Robo dog","Wheel bot","Crab bot","Mini me","Ghost buddy","Flame wisp","Mini moon","Jelly drone","Star sprite","Robo cat","Slime bot","Tank bot","Bunny bot","Spider bot","Mini sun","Robo parrot","Turtle bot","Penguin bot","Hamster ball","Mini rocket","Duo orbs","Heart bot","Saturn bot","Bee drone","Lil hacker"]],
   ["Chest emblem","emblem","sel",["None","Draw emblem","Star","Bolt","Heart","Shield","Diamond"]],
@@ -6035,7 +6041,7 @@ function switchRelay(P){
   setTimeout(()=>{try{P.pc.close();}catch(e){}},0);
   clearInterval(P.hbT);
   P.hbT=setInterval(()=>{relaySend(P,"g",'{"t":"hb"}');if(Date.now()-P.lastHb>10000){clearInterval(P.hbT);drop(P.id);}},2000);
-  if(mp.on)addChat("SYS","Using "+(relayVia(P)==="pi"?"Pi relay":"backup relay")+" with "+(P.name&&P.name!=="?"?P.name:"player")+" (no voice chat in relay mode)");
+  if(mp.on)addChat("SYS","Using "+(relayVia(P)==="pi"?"Pi relay":"backup relay")+" with "+(P.name&&P.name!=="?"?P.name:"player")+(relayVia(P)==="pi"?" (voice chat goes through the Pi)":" (voice chat needs the Pi relay)"));
 }
 async function useRelay(P,fromFailed){
   if(P.relay||P.relayBusy)return;P.relayBusy=true;
@@ -6853,4 +6859,13 @@ function lbSetMap(i){
 }
 function lbSetMode(k){
   if(started||!MP_MODES[k])return;
-  if(!mp.host){bc
+  if(!mp.host){bcast("r",{t:"mmv",mode:k});addChat("SYS","You suggested mode: "+MP_MODES[k].n);g$("lbMode").value=mp.mode;g$("lbMode").blur();return;}
+  if(k===mp.mode)return;
+  mp.mode=k;mp.timeLeft=(MP_MODES[k]||{}).time||0;mp.over=false;mp.sugs=[];if(k==="coop"&&!mp.horde)mp.horde=Math.min(10,Math.max(1,(difficultyIndex|0)+1));
+  mp.teams={};
+  const L=lbMapList();
+  if(k==="pkrace"){newPkSeed();}
+  if(L.length&&L.indexOf(mapIndex)<0){mapIndex=L[0];updateMapDisplay();}
+  if(isTeam()){mp.teams[mp.id]=0;for(const P of mp.peers.values())if(P.idDone)assignTeam(P.id);}
+  bcast("r",{t:"tm",m:mp.teams});
+  bcast("r",{t:"cfg",map:mapIndex,max:mp.max,room:mp.room,mode:mp.mode,tl:mp.timeLeft,live:0,ps:mp.pkSeed||0,mo:mp.mods||[],dl:mp.horde||0,ur:mp.unranked?1:0,cm:(window.__

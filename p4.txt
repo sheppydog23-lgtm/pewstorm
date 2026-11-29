@@ -1,4 +1,30 @@
-  for(let i=0;i<56;i++){const m=new THREE.Mesh(geoCoin,mat(i%3?0xffcf4a:0xfff3a0));m.position.set(rnd(-.3,.3),rnd(.8,1.6),rnd(-.3,.3));g.add(m);const a=rnd(0,6.28),sp=rnd(1,5);P.push({m,v:new V3(Math.cos(a)*sp,rnd(6,12),Math.sin(a)*sp),w:rv(10)});}
+9cf1ff,ADD));m.position.y=.5;g.add(m);const a=rnd(0,6.28),sp=rnd(2,6);P.push({m,v:new V3(Math.cos(a)*sp,rnd(4,9),Math.sin(a)*sp)});}
+    return{g,t:0,dur:.9,tick(dt){
+      const k=Math.max(0,1-this.t/.6);beam.scale.set(.5*k+.001,1,.5*k+.001);beam.material.opacity=k;core.scale.set(.2*k+.001,1,.2*k+.001);core.material.opacity=k;
+      const q=Math.min(1,this.t/.6);ring.scale.setScalar(.5+q*6.5);ring.material.opacity=Math.max(0,1-q);
+      for(const p of P){p.v.y-=20*dt;p.m.position.addScaledVector(p.v,dt);if(p.m.position.y<.05){p.m.position.y=.05;p.v.set(0,0,0);}p.m.material.opacity=Math.max(0,1-this.t/this.dur);}
+    }};
+  }
+  /* 5: a tiny black hole sucks the enemy in, then pops */
+  function blackhole(pos){
+    const g=grp(pos),P=[];
+    const hole=new THREE.Mesh(geoSph,mat(0x000000));hole.position.y=1.1;hole.scale.setScalar(.01);g.add(hole);
+    const halo=new THREE.Mesh(geoRing,mat(0xb06bff,ADD));halo.position.y=1.1;g.add(halo);
+    const flash=new THREE.Mesh(geoSph,mat(0xffffff,ADD));flash.position.y=1.1;flash.visible=false;g.add(flash);
+    for(let i=0;i<40;i++){const m=new THREE.Mesh(geoDot,mat(i%2?0xb06bff:0xff42e6,ADD));g.add(m);P.push({m,a:rnd(0,6.28),r:rnd(1.2,2.8),y:rnd(.2,2.1)});}
+    return{g,t:0,dur:1.3,tick(dt){
+      const t=this.t,grow=Math.min(1,t/.35);
+      for(const p of P){p.r*=Math.exp(-2.6*dt);p.a+=(9+4/(p.r+.2))*dt;p.y+=(1.1-p.y)*Math.min(1,4*dt);p.m.position.set(Math.cos(p.a)*p.r,p.y,Math.sin(p.a)*p.r);p.m.visible=t<.85;}
+      hole.scale.setScalar(t<.85?.5*grow:.001);halo.scale.setScalar(t<.85?.9*grow+.1:.001);halo.rotation.x=t*5;halo.rotation.y=t*3;
+      if(t>=.85){flash.visible=true;const q=(t-.85)/(this.dur-.85);flash.scale.setScalar(.4+q*3);flash.material.opacity=Math.max(0,1-q);}
+    }};
+  }
+  const geoCoin=new THREE.CylinderGeometry(.12,.12,.03,10),geoOct=new THREE.OctahedronGeometry(.15);
+  function floorBounce(p,fl,dt){p.v.y-=24*dt;p.m.position.addScaledVector(p.v,dt);spin(p.m,p.w,dt);if(p.m.position.y<fl){p.m.position.y=fl;if(p.v.y<-1.2)p.v.y*=-.4;else p.v.y=0;const f=Math.exp(-6*dt);p.v.x*=f;p.v.z*=f;p.w.multiplyScalar(Math.exp(-4*dt));}}
+  /* 7: a shower of gold coins */
+  function goldrain(pos){
+    const g=grp(pos),P=[],fl=new THREE.Mesh(geoSph,mat(0xffe27a,ADD));fl.position.y=1.2;g.add(fl);
+    for(let i=0;i<56;i++){const m=new THREE.Mesh(geoCoin,mat(i%3?0xffcf4a:0xfff3a0));m.position.set(rnd(-.3,.3),rnd(.8,1.6),rnd(-.3,.3));g.add(m);const a=rnd(0,6.28),sp=rnd(1,5);P.push({m,v:new V3(Math.cos(a)*sp,rnd(6,12),Math.sin(a)*sp),w:rv(10)});}
     return{g,t:0,dur:3,tick(dt){for(const p of P)floorBounce(p,.05,dt);const k=Math.max(0,1-this.t/.3);fl.scale.setScalar(.4+(1-k)*1.6);fl.material.opacity=k*.8;fl.visible=k>0;const r=this.dur-this.t;if(r<.7)for(const p of P)p.m.material.opacity=Math.max(0,r/.7);}};
   }
   /* 8: ice crystals burst out with a frost ring */
@@ -3149,6 +3175,7 @@ function noteDamage(){
 }
 function eligible(won){
   try{
+    if(window.__aiWatchOn)return false;
     if(won||KC.active||!started||health>0)return false;
     if((window.WPMP&&WPMP.on)||(typeof mp!=="undefined"&&mp&&mp.on))return false;
     if(gameMode==="scalper"&&typeof SC!=="undefined"&&SC.cut>0)return false;
@@ -6304,7 +6331,4 @@ function animate(){
     const pk=L.children[L.children.length-1],w=V();
     try{pk.getWorldPosition(w);}catch(e){hand(L,w);}
     const a=.5+(t-8.9)*.5;
-    scCam(w.x+Math.sin(a)*2.9,w.y+.25,w.z+Math.cos(a)*3.2,w.x,w.y,w.z,lerp(38,30,(t-8.9)/.9),.05,sh+.03);
-  }else if(t>=9.8&&t<10.2){                          /* extreme close-up: his eyes catch fire */
-    const k=(t-9.8)/.4;
-    scCam(B.x+.1,5.78,B.z+lerp(3.6,3.1,k),B.x,5.82,B.z+.9,lerp(21,16,k),0,sh+.0
+    scCam(w.x+Math.sin(a)*2.9,w.y
