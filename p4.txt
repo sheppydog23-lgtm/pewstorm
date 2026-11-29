@@ -1,763 +1,4 @@
-9cf1ff,ADD));m.position.y=.5;g.add(m);const a=rnd(0,6.28),sp=rnd(2,6);P.push({m,v:new V3(Math.cos(a)*sp,rnd(4,9),Math.sin(a)*sp)});}
-    return{g,t:0,dur:.9,tick(dt){
-      const k=Math.max(0,1-this.t/.6);beam.scale.set(.5*k+.001,1,.5*k+.001);beam.material.opacity=k;core.scale.set(.2*k+.001,1,.2*k+.001);core.material.opacity=k;
-      const q=Math.min(1,this.t/.6);ring.scale.setScalar(.5+q*6.5);ring.material.opacity=Math.max(0,1-q);
-      for(const p of P){p.v.y-=20*dt;p.m.position.addScaledVector(p.v,dt);if(p.m.position.y<.05){p.m.position.y=.05;p.v.set(0,0,0);}p.m.material.opacity=Math.max(0,1-this.t/this.dur);}
-    }};
-  }
-  /* 5: a tiny black hole sucks the enemy in, then pops */
-  function blackhole(pos){
-    const g=grp(pos),P=[];
-    const hole=new THREE.Mesh(geoSph,mat(0x000000));hole.position.y=1.1;hole.scale.setScalar(.01);g.add(hole);
-    const halo=new THREE.Mesh(geoRing,mat(0xb06bff,ADD));halo.position.y=1.1;g.add(halo);
-    const flash=new THREE.Mesh(geoSph,mat(0xffffff,ADD));flash.position.y=1.1;flash.visible=false;g.add(flash);
-    for(let i=0;i<40;i++){const m=new THREE.Mesh(geoDot,mat(i%2?0xb06bff:0xff42e6,ADD));g.add(m);P.push({m,a:rnd(0,6.28),r:rnd(1.2,2.8),y:rnd(.2,2.1)});}
-    return{g,t:0,dur:1.3,tick(dt){
-      const t=this.t,grow=Math.min(1,t/.35);
-      for(const p of P){p.r*=Math.exp(-2.6*dt);p.a+=(9+4/(p.r+.2))*dt;p.y+=(1.1-p.y)*Math.min(1,4*dt);p.m.position.set(Math.cos(p.a)*p.r,p.y,Math.sin(p.a)*p.r);p.m.visible=t<.85;}
-      hole.scale.setScalar(t<.85?.5*grow:.001);halo.scale.setScalar(t<.85?.9*grow+.1:.001);halo.rotation.x=t*5;halo.rotation.y=t*3;
-      if(t>=.85){flash.visible=true;const q=(t-.85)/(this.dur-.85);flash.scale.setScalar(.4+q*3);flash.material.opacity=Math.max(0,1-q);}
-    }};
-  }
-  const geoCoin=new THREE.CylinderGeometry(.12,.12,.03,10),geoOct=new THREE.OctahedronGeometry(.15);
-  function floorBounce(p,fl,dt){p.v.y-=24*dt;p.m.position.addScaledVector(p.v,dt);spin(p.m,p.w,dt);if(p.m.position.y<fl){p.m.position.y=fl;if(p.v.y<-1.2)p.v.y*=-.4;else p.v.y=0;const f=Math.exp(-6*dt);p.v.x*=f;p.v.z*=f;p.w.multiplyScalar(Math.exp(-4*dt));}}
-  /* 7: a shower of gold coins */
-  function goldrain(pos){
-    const g=grp(pos),P=[],fl=new THREE.Mesh(geoSph,mat(0xffe27a,ADD));fl.position.y=1.2;g.add(fl);
-    for(let i=0;i<56;i++){const m=new THREE.Mesh(geoCoin,mat(i%3?0xffcf4a:0xfff3a0));m.position.set(rnd(-.3,.3),rnd(.8,1.6),rnd(-.3,.3));g.add(m);const a=rnd(0,6.28),sp=rnd(1,5);P.push({m,v:new V3(Math.cos(a)*sp,rnd(6,12),Math.sin(a)*sp),w:rv(10)});}
-    return{g,t:0,dur:3,tick(dt){for(const p of P)floorBounce(p,.05,dt);const k=Math.max(0,1-this.t/.3);fl.scale.setScalar(.4+(1-k)*1.6);fl.material.opacity=k*.8;fl.visible=k>0;const r=this.dur-this.t;if(r<.7)for(const p of P)p.m.material.opacity=Math.max(0,r/.7);}};
-  }
-  /* 8: ice crystals burst out with a frost ring */
-  function iceshatter(pos){
-    const g=grp(pos),P=[];
-    const ring=new THREE.Mesh(geoRing,mat(0xbff4ff,ADD));ring.rotation.x=Math.PI/2;ring.position.y=.1;g.add(ring);
-    for(let i=0;i<34;i++){const m=new THREE.Mesh(geoTet,mat(i%3?0xbff4ff:0xffffff,{opacity:.9}));m.scale.setScalar(rnd(.8,2));m.position.set(rnd(-.3,.3),rnd(.4,1.8),rnd(-.3,.3));g.add(m);P.push({m,v:new V3(rnd(-1,1),rnd(.1,1),rnd(-1,1)).normalize().multiplyScalar(rnd(3,9)),w:rv(8)});}
-    return{g,t:0,dur:2.4,tick(dt){for(const p of P){floorBounce(p,.08,dt);p.v.multiplyScalar(Math.exp(-.5*dt));}const q=Math.min(1,this.t/.5);ring.scale.setScalar(.5+q*6);ring.material.opacity=Math.max(0,1-q);const r=this.dur-this.t;if(r<.8)for(const p of P)p.m.material.opacity=Math.max(0,r/.8);}};
-  }
-  /* 9: a little ghost floats up and fades */
-  function ghostrise(pos){
-    const g=grp(pos),gm=mat(0xffffff,{opacity:.85}),W=[];
-    const body=new THREE.Group();g.add(body);
-    const hd=new THREE.Mesh(geoSph,gm);hd.scale.set(.38,.42,.38);hd.position.y=1.5;body.add(hd);
-    const sk=new THREE.Mesh(new THREE.ConeGeometry(.4,.8,12),gm);sk.position.y=1.0;sk.rotation.x=Math.PI;body.add(sk);
-    for(const sx of[-1,1]){const e=new THREE.Mesh(geoDot,mat(0x101018));e.position.set(sx*.14,1.55,-.33);e.scale.setScalar(.8);body.add(e);}
-    for(let i=0;i<14;i++){const m=new THREE.Mesh(geoDot,mat(0xcfe8ff,ADD));g.add(m);W.push({m,a:rnd(0,6.28),r:rnd(.2,.7),y:rnd(.2,1.2),s:rnd(.6,1.4)});}
-    return{g,t:0,dur:2.4,tick(dt){const t=this.t,k=Math.min(1,t/this.dur);body.position.y=t*1.6;body.position.x=Math.sin(t*4)*.2;body.rotation.z=Math.sin(t*3)*.15;gm.opacity=.85*Math.max(0,1-k*k);for(const w of W){w.y+=w.s*dt;w.a+=2*dt;w.m.position.set(Math.cos(w.a)*w.r,w.y,Math.sin(w.a)*w.r);w.m.material.opacity=Math.max(0,1-k);}}};
-  }
-  /* 10: the enemy pops into bouncing neon voxels */
-  function pixelburst(pos){
-    const g=grp(pos),P=[],cols=[0x42f5ff,0xff42e6,0x63ff9b,0xffd447,0xffffff];
-    for(let i=0;i<54;i++){const m=new THREE.Mesh(geoBox,mat(cols[i%5]));m.scale.setScalar(rnd(.12,.24));m.position.set(rnd(-.3,.3),rnd(.3,1.9),rnd(-.25,.25));g.add(m);const a=rnd(0,6.28),sp=rnd(2,8);P.push({m,v:new V3(Math.cos(a)*sp,rnd(4,11),Math.sin(a)*sp),w:rv(9),s:m.scale.x});}
-    return{g,t:0,dur:2.8,tick(dt){for(const p of P)floorBounce(p,p.s/2,dt);const r=this.dur-this.t;if(r<.8)for(const p of P)p.m.material.opacity=Math.max(0,r/.8);}};
-  }
-  /* 11: a fountain of spinning stars */
-  function starburst(pos){
-    const g=grp(pos),P=[],cols=[0xffd447,0xff42e6,0x42f5ff,0xffffff];
-    const ring=new THREE.Mesh(geoRing,mat(0xffd447,ADD));ring.rotation.x=Math.PI/2;ring.position.y=.12;g.add(ring);
-    for(let i=0;i<30;i++){const m=new THREE.Mesh(geoOct,mat(cols[i%4],ADD));m.scale.set(1,1,.4);m.position.y=1;g.add(m);const a=rnd(0,6.28),sp=rnd(1,4);P.push({m,v:new V3(Math.cos(a)*sp,rnd(6,12),Math.sin(a)*sp),w:rv(9)});}
-    return{g,t:0,dur:2.2,tick(dt){for(const p of P){p.v.y-=14*dt;p.m.position.addScaledVector(p.v,dt);spin(p.m,p.w,dt);p.m.material.opacity=Math.max(0,1-this.t/this.dur);}const q=Math.min(1,this.t/.5);ring.scale.setScalar(.5+q*6);ring.material.opacity=Math.max(0,1-q);}};
-  }
-  const MAKERS=[null,(p,m)=>blast(p,m,1),confetti,shatter,smite,blackhole,(p,m)=>blast(p,m,1.7),goldrain,iceshatter,ghostrise,pixelburst,starburst];
-  function done(e){scene.remove(e.g);e.g.traverse(o=>{if(o.material)o.material.dispose();});}
-  function loop(ts){
-    raf=0;const dt=Math.min(.05,(ts-last)/1000||.016);last=ts;
-    for(let i=fx.length-1;i>=0;i--){const e=fx[i];e.t+=dt;try{e.tick(dt);}catch(er){e.t=e.dur;}if(e.t>=e.dur){done(e);fx.splice(i,1);}}
-    if(fx.length)raf=requestAnimationFrame(loop);
-  }
-  window.WPKFX={play(id,pos,model){
-    try{
-      if(typeof settings!=="undefined"&&settings&&settings.particles===false)return;
-      const mk=MAKERS[id|0];if(!mk||!scene||!pos)return;
-      while(fx.length>=8){done(fx[0]);fx.shift();}
-      fx.push(mk(pos,model));
-      if(!raf){last=performance.now();raf=requestAnimationFrame(loop);}
-    }catch(e){console.warn("kill effect failed",e);}
-  }};
-})();
-/* ===== COIN SHOP: purchase-only cosmetics. Coins = same payout as RP (levels 1-2 pay coins too). Saved with your stats / account save. ===== */
-(function(){
-  var ITEMS=[
-    {id:"trail8",k:"trail",i:8,n:"Pink flame trail",p:150,c:"#ff3aa8"},
-    {id:"trail9",k:"trail",i:9,n:"Cyan lightning trail",p:150,c:"#42f5ff"},
-    {id:"trail10",k:"trail",i:10,n:"Blood mist trail",p:200,c:"#ff1a2a"},
-    {id:"trail11",k:"trail",i:11,n:"Stardust trail",p:250,c:"#ffffff"},
-    {id:"dashfx9",k:"dashfx",i:9,n:"Pink ghost dash",p:120,c:"#ff42e6"},
-    {id:"dashfx10",k:"dashfx",i:10,n:"Cyan ghost dash",p:120,c:"#42f5ff"},
-    {id:"dashfx11",k:"dashfx",i:11,n:"Blood ghost dash",p:160,c:"#ff1a2a"},
-    {id:"dashfx12",k:"dashfx",i:12,n:"Starlight ghost dash",p:200,c:"#ffffff"},
-    {id:"trail12",k:"trail",i:12,n:"Ocean wave trail",p:130,c:"#2a7bff"},
-    {id:"trail13",k:"trail",i:13,n:"Sunset glow trail",p:130,c:"#ff8c42"},
-    {id:"trail14",k:"trail",i:14,n:"Mint breeze trail",p:130,c:"#7dffc8"},
-    {id:"trail15",k:"trail",i:15,n:"Void sparks trail",p:180,c:"#7a2cff"},
-    {id:"trail16",k:"trail",i:16,n:"Neon green trail",p:150,c:"#39ff14"},
-    {id:"trail17",k:"trail",i:17,n:"Prism rainbow trail",p:350,c:"linear-gradient(90deg,#ff4a4a,#ffd447,#63ff9b,#42f5ff,#b06bff)"},
-    {id:"dashfx13",k:"dashfx",i:13,n:"Ocean ghost dash",p:110,c:"#2a7bff"},
-    {id:"dashfx14",k:"dashfx",i:14,n:"Sunset ghost dash",p:110,c:"#ff8c42"},
-    {id:"dashfx15",k:"dashfx",i:15,n:"Mint ghost dash",p:110,c:"#7dffc8"},
-    {id:"dashfx16",k:"dashfx",i:16,n:"Violet ghost dash",p:150,c:"#7a2cff"},
-    {id:"dashfx17",k:"dashfx",i:17,n:"Neon green ghost dash",p:130,c:"#39ff14"},
-    {id:"dashfx18",k:"dashfx",i:18,n:"Prism ghost dash",p:300,c:"linear-gradient(90deg,#ff4a4a,#ffd447,#63ff9b,#42f5ff,#b06bff)"},
-    {id:"killfx1",k:"killfx",i:1,n:"Limb Blast kill effect",p:450,c:"#ff416d"},
-    {id:"killfx2",k:"killfx",i:2,n:"Confetti Pop kill effect",p:200,c:"linear-gradient(90deg,#ff4a4a,#ffd447,#63ff9b,#42f5ff,#b06bff)"},
-    {id:"killfx3",k:"killfx",i:3,n:"Neon Shatter kill effect",p:300,c:"#42f5ff"},
-    {id:"killfx4",k:"killfx",i:4,n:"Lightning Smite kill effect",p:400,c:"#fff3a0"},
-    {id:"killfx5",k:"killfx",i:5,n:"Black Hole kill effect",p:500,c:"#7a2cff"},
-    {id:"killfx6",k:"killfx",i:6,n:"Mega Explosion kill effect",p:600,c:"linear-gradient(90deg,#ff2a00,#ffa21a,#ffffff)"},
-    {id:"animStreet",k:"animpack",i:1,n:"Street animation pack",p:300,c:"linear-gradient(90deg,#ff8c42,#ff42e6)",d:"Moonwalk, Flex, Headbang, Shuffle, Cheer"},
-    {id:"animSports",k:"animpack",i:2,n:"Sports animation pack",p:350,c:"linear-gradient(90deg,#42f5ff,#63ff9b)",d:"Backflip, Jumping Jacks, Boxer, Sprinter, Touchdown"},
-    {id:"animSilly",k:"animpack",i:3,n:"Silly animation pack",p:250,c:"linear-gradient(90deg,#ffd447,#b06bff)",d:"Chicken, Noodle, Sneaky, Dizzy, Superhero, Kamehameha"},
-    {id:"musicNull",k:"music",tid:"null",n:"Null",p:150,c:"linear-gradient(90deg,#05050a,#7a2cff,#ff416d)",d:"The loss theme.",by:"Joseph Sternberg"},
-    {id:"musicVictory",k:"music",tid:"victory",n:"Victory",p:150,c:"linear-gradient(90deg,#ffd447,#63ff9b,#42f5ff)",d:"The victory theme."}
-  ];
-  window.__coinIds=ITEMS.map(function(x){return x.id;});
-  window.__coinItems=ITEMS;
-  var IO=window.wpStatsIO;if(!IO)return;
-  function say(t){try{banner(t,1800);}catch(e){}}
-  function st(){var S=IO.load();if(!Array.isArray(S.owned))S.owned=[];return S;}
-  function has(id){return st().owned.indexOf(id)>-1;}
-  function coins(){return st().mp.coins|0;}
-  function enforce(){
-    var S=st(),ch=false;
-    for(var j=0;j<ITEMS.length;j++){var it=ITEMS[j];if(it.k&&Number(look[it.k])===it.i&&S.owned.indexOf(it.id)<0){look[it.k]=0;ch=true;}}
-    if(ch){try{saveLook();syncLookInputs();refreshPreview(true);}catch(e){}say("LOCKED ITEM - BUY IT IN THE COIN SHOP");}
-  }
-  /* lock marks + click blocking inside Hero Studio */
-  var marks=[];
-  function lockUI(){
-    var groups=document.querySelectorAll("#lkRows .cmGroup");
-    groups.forEach(function(g){
-      var h=g.querySelector("h4");if(!h)return;var ht=h.textContent.trim();var key=ht==="TRAIL"?"trail":ht==="DASH STYLE"?"dashfx":ht==="KILL EFFECT"?"killfx":null;if(!key)return;
-      var chips=g.querySelector(".cmChips");if(!chips)return;
-      [].forEach.call(chips.children,function(b,idx){
-        var it=ITEMS.filter(function(x){return x.k===key&&x.i===idx;})[0];if(!it)return;
-        var m=document.createElement("span");m.textContent=" \u{1F512}"+it.p;m.style.cssText="color:#ffd447;font-size:10px";b.appendChild(m);marks.push([m,it.id]);
-      });
-      chips.addEventListener("click",function(e){
-        var b=e.target.closest(".cmChip");if(!b)return;var idx=[].indexOf.call(chips.children,b);
-        var it=ITEMS.filter(function(x){return x.k===key&&x.i===idx;})[0];
-        if(it&&!has(it.id)){e.stopImmediatePropagation();e.preventDefault();say("LOCKED - "+it.p+" COINS IN THE COIN SHOP");open();}
-      },true);
-    });
-    var lp=document.getElementById("lkPresets");
-    if(lp){
-      [].forEach.call(lp.querySelectorAll(".cmPreset"),function(b){
-        var nm=b.textContent.trim().toLowerCase();var it=ITEMS.filter(function(x){return x.pre&&x.pre.toLowerCase()===nm;})[0];
-        if(it){var m=document.createElement("span");m.textContent=" \u{1F512}";m.style.color="#ffd447";b.appendChild(m);marks.push([m,it.id]);b.dataset.wpPre=it.id;}
-      });
-      lp.addEventListener("click",function(e){
-        var b=e.target.closest(".cmPreset");if(!b||!b.dataset.wpPre)return;
-        if(!has(b.dataset.wpPre)){e.stopImmediatePropagation();e.preventDefault();say("OUTFIT LOCKED - BUY IT IN THE COIN SHOP");open();}
-      },true);
-    }
-  }
-  function relabel(){marks.forEach(function(a){a[0].style.display=has(a[1])?"none":"";});}
-  /* shop window */
-  var css=document.createElement("style");
-  css.textContent="#wpShop{position:fixed;inset:0;z-index:100000;background:rgba(3,8,20,.94);display:none;flex-direction:column;align-items:center;padding:28px 16px;overflow:auto;font-family:inherit;color:#e8f6ff}"+
-  "#wpShop h1{margin:0;letter-spacing:6px;font-size:30px;color:#ffd447;text-shadow:0 0 18px #ffb000}#wpShop .wpBal{margin:8px 0 18px;font-size:18px;letter-spacing:3px;color:#ffe9a0}"+
-  "#wpShop .wpGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;width:min(980px,100%)}"+
-  "#wpShop .wpCard{border:1px solid #2b4a66;border-radius:10px;padding:12px;background:rgba(10,24,44,.9);display:flex;flex-direction:column;gap:8px}"+
-  "#wpShop .wpSw{height:10px;border-radius:5px}#wpShop .wpCard b{font-size:13px;letter-spacing:1px}#wpShop .wpCard small{color:#7fb7cc}"+
-  "#wpShop button{cursor:pointer;border:1px solid #ffd447;background:rgba(255,212,71,.12);color:#ffe9a0;padding:8px;border-radius:8px;font:inherit;letter-spacing:2px}"+
-  "#wpShop button:disabled{opacity:.4;cursor:not-allowed}#wpShop .wpClose{margin-top:18px;min-width:160px}#wpShop h3{width:min(980px,100%);margin:16px 0 8px;letter-spacing:4px;color:#7fd8ff;font-size:13px}"+
-  ".wpShopBtn{cursor:pointer}"+
-  ".mmLeft .menuButtons #wpShopButton{order:6}.mmLeft .menuButtons #wpShopButton::before{content:\"\";height:18px;background:var(--cyan);-webkit-mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='12' r='5'/%3E%3Cpath d='M12 9.5v5'/%3E%3C/svg%3E\") center/16px 16px no-repeat;mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='12' r='5'/%3E%3Cpath d='M12 9.5v5'/%3E%3C/svg%3E\") center/16px 16px no-repeat}"+
-  ".mmLeft .menuButtons #wpShopButton:hover::before{animation:wpCoinSpin .8s linear infinite}@keyframes wpCoinSpin{0%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}"+
-  "";
-  document.head.appendChild(css);
-  var ov=document.createElement("div");ov.id="wpShop";document.body.appendChild(ov);
-  function equip(it){
-    try{
-      if(it.pre){look=Object.assign({},LOOK_DEFAULT,LOOK_PRESETS[it.pre]);}else{look[it.k]=it.i;}
-      saveLook();syncLookInputs();refreshPreview();say("EQUIPPED: "+it.n);
-    }catch(e){say("OPEN HERO STUDIO TO EQUIP");}
-  }
-  function buy(it){
-    var S=st();if(S.owned.indexOf(it.id)>-1)return;
-    if((S.mp.coins|0)<it.p){say("NOT ENOUGH COINS ("+(S.mp.coins|0)+"/"+it.p+")");return;}
-    S.mp.coins-=it.p;S.owned.push(it.id);IO.save(S);if(it.k==="music"&&window.__wpSyncTracks)window.__wpSyncTracks();relabel();render();updBtns();say("PURCHASED: "+it.n+(it.k==="music"?" - ADDED TO YOUR PLAYLIST":""));
-  }
-  function render(){
-    var S=st();
-    var h='<h1>COIN SHOP</h1><div class="wpBal">\u{1FA99} '+(S.mp.coins|0)+' COINS</div>';
-    var groups=[["ANIMATION PACKS (EMOTE WHEEL: PRESS B, THEN \u2190 \u2192)",function(x){return x.k==="animpack";}],["TRAILS",function(x){return x.k==="trail";}],["DASH STYLES",function(x){return x.k==="dashfx";}],["KILL EFFECTS",function(x){return x.k==="killfx";}],["MUSIC (JOINS YOUR PLAYLIST \u00B7 LOOP IT FROM PLAY ON LOOP OR SETTINGS > MUSIC TRACK)",function(x){return x.k==="music";}]];
-    ov.innerHTML=h;
-    groups.forEach(function(g){
-      var list=ITEMS.filter(g[1]).sort(function(a,b){return a.p-b.p;});
-      var t=document.createElement("h3");t.textContent=g[0]+"  \u00B7  "+list.length+" ITEMS";ov.appendChild(t);
-      var grid=document.createElement("div");grid.className="wpGrid";ov.appendChild(grid);
-      list.forEach(function(it){
-        var own=S.owned.indexOf(it.id)>-1;
-        var c=document.createElement("div");c.className="wpCard";
-        c.innerHTML='<div class="wpSw" style="background:'+it.c+';box-shadow:0 0 14px '+it.c+'"></div><b>'+it.n.toUpperCase()+'</b>'+(it.d?'<small>'+it.d+'</small>':'')+(it.by?'<small style="color:#ffd447">CREATED BY '+it.by.toUpperCase()+'</small>':'')+'<small>'+(own?"OWNED":it.p+" COINS")+'</small>';
-        var b=document.createElement("button");
-        if(own&&it.k==="animpack"){b.textContent="OWNED \u00B7 PRESS B IN GAME";b.disabled=true;}
-        else if(own&&it.k==="music"){b.textContent="PLAY ON LOOP";b.onclick=function(){var ok=window.__wpSelectTrack&&window.__wpSelectTrack(it.tid);say(ok?"LOOPING: "+it.n.toUpperCase():"PICK IT IN SETTINGS > MUSIC TRACK");};}
-        else if(own){b.textContent="EQUIP";b.onclick=function(){equip(it);};}
-        else{b.textContent="BUY \u00B7 "+it.p;b.disabled=(S.mp.coins|0)<it.p;b.onclick=function(){buy(it);};}
-        c.appendChild(b);grid.appendChild(c);
-      });
-    });
-    var n=document.createElement("div");n.style.cssText="margin-top:14px;color:#7fb7cc;font-size:12px;letter-spacing:2px;text-align:center";
-    n.textContent="EARN COINS: SAME AMOUNT AS RP. LEVELS 1-2 PAY COINS TOO (NO RP). COINS ARE NEVER LOST.";ov.appendChild(n);
-    var cl=document.createElement("button");cl.className="wpClose";cl.textContent="CLOSE";cl.onclick=close;ov.appendChild(cl);
-  }
-  function open(){render();ov.style.display="flex";}
-  function close(){ov.style.display="none";enforce();relabel();updBtns();}
-  /* entry buttons: main menu + Hero Studio */
-  var btns=[];
-  function addBtn(parent,cls){
-    if(!parent)return;var b=document.createElement("button");b.className=cls+" wpShopBtn";if(parent.classList.contains("menuButtons"))b.id="wpShopButton";b.addEventListener("click",function(e){e.preventDefault();e.stopPropagation();open();});parent.appendChild(b);btns.push(b);
-  }
-  function updBtns(){var t="COIN SHOP \u00B7 "+coins();btns.forEach(function(b){b.textContent=t;});}
-  try{
-    var mm=document.querySelector("#startBox .menuButtons"),ref=mm&&mm.querySelector("button");
-    addBtn(mm,ref?ref.className:"");
-    addBtn(document.getElementById("cmActions"),"cmBtn");
-  }catch(e){}
-  lockUI();relabel();updBtns();enforce();
-  setInterval(function(){updBtns();relabel();enforce();},1500);   /* relabel too: owned items loaded from a save after startup must lose their lock icon */
-})();
-</script>
-<script>
-/* RELAY (TURN) settings: lets players on school networks connect through a relay that works over port 443 */
-(()=>{
-const DEF=[{urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turns:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"},{urls:["turn:freestun.net:3478"],username:"free",credential:"free"}];
-const get=k=>{try{return(localStorage.getItem(k)||"").trim();}catch(e){return"";}};
-function custom(){const u=get("wpTurnU"),p=get("wpTurnP");if(!u||!p)return null;const h=get("wpTurnH")||"global.relay.metered.ca";
-  const urls=/:\d+$/.test(h)?["turn:"+h,"turn:"+h+"?transport=tcp","turns:"+h+"?transport=tcp"]:["turn:"+h+":80","turn:"+h+":80?transport=tcp","turn:"+h+":443","turns:"+h+":443?transport=tcp"];
-  return{urls,username:u,credential:p};}
-function build(){const c=custom();window.WP_TURN=(c?[c]:[]).concat(DEF);}
-build();
-const sm=document.getElementById("settingsStatus");if(!sm||document.getElementById("turnUser"))return;
-const d=document.createElement("div");d.className="settingsSection";
-const inp="width:100%;box-sizing:border-box;background:#0a2338;color:#c8faff;border:1px solid #357a9f;border-radius:6px;padding:7px;font:13px system-ui,sans-serif;margin-top:4px";
-d.innerHTML='<h3>RELAY (FOR SCHOOL WIFI)</h3><div style="font:12px system-ui,sans-serif;color:#7fb7cc;margin:0 0 8px;line-height:1.4">If servers show up but you can\'t join (or nobody can join yours), your network is blocking direct connections. Make a free account at metered.ca, open Dashboard &gt; TURN Server, and paste your username and password here. Only the person on the strict network needs to do this.</div>'
- +'<label style="display:block;font:12px system-ui,sans-serif;margin-bottom:6px">Server (optional)<input id="turnHost" style="'+inp+'" placeholder="global.relay.metered.ca" autocomplete="off" spellcheck="false"></label>'
- +'<label style="display:block;font:12px system-ui,sans-serif;margin-bottom:6px">Username<input id="turnUser" style="'+inp+'" autocomplete="off" spellcheck="false"></label>'
- +'<label style="display:block;font:12px system-ui,sans-serif;margin-bottom:8px">Password<input id="turnPass" style="'+inp+'" autocomplete="off" spellcheck="false"></label>'
- +'<button class="secondary" id="turnTest" type="button">TEST RELAY</button><div id="turnOut" style="font:12px system-ui,sans-serif;margin-top:6px;min-height:16px"></div>';
-sm.parentNode.insertBefore(d,sm);
-const $=id=>document.getElementById(id),H=$("turnHost"),U=$("turnUser"),P=$("turnPass"),out=$("turnOut");
-H.value=get("wpTurnH");U.value=get("wpTurnU");P.value=get("wpTurnP");
-const save=()=>{try{localStorage.setItem("wpTurnH",H.value.trim());localStorage.setItem("wpTurnU",U.value.trim());localStorage.setItem("wpTurnP",P.value.trim());}catch(e){}build();};
-[H,U,P].forEach(e=>{e.addEventListener("change",save);e.addEventListener("input",save);e.addEventListener("keydown",ev=>ev.stopPropagation());e.addEventListener("keyup",ev=>ev.stopPropagation());});
-$("turnTest").onclick=async()=>{
-  save();out.style.color="#ffd447";out.textContent="Testing (up to 10 seconds)...";
-  const c=custom(),servers=c?[c]:window.WP_TURN;let got=0,pc=null;
-  try{pc=new RTCPeerConnection({iceServers:servers,iceTransportPolicy:"relay"});pc.createDataChannel("t");
-    pc.onicecandidate=e=>{if(e.candidate&&e.candidate.type==="relay")got++;};
-    await pc.setLocalDescription(await pc.createOffer());
-    await new Promise(r=>{const t=setTimeout(r,10000);pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==="complete"){clearTimeout(t);r();}};});
-  }catch(e){}
-  try{pc&&pc.close();}catch(e){}
-  if(got){out.style.color="#63ff9b";out.textContent="Relay works ("+got+" relay address"+(got>1?"es":"")+" found). You can try joining now.";}
-  else{out.style.color="#ff6a6a";out.textContent=c?"No relay address came back. Check the username/password, or this network blocks the relay too.":"No relay address. Enter your own relay login above.";}
-};
-})();
-</script>
-<script>
-/* BACKUP RELAY settings (Firebase Realtime Database) */
-(()=>{const sm=document.getElementById("settingsStatus");if(!sm||document.getElementById("relayDb"))return;
-const get=k=>{try{return(localStorage.getItem(k)||"").trim();}catch(e){return"";}};
-const d=document.createElement("div");d.className="settingsSection";
-const inp="width:100%;box-sizing:border-box;background:#0a2338;color:#c8faff;border:1px solid #357a9f;border-radius:6px;padding:7px;font:13px system-ui,sans-serif;margin-top:4px";
-d.innerHTML='<h3>BACKUP RELAY (SCHOOL WIFI)</h3><div style="font:12px system-ui,sans-serif;color:#7fb7cc;margin:0 0 8px;line-height:1.4">If a direct connection fails, the game automatically tunnels through Firebase instead. Needs Realtime Database enabled in your Firebase project. No voice chat in relay mode.</div>'
- +'<label style="display:block;font:12px system-ui,sans-serif;margin-bottom:6px">Database URL (only if different)<input id="relayDb" style="'+inp+'" placeholder="https://warehouse-pew-default-rtdb.firebaseio.com" autocomplete="off" spellcheck="false"></label>'
- +'<div class="settingRow"><label for="relayForce">Always use relay (skip direct)</label><select id="relayForce"><option value="0">Off</option><option value="1">On</option></select></div>'
- +'<button class="secondary" id="relayTest" type="button">TEST BACKUP RELAY</button><div id="relayOut" style="font:12px system-ui,sans-serif;margin-top:6px;min-height:16px"></div>';
-sm.parentNode.insertBefore(d,sm);
-const $=id=>document.getElementById(id),U=$("relayDb"),F=$("relayForce"),out=$("relayOut");
-U.value=get("wpRelayDb");F.value=get("wpRelayForce")==="1"?"1":"0";
-const save=()=>{try{localStorage.setItem("wpRelayDb",U.value.trim());localStorage.setItem("wpRelayForce",F.value);}catch(e){}};
-U.addEventListener("input",save);U.addEventListener("change",save);U.addEventListener("keydown",e=>e.stopPropagation());U.addEventListener("keyup",e=>e.stopPropagation());F.addEventListener("change",save);
-$("relayTest").onclick=async()=>{save();out.style.color="#ffd447";out.textContent="Testing (up to 10 seconds)...";
-  try{if(U.value.trim()&&window.firebase&&firebase.apps.some(a=>a.name==="wprelay")&&firebase.app("wprelay").options.databaseURL!==U.value.trim()){out.style.color="#ffd447";out.textContent="URL changed: reload the page, then test again.";return;}
-    const ms=await window.__wpRelayTest();out.style.color="#63ff9b";out.textContent="Backup relay works ("+ms+" ms round trip). Joining should now work even when direct connections are blocked.";}
-  catch(e){const m=String((e&&e.code)||(e&&e.message)||e);out.style.color="#ff6a6a";
-    out.textContent=/PERMISSION/i.test(m)?"The database rules are blocking it. Publish the wprelay rule (see instructions).":"Couldn't reach the database ("+m+"). Check it's created and the URL is right, or this network blocks it too.";}
-};
-})();
-</script>
-<script id="vRpgShoulder">
-/* ===== RPG ON THE SHOULDER: while the KABOOM launcher is held, its back end rests on the right shoulder (third-person model + other players) =====
-   Applied as a delta on top of every other animation (swap/reload/dash...): the previous frame's delta is removed first so nothing accumulates. */
-(function(){
-  var DX=.1,DY=.27,DZ=.5,ARM_L_YAW=-.55,ARM_L_UP=.35,ARM_R_UP=.12;
-  var _ar=animateRig;
-  animateRig=function(h){
-    var J=h&&h.userData&&h.userData.joints,g=J&&J.gun,d=g&&g.userData&&g.userData.rpgD;
-    if(d){g.position.x-=d[0];g.position.y-=d[1];d=null;g.userData.rpgD=null;}
-    var ev=_ar.apply(this,arguments);
-    try{
-      if(g&&g.visible&&g.userData.wi===5){
-        g.position.x+=DX;g.position.y+=DY;g.position.z+=DZ;g.userData.rpgD=[DX,DY];
-        var L=J.arms[1].p,R=J.arms[0].p;
-        L.rotation.y+=ARM_L_YAW;L.rotation.x+=ARM_L_UP;R.rotation.x+=ARM_R_UP;
-      }
-    }catch(e){}
-    return ev;
-  };
-})();
-</script>
-
-<style>
-#wpParry{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:30;display:none;padding:6px 14px;border-radius:999px;background:rgba(4,15,31,.72);border:1px solid rgba(66,245,255,.45);color:#c8faff;font:700 13px Arial,sans-serif;letter-spacing:.12em;pointer-events:none}
-#wpParry.cd{border-color:rgba(255,49,93,.5);color:#ff9bb0}
-#wpParry.on{border-color:#fff;color:#fff;box-shadow:0 0 18px #42f5ff}
-#wpParry.end{border-color:#ff315d;color:#fff;background:rgba(255,49,93,.82);box-shadow:0 0 22px #ff315d;min-width:64px;min-height:20px}
-#wpParryEnd{position:fixed;inset:0;z-index:29;pointer-events:none;opacity:0;box-shadow:inset 0 0 120px 20px rgba(255,49,93,.7)}
-#wpParryEnd.go{animation:wpPEnd .55s ease-out}
-#wpParryEndRing{position:fixed;left:50%;top:50%;width:170px;height:170px;margin:-85px 0 0 -85px;border:7px solid #ff315d;border-radius:50%;opacity:0;pointer-events:none;z-index:29;box-shadow:0 0 26px #ff315d,inset 0 0 26px #ff315d}
-#wpParryEndRing.go{animation:wpPRing .5s cubic-bezier(.5,0,.9,.5) forwards}
-@keyframes wpPRing{0%{opacity:1;transform:scale(1.7)}100%{opacity:0;transform:scale(.1)}}
-@keyframes wpPEnd{0%{opacity:1}100%{opacity:0}}
-#wpParryFx{position:fixed;inset:0;z-index:29;pointer-events:none;opacity:0;transition:opacity .08s;box-shadow:inset 0 0 120px 30px rgba(66,245,255,.55)}
-#wpParryFx.on{opacity:1}
-html.wpInv{filter:invert(1)}
-#wpParryFlash{position:fixed;inset:0;z-index:29;pointer-events:none;opacity:0;background:radial-gradient(circle,rgba(255,255,255,.95) 0,rgba(66,245,255,.55) 35%,rgba(255,66,230,.25) 70%,transparent 100%)}
-#wpParryFlash.go{animation:wpFlash .35s ease-out}
-.wpRing{position:fixed;left:50%;top:50%;width:30vmin;height:30vmin;margin:-15vmin 0 0 -15vmin;border-radius:50%;pointer-events:none;z-index:29;border:.8vmin solid #fff;box-shadow:0 0 5vmin #42f5ff,inset 0 0 5vmin #42f5ff;opacity:0;animation:wpRing .5s cubic-bezier(.1,.7,.3,1) forwards}
-.wpRing.m{border-color:#ff42e6;box-shadow:0 0 5vmin #ff42e6,inset 0 0 5vmin #ff42e6;animation-delay:.07s}
-@keyframes wpFlash{0%{opacity:1}100%{opacity:0}}
-@keyframes wpRing{0%{opacity:1;transform:scale(.15)}100%{opacity:0;transform:scale(3.4)}}
-#wpParryFill{background:linear-gradient(90deg,#42f5ff,#63ff9b);box-shadow:0 0 12px #42f5ff}
-#wpParryFill.on{background:#fff;box-shadow:0 0 16px #fff}
-</style>
-<script>
-/* Deflect (F by default, rebindable in Settings): 0.5s window where every enemy shot near you is knocked back at its shooter. A successful deflect inverts
-   the screen for 0.25s. 10s cooldown (starts when you press it, hit or miss). */
-(function(){
-"use strict";
-const LAUNCH_V=46,PARRY_TIME=.5,PARRY_CD=10,INV_MS=250,RADIUS=4.5,DEFLECT_DMG=25;   /* every deflected shot hits for exactly this, whatever the bot's shot did */
-let active=0,cd=0,invTimer=0,ac=null,lastTxt="",lastCls="";
-const hud=document.createElement("div");hud.id="wpParry";
-const fx=document.createElement("div");fx.id="wpParryFx";
-document.body.appendChild(hud);document.body.appendChild(fx);
-const flashEl=document.createElement("div");flashEl.id="wpParryFlash";document.body.appendChild(flashEl);
-const endEl=document.createElement("div");endEl.id="wpParryEnd";document.body.appendChild(endEl);
-const endRing=document.createElement("div");endRing.id="wpParryEndRing";document.body.appendChild(endRing);
-let prevAct=0,endUntil=0;
-/* deflect cooldown bar lives in the left HUD panel, right under TIME SLOW */
-const DKEY=()=>{try{return settings.keybinds.deflect||"KeyF";}catch(e){return"KeyF";}};
-/* rebindable: add Deflect to the keybind settings */
-try{defaultSettings.keybinds.deflect="KeyF";settings.keybinds.deflect=settings.keybinds.deflect||"KeyF";
-  const grid=document.querySelector(".keybindGrid");
-  if(grid){const lb0=document.createElement("label");lb0.textContent="Deflect";
-    const bt=document.createElement("button");bt.className="keyButton";bt.dataset.bind="deflect";
-    bt.addEventListener("click",()=>startBinding(bt));bt.textContent=keyName(settings.keybinds.deflect);grid.append(lb0,bt);}}catch(e){}
-let pFill=null,pLbl=null;
-try{const tsl=document.getElementById("timeSlowFill"),tb=tsl&&tsl.parentElement;
-  if(tb&&tb.parentElement){const lb=document.createElement("div");lb.className="panelLabel";lb.id="wpParryLabel";pLbl=lb;lb.textContent="DEFLECT \u2014 F";
-    const bar=document.createElement("div");bar.className="bar";pFill=document.createElement("div");pFill.id="wpParryFill";pFill.className="fill";bar.appendChild(pFill);
-    tb.after(lb,bar);}}catch(e){pFill=null;}
-function beep(f1,f2,d){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type="square";o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(t+d);}catch(e){}}
-function flashInvert(){
-  const h=document.documentElement;clearTimeout(invTimer);
-  h.classList.add("wpInv");
-  invTimer=setTimeout(()=>{h.classList.remove("wpInv");invTimer=setTimeout(()=>{h.classList.add("wpInv");invTimer=setTimeout(()=>h.classList.remove("wpInv"),70);},50);},70);
-  flashEl.classList.remove("go");void flashEl.offsetWidth;flashEl.classList.add("go");
-  for(const c of["","m"]){const r=document.createElement("div");r.className="wpRing "+c;document.body.appendChild(r);setTimeout(()=>r.remove(),800);}
-}
-/* streak left behind by a deflected shot */
-const beams=[],_Y=new THREE.Vector3(0,1,0);
-function addBeam(a,b){
-  const L=a.distanceTo(b);if(L<.2)return;
-  const g=new THREE.CylinderGeometry(.09,.09,L,6,1,true),m=new THREE.MeshBasicMaterial({color:0xbff8ff,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false});
-  const s=new THREE.Mesh(g,m);s.position.copy(a).add(b).multiplyScalar(.5);
-  s.quaternion.setFromUnitVectors(_Y,b.clone().sub(a).normalize());s.frustumCulled=false;
-  scene.add(s);beams.push({s,t:.28});
-}
-function stepBeams(d){
-  for(let i=beams.length-1;i>=0;i--){const b=beams[i];b.t-=d;
-    if(b.t<=0){scene.remove(b.s);b.s.geometry.dispose();b.s.material.dispose();beams.splice(i,1);}
-    else b.s.material.opacity=Math.max(0,b.t/.28)*.95;}
-}
-/* a deflected shot gets to bounce off exactly ONE wall before it behaves like a normal shot again */
-const _hpoc=handleProjectileObstacleCollision;
-handleProjectileObstacleCollision=function(pr,prev){
-  if(pr.dfl&&!pr.dfl.b){
-    const mv=pr.mesh.position.clone().sub(prev),len=mv.length();
-    if(len>0){
-      raycaster.set(prev,mv.normalize());raycaster.far=len+.35;
-      const hit=raycaster.intersectObjects(blockerMeshes,false)[0];
-      if(hit){
-        pr.dfl.b=true;const n=hit.face.normal.clone();
-        pr.mesh.position.copy(hit.point).addScaledVector(n,.12);
-        pr.velocity.reflect(n);pr.life=Math.max(pr.life,2);
-        try{createImpact(pr.mesh.position,0xffffff);}catch(e){}
-        beep(1800,300,.12);
-        return false;
-      }
-    }
-  }
-  return _hpoc.apply(this,arguments);
-};
-function canParry(){try{return started&&!gameOver&&!paused&&!waitingForBind&&!(window.WPMP&&WPMP.on&&WPMP.dead);}catch(e){return false;}}
-addEventListener("keydown",e=>{
-  if(e.code!==DKEY()||e.repeat||window.__wpBoot)return;
-  const t=e.target;if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable))return;
-  if(!canParry()||cd>0)return;
-  active=PARRY_TIME;cd=PARRY_CD;beep(520,880,.12);
-},true);
-/* deflected shots fly at the CURRENT position of the bot that fired them (retarget nearest living bot if it died) */
-function aim(p){
-  let t=p.shooter;
-  if(!t||!t.alive){t=null;let bd=1e9;const m=p.mesh.position;for(const x of bots){if(!x||!x.alive)continue;const q=x.group.position,dd=(q.x-m.x)**2+(q.z-m.z)**2;if(dd<bd){bd=dd;t=x;}}p.shooter=t;}
-  if(!t)return;
-  const g=t.group.position,m=p.mesh.position;
-  const dir=new THREE.Vector3(g.x-m.x,g.y+1.4-m.y,g.z-m.z);
-  if(dir.lengthSq()<1e-6)return;
-  p.velocity.copy(dir.normalize().multiplyScalar(p.velocity.length()));
-}
-function deflect(d){
-  const c=camera.position,cy=c.y-.7;let hit=false;
-  for(const p of projectiles){
-    if(!p||p.owner!=="enemy"||p.life<=0)continue;
-    const from0=p.from;
-    const m=p.mesh.position,vx=p.velocity.x*d,vy=p.velocity.y*d,vz=p.velocity.z*d,l2=vx*vx+vy*vy+vz*vz;
-    let t=l2>0?((c.x-m.x)*vx+(cy-m.y)*vy+(c.z-m.z)*vz)/l2:0;t=t<0?0:t>1?1:t;   /* closest point on this frame's path */
-    if(Math.hypot(m.x+vx*t-c.x,m.y+vy*t-cy,m.z+vz*t-c.z)>RADIUS)continue;
-    const sp=Math.max(p.velocity.length(),45)*50;
-    p.velocity.negate().setLength(sp);
-    m.addScaledVector(p.velocity.clone().normalize(),1.2);
-    p.owner="player";p.damage=DEFLECT_DMG;p.hm=1;delete p.from;/* p.shooter kept: shot homes on it */p.life=Math.max(p.life,3);   /* fixed 25, no headshot bonus */
-    try{p.mesh.material.color.setHex(0xffffff);p.mesh.scale.setScalar(2.4);}catch(e){}
-    p.dfl={b:false};hit=true;
-    try{aim(p);}catch(e){}
-    /* v208: another PLAYER's bullet. Every player's game decides for itself when it gets hit, so the reflected shot is sent to the shooter as a fresh 25-damage shot from you (you get the kill credit). */
-    if(from0){
-      try{
-        const W=window.WPMP,P=W&&W.on&&W.peers&&W.peers.get(from0),q=P&&(P.cur||P.s);
-        if(q){
-          const o=m.clone(),dd=new THREE.Vector3(q.x-o.x,q.y+1.2-o.y,q.z-o.z).normalize();
-          p.velocity.copy(dd.clone().multiplyScalar(120));p.life=Math.max(p.life,2);p.explosive=false;p.splashDamage=0;   /* the streak you see flies at them too */
-          window.WPHZ&&WPHZ.send({t:"s",o:[+o.x.toFixed(2),+o.y.toFixed(2),+o.z.toFixed(2)],d:[+dd.x.toFixed(3),+dd.y.toFixed(3),+dd.z.toFixed(3)],w:1,dm:DEFLECT_DMG,sd:0,hm:1,pv:2,sr:1,ex:0});
-        }
-      }catch(e){}
-    }
-  }
-  /* v208: catching a spherical kaboom or kaboom plate launches YOU into the sky */
-  try{
-    const gp=window.WPGM&&WPGM.parry?WPGM.parry(c,RADIUS):0;
-    if(gp>0){hit=true;verticalVelocity=LAUNCH_V;playerGrounded=false;}
-  }catch(e){}
-  if(hit){window.__inv=1;flashInvert();beep(900,1500,.09);beep(1400,180,.22);}
-}
-const _upParry=updateProjectiles;
-updateProjectiles=function(d){
-  if(cd>0)cd=Math.max(0,cd-d);
-  if(window.__inv>0){window.__inv=Math.max(0,window.__inv-d);if(!window.__invEl){const e=document.createElement('div');e.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:5;box-shadow:inset 0 0 70px 6px rgba(255,212,71,.55);transition:opacity .2s;opacity:0';document.body.appendChild(e);window.__invEl=e;}}
-  if(window.__invEl)window.__invEl.style.opacity=window.__inv>0?'1':'0';
-  if(active>0){active=Math.max(0,active-d);try{deflect(d);}catch(e){console.warn("parry",e);}}
-  for(const p of projectiles)if(p.dfl&&p.owner==="player"&&p.life>0){try{aim(p);}catch(e){}}
-  const prevPos=[];
-  for(const p of projectiles)if(p.dfl)prevPos.push([p,p.mesh.position.clone()]);
-  const r=_upParry.apply(this,arguments);
-  try{for(const[p,a]of prevPos)addBeam(a,p.mesh.position);stepBeams(d);}catch(e){}
-  return r;
-};
-(function tick(){
-  requestAnimationFrame(tick);
-  let show=false;try{show=started&&!gameOver&&!paused&&!window.__wpBoot;}catch(e){}
-  if(!show){hud.style.display="none";fx.classList.remove("on");prevAct=0;window.__inv=0;if(window.__invEl)window.__invEl.style.opacity="0";return;}
-  hud.style.display=(pFill&&!(performance.now()<endUntil))?"none":"block";
-  if(pLbl){const tx="DEFLECT \u2014 "+keyName(DKEY());if(pLbl.textContent!==tx)pLbl.textContent=tx;}
-  if(pFill){pFill.style.width=(active>0?100:(1-cd/PARRY_CD)*100)+"%";pFill.classList.toggle("on",active>0);}
-  const nowT=performance.now();
-  if(prevAct>0&&active<=0){endUntil=nowT+750;endEl.classList.remove("go");void endEl.offsetWidth;endEl.classList.add("go");endRing.classList.remove("go");void endRing.offsetWidth;endRing.classList.add("go");beep(420,110,.2);}
-  prevAct=active;
-  const ending=nowT<endUntil&&active<=0;
-  const cls=active>0?"on":ending?"end":cd>0?"cd":"",txt=active>0?"":ending?"":cd>0?Math.ceil(cd)+"s":"["+keyName(DKEY())+"]";
-  if(cls!==lastCls){hud.className=cls;lastCls=cls;}
-  if(txt!==lastTxt){hud.textContent=txt;lastTxt=txt;}
-  fx.classList.toggle("on",active>0);
-})();
-})();
-</script>
-<script id="v104Eggs">
-/* ===== NEW EASTER EGGS (cosmetic, work everywhere incl. multiplayer): type TOXIC / ORBITAL / GG / SECRET, click the version tag 5x ===== */
-(function(){
- var typed="",tT;
- function $(i){return document.getElementById(i);}
- function toast(t,ms){var e=$("eeToast");if(!e){e=document.createElement("div");e.id="eeToast";e.className="eeToast";document.body.appendChild(e);}
-  e.innerHTML=t;void e.offsetWidth;e.classList.add("on");clearTimeout(tT);tT=setTimeout(function(){e.classList.remove("on");},ms||2800);}
- function rain(sym,n,cols){for(var i=0;i<n;i++)(function(i){setTimeout(function(){
-   var s=document.createElement("div");s.className="eePew";s.textContent=sym;
-   s.style.left=Math.random()*92+"vw";s.style.fontSize=(20+Math.random()*34)+"px";
-   s.style.setProperty("--r",(Math.random()*60-30)+"deg");s.style.animationDuration=(2+Math.random()*2.2)+"s";
-   s.style.color=cols[i%cols.length];s.style.textShadow="0 0 14px "+cols[0]+",0 0 30px "+cols[cols.length-1];
-   document.body.appendChild(s);setTimeout(function(){s.remove();},4600);},i*70);})(i);}
- function shake(){document.body.classList.remove("eeShake");void document.body.offsetWidth;document.body.classList.add("eeShake");setTimeout(function(){document.body.classList.remove("eeShake");},700);}
- function snd(n){try{window.SFX&&SFX[n]&&SFX[n]();}catch(e){}}
- var WORDS={
-  toxic:function(){rain("\u2623",26,["#7dff3a","#c8ff7a","#3dff9a"]);snd("hzCough");setTimeout(function(){snd("hzCough");},350);toast("TOXIC SPILL IN AISLE 7<br><small>Please do not lick the clouds.</small>",3000);},
-  orbital:function(){rain("\u2604",18,["#ff5a1a","#ffd447","#ff3a2a"]);snd("hzSiren");shake();toast("ORBITAL STRIKE INCOMING<br><small>...just kidding. Probably.</small>",3000);},
-  gg:function(){rain("GG",22,["#ffd447","#42f5ff","#ff42e6","#63ff9b"]);toast("GG<br><small>(a respectful one)</small>",2400);},
-  secret:function(){toast("SECRET CODES: TOXIC ORBITAL GG SECRET<br><small>Plus every old one: PEW DISCO MATRIX UFO CAT WAREHOUSE CHEATS. Click the version tag 5x. We have more. We will not say.</small>",6000);}
- };
- addEventListener("keydown",function(e){
-  var a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.tagName==="SELECT")&&a.type!=="range")return;
-  if(!/^Key[A-Z]$/.test(e.code))return;
-  typed=(typed+e.code.slice(3).toLowerCase()).slice(-10);
-  for(var w in WORDS){if(typed.slice(-w.length)===w){typed="";try{WORDS[w]();}catch(er){}break;}}
- },true);
- var meta=document.querySelector(".mmMeta span");
- if(meta){var c=0,t;meta.addEventListener("click",function(){c++;clearTimeout(t);t=setTimeout(function(){c=0;},1800);
-  if(c>=5){c=0;rain("\u2623",18,["#7dff3a","#c8ff7a"]);snd("hzCough");toast("YOU FOUND THE TOXIC LAB<br><small>The clouds were a bug. We kept them.</small>",3200);}},true);}
-})();
-</script>
-<script id="v111Rainbow">
-/* ===== SECRET RAINBOW SKIN: open Hero Studio, stay on the BODY tab (Skin), and type RAINBOW. Unlocks a solid, colour-cycling skin
-   for good. The unlock lives in your saved stats (the "owned" list), so it goes with your .json export and account save. ===== */
-(function(){
- var ID="skinRainbow",IDX=26,typed="",tT;
- function IO(){return window.wpStatsIO;}
- function has(){try{var S=IO().load();return Array.isArray(S.owned)&&S.owned.indexOf(ID)>-1;}catch(e){return false;}}
- window.WPRB={has:has};
- function toast(t,ms){var e=document.getElementById("eeToast");if(!e){e=document.createElement("div");e.id="eeToast";e.className="eeToast";document.body.appendChild(e);}
-  e.innerHTML=t;void e.offsetWidth;e.classList.add("on");clearTimeout(tT);tT=setTimeout(function(){e.classList.remove("on");},ms||3200);}
- function skinChip(){
-  var gs=document.querySelectorAll("#lkRows .cmGroup");
-  for(var i=0;i<gs.length;i++){var h=gs[i].querySelector("h4");
-   if(h&&h.textContent.trim()==="SKIN"){var ch=gs[i].querySelectorAll(".cmChip");
-    for(var j=0;j<ch.length;j++)if(ch[j].textContent.trim()==="Rainbow")return ch[j];}}
-  return null;
- }
- function skinTabVisible(){var c=skinChip();return !!(c&&c.closest(".cmPane")&&c.closest(".cmPane").classList.contains("on")&&document.getElementById("customMenu")&&document.getElementById("customMenu").offsetParent!==null);}
- function refresh(){try{saveLook();syncLookInputs();refreshPreview(true);}catch(e){}}
- function unlock(){
-  var first=false;
-  try{var S=IO().load();if(!Array.isArray(S.owned))S.owned=[];
-   if(S.owned.indexOf(ID)<0){S.owned.push(ID);IO().save(S);first=true;}}catch(e){return;}
-  look.skin=IDX;refresh();showChip();
-  toast(first?"RAINBOW SKIN UNLOCKED<br><small>Solid, colour-changing, and yours for good. It is saved with your account.</small>":"RAINBOW SKIN EQUIPPED",3600);
-  try{window.SFX&&SFX.start&&SFX.start();}catch(e){}
- }
- function showChip(){var c=skinChip();if(c)c.style.display=has()?"":"none";}
- /* a locked rainbow (hero code from someone else, hand-edited save, Mutate) falls back to the Solid skin */
- function enforce(){
-  try{if(Number(look.skin)===IDX&&!has()){look.skin=0;refresh();}}catch(e){}
-  showChip();
- }
- addEventListener("keydown",function(e){
-  var a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.tagName==="SELECT"))return;
-  if(!/^Key[A-Z]$/.test(e.code)){return;}
-  typed=(typed+e.code.slice(3).toLowerCase()).slice(-8);
-  if(typed.slice(-7)==="rainbow"&&skinTabVisible()){typed="";unlock();}
- },true);
- enforce();setInterval(enforce,1000);
-})();
-</script>
-<script id="v113Admin">
-/* ===== v113 ADMIN PANEL: bottom of the 3rd Settings tab (Keybinds). Type a code, press REDEEM. Unlocks are permanent: they live in the
-   saved stats "owned" list, same as the secret rainbow skin, so they travel with the .json export and account save. ===== */
-(function(){
- var CODES=window.__ADM={
-  rainbow:{id:"skinRainbow",name:"RAINBOW SKIN",equip:function(){look.skin=26;}},
-  hacker:{id:"helmetHacker",name:"HACKER MONITOR HEAD",equip:function(){look.helmet=25;}},
-  lilhacker:{id:"petLilHacker",name:"LIL HACKER COMPANION",equip:function(){look.pet=30;}},
-  olivedelights:{id:"skinOlive",name:"OLIVE DELIGHTS",equip:function(){look.skin=27;}}
- };
- var tT;
- function IO(){return window.wpStatsIO;}
- function has(id){try{var S=IO().load();return Array.isArray(S.owned)&&S.owned.indexOf(id)>-1;}catch(e){return false;}}
- function grant(id){try{var S=IO().load();if(!Array.isArray(S.owned))S.owned=[];if(S.owned.indexOf(id)<0){S.owned.push(id);IO().save(S);return true;}}catch(e){}return false;}
- window.WPADMIN={has:has};
- function toast(t,ms){var e=document.getElementById("eeToast");if(!e){e=document.createElement("div");e.id="eeToast";e.className="eeToast";document.body.appendChild(e);}
-  e.innerHTML=t;void e.offsetWidth;e.classList.add("on");clearTimeout(tT);tT=setTimeout(function(){e.classList.remove("on");},ms||3200);}
- function refresh(){try{saveLook();syncLookInputs();refreshPreview(true);}catch(e){}}
-
- /* ---- hide the secret chips in Hero Studio until they are owned ---- */
- function chipVis(){
-  var gs=document.querySelectorAll("#lkRows .cmGroup");
-  for(var i=0;i<gs.length;i++){
-   var h=gs[i].querySelector("h4"),t=h&&h.textContent.trim().toUpperCase(),w=t==="SKIN"?["Olive Delights","skinOlive"]:t==="HELMET"?["Hacker monitor","helmetHacker"]:t==="COMPANION"?["Lil hacker","petLilHacker"]:null;
-   if(!w)continue;
-   var ch=gs[i].querySelectorAll(".cmChip");
-   for(var j=0;j<ch.length;j++)if(ch[j].textContent.trim().indexOf(w[0])===0)ch[j].style.display=has(w[1])?"":"none";
-  }
- }
- /* a locked item (hero code from someone else, hand-edited save, Mutate) falls back to the defaults */
- function enforce(){
-  try{
-   var ch=false;
-   if(Number(look.skin)===27&&!has("skinOlive")){look.skin=0;ch=true;}
-   if(Number(look.helmet)===25&&!has("helmetHacker")){look.helmet=1;ch=true;}
-   if(Number(look.pet)===30&&!has("petLilHacker")){look.pet=0;ch=true;}
-   if(ch)refresh();
-  }catch(e){}
-  chipVis();renderOwned();
- }
-
- /* ---- the panel ---- */
- var out,inp,own;
- function say(t,ok){if(!out)return;out.textContent=t;out.style.color=ok?"#63ff9b":"#ff5d7a";}
- function renderOwned(){
-  if(!own)return;var n=[];
-  for(var k in CODES)if(has(CODES[k].id))n.push(CODES[k].name);
-  own.textContent=n.length?"UNLOCKED: "+n.join(" \u00B7 "):"";
- }
- function redeem(){
-  var raw=inp.value,key=raw.toLowerCase().replace(/[^a-z0-9]/g,"");
-  if(!key){say("TYPE A CODE FIRST",false);return;}
-  var c=CODES[key];
-  if(!c){say("INVALID CODE",false);return;}
-  var first=grant(c.id);
-  try{c.equip();}catch(e){}
-  refresh();enforce();inp.value="";
-  var rep=!first&&c.repeatMsg;   /* a code can carry its own message for a second redeem */
-  say(first?c.name+" UNLOCKED FOR GOOD - EQUIPPED":(rep?c.repeatMsg:c.name+" ALREADY UNLOCKED - EQUIPPED"),!rep);
-  toast(first?c.name+" UNLOCKED<br><small>Permanent, and saved with your account.</small>":(rep?c.repeatMsg:c.name+" EQUIPPED"),3400);
-  try{window.SFX&&SFX.start&&SFX.start();}catch(e){}
- }
- function build(){
-  var grid=document.querySelector(".keybindGrid");if(!grid||document.getElementById("adminPanel"))return;
-  var sec=grid.parentElement,d=document.createElement("div");d.id="adminPanel";
-  d.style.cssText="margin-top:24px;padding-top:14px;border-top:1px solid rgba(66,245,255,.25)";
-  d.innerHTML='<div style="font:800 12px var(--ui-disp,system-ui,sans-serif);letter-spacing:.3em;color:#7fb7cc;margin-bottom:8px">ADMIN PANEL</div>'
-   +'<div style="display:flex;gap:8px;align-items:stretch"><input id="adminCode" type="text" maxlength="24" placeholder="ENTER CODE" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;box-sizing:border-box;background:#0a2338;color:#c8faff;border:1px solid #357a9f;border-radius:6px;padding:9px;font:700 13px system-ui,sans-serif;letter-spacing:.12em"><button id="adminGo" class="secondary" type="button">REDEEM</button></div>'
-   +'<div id="adminOut" style="min-height:18px;margin-top:8px;font:700 12px system-ui,sans-serif"></div><div id="adminOwn" style="margin-top:2px;font:700 11px system-ui,sans-serif;letter-spacing:.1em;color:#7fb7cc"></div>';
-  sec.appendChild(d);
-  inp=d.querySelector("#adminCode");out=d.querySelector("#adminOut");own=d.querySelector("#adminOwn");
-  d.querySelector("#adminGo").addEventListener("click",redeem);
-  ["keydown","keyup","keypress"].forEach(function(ev){inp.addEventListener(ev,function(e){e.stopPropagation();if(ev==="keydown"&&e.key==="Enter"){e.preventDefault();redeem();}});});
-  renderOwned();
- }
- build();enforce();setInterval(enforce,1000);
-
- /* ---- hacker screen: the matrix picture scrolls ---- */
- setInterval(function(){var t=window.__hackTex;if(t)t.offset.y=(t.offset.y-.012)%1;},50);
-
- /* ---- olive delights: you glow, and the whole scene gets brighter around you ---- */
- var A={k:0,done:true,gl:null,pg:null,st:new WeakMap(),ex:null,v:null};
- function olive(){try{return Number(look.skin)===27&&has("skinOlive");}catch(e){return false;}}
- function scaleLights(S,k,m){
-  if(!S||!S.children)return;
-  var c=S.children;
-  for(var i=0;i<c.length;i++){var l=c[i];
-   if(!(l.isHemisphereLight||l.isDirectionalLight||l.isAmbientLight))continue;
-   var r=A.st.get(l);
-   if(!r){r={base:l.intensity,last:l.intensity};A.st.set(l,r);}
-   else if(Math.abs(l.intensity-r.last)>1e-6)r.base=l.intensity;   /* something else (a map change) set it: that is the new base */
-   var v=r.base*(1+m*k);l.intensity=v;r.last=v;
-  }
- }
- function glowLight(S,hero,key,k,power){
-  if(k>0&&S&&hero){
-   if(!A[key]){A[key]=new THREE.PointLight(0xf2ff8c,0,40,1.3);}
-   var g=A[key];if(g.parent!==S)S.add(g);
-   if(!A.v)A.v=new THREE.Vector3();
-   hero.getWorldPosition(A.v);g.position.set(A.v.x,A.v.y+1.4,A.v.z);g.intensity=power*k;
-  }else if(A[key]){if(A[key].parent)A[key].parent.remove(A[key]);A[key]=null;}
- }
- function tick(){
-  requestAnimationFrame(tick);
-  var tgt=olive()?1:0;
-  A.k+=(tgt-A.k)*.08;if(Math.abs(tgt-A.k)<.004)A.k=tgt;
-  if(A.k===0&&A.done)return;
-  A.done=(A.k===0);
-  try{
-   var gs=(typeof scene!=="undefined")?scene:null,ps=(typeof pvS!=="undefined")?pvS:null;
-   scaleLights(gs,A.k,1.1);scaleLights(ps,A.k,.9);
-   if(typeof renderer!=="undefined"&&renderer){
-    var e=renderer.toneMappingExposure;
-    if(!A.ex)A.ex={base:e,last:e};
-    else if(Math.abs(e-A.ex.last)>1e-6)A.ex.base=e;
-    var ne=A.ex.base*(1+.22*A.k);renderer.toneMappingExposure=ne;A.ex.last=ne;
-    if(A.k===0)A.ex=null;
-   }
-   glowLight(gs,(typeof heroObj!=="undefined")?heroObj:null,"gl",A.k,4.2);
-   glowLight(ps,(typeof pvHero!=="undefined")?pvHero:null,"pg",A.k,3);
-  }catch(err){}
- }
- requestAnimationFrame(tick);
-})();
-
-</script>
-<script id="v123MenuJs">
-/* v123: arena card and glow take the selected map's colours; buttons and cards get a cursor-following glow */
-(function(){try{
- var box=document.getElementById("startBox");if(!box)return;
- var hex=function(n){return "#"+("000000"+(n>>>0).toString(16)).slice(-6);};
- function paint(){try{var m=maps[mapIndex];if(!m)return;box.style.setProperty("--ac",hex(m.accent));box.style.setProperty("--sc",hex(m.secondary));}catch(e){}}
- paint();setInterval(paint,400);
- document.addEventListener("pointermove",function(e){
-  var t=e.target&&e.target.closest&&e.target.closest("#startBox .menuButtons button,#startBox .modeCard");if(!t)return;
-  var r=t.getBoundingClientRect();t.style.setProperty("--gx",(e.clientX-r.left)+"px");t.style.setProperty("--gy",(e.clientY-r.top)+"px");
- },{passive:true});
-
-}catch(e){}})();
-</script>
-<script id="v126View">
-/* v126: cutscene camera + screen shake mirrored onto the render camera (runs after every other updateView wrapper) */
-{
-  const _uvS=updateView;
-  updateView=function(dt){
-    _uvS.apply(this,arguments);
-    if(gameMode!=="scalper")return;
-    if(SC.cut>0&&SC.camOn){
-      renderCam.position.copy(camera.position);renderCam.rotation.set(camera.rotation.x,camera.rotation.y,camera.rotation.z);
-      renderCam.fov=camera.fov;renderCam.updateProjectionMatrix();try{if(heroObj)heroObj.visible=false;}catch(e){}
-    }else if(SC.shk>.004){
-      const a=SC.shk;renderCam.rotation.x+=(Math.random()-.5)*a*.06;renderCam.rotation.z+=(Math.random()-.5)*a*.08;
-      renderCam.position.x+=(Math.random()-.5)*a*.35;renderCam.position.y+=(Math.random()-.5)*a*.35;
-    }
-  };
-}
-
-</script>
-<script id="v129">
-/* ===== v129: better scalper/bot model, a boss that looks the part, and 5 new single-player modes ===== */
-(function(){
-/* ---------- A. regular bot model: crest, cheek guards, pauldrons + spikes, abs, belt, jetpack, gauntlets, boots ----------
-   All accessories are baked into 6 SHARED vertex-colour geometries (built once), so 100 bots still cost only 6 extra draw calls each. */
-const U={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,10),cone:new THREE.ConeGeometry(1,1,8),sph:new THREE.SphereGeometry(1,8,6)};
-function builder(){
-  const pos=[],nor=[],col=[];
-  return{
-    add(g,x,y,z,sx,sy,sz,rx,ry,rz,c){
-      const q=g.index?g.toNonIndexed():g.clone();
-      q.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),new THREE.Vector3(sx,sy,sz)));
-      const n=q.attributes.position.count,cc=new THREE.Color(c),ca=new Float32Array(n*3);
-      for(let i=0;i<n;i++){ca[i*3]=cc.r;ca[i*3+1]=cc.g;ca[i*3+2]=cc.b;}
-      pos.push(q.attributes.position.array.slice());nor.push(q.attributes.normal.array.slice());col.push(ca);q.dispose();
-    },
-    build(){
-      const cat=a=>{let t=0;for(const e of a)t+=e.length;const o=new Float32Array(t);let k=0;for(const e of a){o.set(e,k);k+=e.length;}return o;};
-      const bg=new THREE.BufferGeometry();
-      bg.setAttribute("position",new THREE.BufferAttribute(cat(pos),3));bg.setAttribute("normal",new THREE.BufferAttribute(cat(nor),3));bg.setAttribute("color",new THREE.BufferAttribute(cat(col),3));
-      bg.computeBoundingSphere();try{keepGeo(bg);}catch(e){}return bg;
-    }
-  };
-}
-let KIT=null;
-function kit(){
-  if(KIT)return KIT;
-  const B=U.box,C=U.cyl,K=U.cone,S=U.sph,navy=0x243b52,dark=0x1a1020,plum=0x301838,pink=0xff4e86,gold=0xffcf4a,steel=0x3b4656;
-  const body=builder(),glow=builder(),arm=builder(),leg=builder();
-  /* head */
-  body.add(B,0,3.45,.04,.12,.4,.74,0,0,0,pink);
-  for(const s of[-1,1])body.add(B,s*.47,2.82,-.04,.1,.36,.52,0,0,0,navy);
-  body.add(B,0,2.58,-.4,.52,.16,.14,0,0,0,dark);
-  body.add(C,0,2.5,0,.17,.3,.17,0,0,0,dark);
-  body.add(C,.32,3.6,.18,.03,.8,.03,0,0,0,0xcfd8e3);
-  /* shoulders: pauldron plates and gold spikes */
-  for(const s of[-1,1]){
-    body.add(B,s*.74,2.45,-.02,.55,.13,.62,0,0,-s*.35,navy);
-    body.add(K,s*.92,2.64,-.02,.1,.34,.1,0,0,-s*.9,gold);
-    body.add(K,s*.8,2.62,.2,.08,.26,.08,.5,0,0,gold);
-    body.add(B,s*.4,.8,0,.4,.3,.5,0,0,s*.15,navy);
-  }
-  /* torso: top trim, abs, belt */
-  body.add(B,0,2.25,-.02,1.12,.06,1.02,0,0,0,gold);
-  for(let i=0;i<3;i++)body.add(B,0,1.45-i*.15,0,.9,.09,.92,0,0,0,plum);
-  body.add(B,0,1,0,1.3,.14,.96,0,0,0,dark);
-  /* jetpack */
-  body.add(B,0,1.9,.64,.9,.9,.34,0,0,0,dark);body.add(B,0,2.4,.66,.7,.08,.3,0,0,0,steel);
-  for(const s of[-1,1])body.add(C,s*.32,1.35,.66,.2,.55,.2,0,0,0,steel);
-  /* glowing bits */
-  for(const s of[-1,1]){glow.add(B,s*.3,1.8,-.53,.05,.55,.04,0,0,0,pink);glow.add(C,s*.32,1.06,.66,.13,.08,.13,0,0,0,0xff9b27);glow.add(B,s*.35,.78,-.47,.12,.06,.04,0,0,0,0xffe95e);}
+onst s of[-1,1]){glow.add(B,s*.3,1.8,-.53,.05,.55,.04,0,0,0,pink);glow.add(C,s*.32,1.06,.66,.13,.08,.13,0,0,0,0xff9b27);glow.add(B,s*.35,.78,-.47,.12,.06,.04,0,0,0,0xffe95e);}
   glow.add(B,0,1,-.5,.22,.12,.05,0,0,0,0xffe95e);glow.add(S,.32,4.02,.18,.08,.08,.08,0,0,0,0xff245f);
   glow.add(B,0,3.5,.04,.04,.3,.6,0,0,0,0xffe95e);
   /* arms (local to the shoulder pivot; the arm points toward -z) */
@@ -3686,6 +2927,7 @@ try{
 /* ---------------- GLSL ---------------- */
 const VS="varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}";
 const SKY=`
+uniform float uCy;
 uniform vec3 uBg,uSunDir,uSunCol;uniform float uDay,uTime,uQ;uniform mat4 uInvProj,uCamWorld;
 vec3 viewDir(vec2 uv){vec4 p=uInvProj*vec4(uv*2.-1.,1.,1.);p/=p.w;return normalize((uCamWorld*vec4(p.xyz,0.)).xyz);}
 float hash3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
@@ -3727,7 +2969,7 @@ vec3 sky(vec3 d){
 }`;
 const BRIGHT=`
 uniform sampler2D tScene,tDepth;uniform vec2 uPx;uniform float uTh;varying vec2 vUv;${SKY}
-vec3 px(vec2 uv){vec3 c=texture2D(tScene,uv).rgb;if(texture2D(tDepth,uv).x>.99999)c=max(sky(viewDir(uv))+(c-uBg),0.);return c;}
+vec3 px(vec2 uv){vec3 c=texture2D(tScene,uv).rgb;if(uCy<.5&&texture2D(tDepth,uv).x>.99999)c=max(sky(viewDir(uv))+(c-uBg),0.);return c;}
 void main(){
   vec3 c=(px(vUv+vec2(-uPx.x,-uPx.y))+px(vUv+vec2(uPx.x,-uPx.y))+px(vUv+vec2(-uPx.x,uPx.y))+px(vUv+vec2(uPx.x,uPx.y)))*.25;
   float br=max(c.r,max(c.g,c.b)),k=uTh*.25;
@@ -3879,7 +3121,7 @@ vec3 glare(vec2 uv){
 float h12(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 void main(){
   vec2 uv=vUv;float d=texture2D(tDepth,uv).x;vec3 c=texture2D(tScene,uv).rgb;
-  if(d>.99999){vec3 sd=viewDir(uv),sc=sky(sd);if(uClouds>0.){vec4 cl=clouds(sd);sc=mix(sc,cl.rgb,cl.a*uClouds);}c=max(sc+(c-uBg),0.);}
+  if(d>.99999){if(uCy<.5){vec3 sd=viewDir(uv),sc=sky(sd);if(uClouds>0.){vec4 cl=clouds(sd);sc=mix(sc,cl.rgb,cl.a*uClouds);}c=max(sc+(c-uBg),0.);}}
   else{
     float mbk=0.;   /* how much blur this pixel got (0..1), used to back off the sharpen pass */
     if(uMB>0.){   /* camera motion blur (not on the gun / things right in front of the lens). uMB is driven from JS: tiny at rest, big on quick camera snaps and dashes */
@@ -3950,7 +3192,7 @@ window.__wpFxSrc={VS,SKY,BRIGHT,DOWN,UP,AO,RAYS,COMP,FXAA};
 /* ---------------- GPU resources ---------------- */
 const U=()=>({value:null});
 function mat(fs,uni){return new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:fs,uniforms:uni,depthTest:false,depthWrite:false});}
-const skyU=()=>({uQ:{value:0},uBg:{value:new THREE.Color()},uSunDir:{value:new THREE.Vector3(0,1,0)},uSunCol:{value:new THREE.Color(1,1,1)},uDay:{value:1},uTime:{value:0},uInvProj:{value:new THREE.Matrix4()},uCamWorld:{value:new THREE.Matrix4()}});
+const skyU=()=>({uCy:{value:0},uQ:{value:0},uBg:{value:new THREE.Color()},uSunDir:{value:new THREE.Vector3(0,1,0)},uSunCol:{value:new THREE.Color(1,1,1)},uDay:{value:1},uTime:{value:0},uInvProj:{value:new THREE.Matrix4()},uCamWorld:{value:new THREE.Matrix4()}});
 const M={
   bright:mat(BRIGHT,Object.assign(skyU(),{tScene:U(),tDepth:U(),uPx:{value:new THREE.Vector2()},uTh:{value:1}})),
   down:mat(DOWN,{tIn:U(),uPx:{value:new THREE.Vector2()}}),
@@ -4116,7 +3358,7 @@ const LOOK={
  gen43:[1.02,2.01,1.29,1.19,[0.006,0.008,0.02],[0.038,0.018,0.006],1,0.3,0],
  gen44:[0.97,0.78,1.42,1.07,[0.017,0.014,0.009],[0.016,0.008,0.019],0,0.4,0],
  gen45:[0.92,1.15,1.55,0.95,[0.012,0.004,0.016],[0.015,0.029,0.006],1,0.05,0]};
-function lookNow(){let pat="";try{pat=(maps[mapIndex]||{}).pattern||"";}catch(e){}const a=LOOK[pat];return a?{ex:a[0],hz:a[1],bl:a[2],st:a[3],sh:a[4],li:a[5],cl:a[6],gl:a[7],wet:a[8]}:null;}
+function lookNow(){if(window.__wLook)return window.__wLook;let pat="";try{pat=(maps[mapIndex]||{}).pattern||"";}catch(e){}const a=LOOK[pat];return a?{ex:a[0],hz:a[1],bl:a[2],st:a[3],sh:a[4],li:a[5],cl:a[6],gl:a[7],wet:a[8]}:null;}
 function surface(){
   let pat="";try{pat=(maps[mapIndex]||{}).pattern||"";}catch(e){}
   const o=window.__wpWX,LK=lookNow(),g=LK?LK.gl:(GLOSS[pat]!==undefined?GLOSS[pat]:.1);
@@ -4143,7 +3385,7 @@ function render(s,c){
   const lum=.2126*bg.r+.7152*bg.g+.0722*bg.b,day=Math.min(1,Math.max(0,(lum-.025)/.16));
   if(SUN){tmpV.copy(SUN.position);if(SUN.target)tmpV.sub(SUN.target.position);if(tmpV.lengthSq()<1e-6)tmpV.set(.3,1,.2);tmpV.normalize();}else tmpV.set(.35,.8,.25).normalize();
   const sunCol=SUN?SUN.color:bg;
-  for(const m of[M.bright,M.comp,M.ssr]){const u=m.uniforms;u.uBg.value.copy(bg);u.uSunDir.value.copy(tmpV);u.uSunCol.value.copy(sunCol).multiplyScalar(day>.5?1.5:.55);u.uDay.value=day;u.uTime.value=t;
+  const CY=window.__wSky?1:0;for(const m of[M.bright,M.comp,M.ssr]){const u=m.uniforms;u.uCy.value=CY;u.uBg.value.copy(bg);u.uSunDir.value.copy(tmpV);u.uSunCol.value.copy(sunCol).multiplyScalar(day>.5?1.5:.55);u.uDay.value=day;u.uTime.value=t;
     u.uInvProj.value.copy(cam.projectionMatrixInverse);u.uCamWorld.value.copy(cam.matrixWorld);}
   /* 2. bloom */
   M.bright.uniforms.tScene.value=RT.scene.texture;M.bright.uniforms.tDepth.value=RT.scene.depthTexture;
@@ -6331,4 +5573,1003 @@ function animate(){
     const pk=L.children[L.children.length-1],w=V();
     try{pk.getWorldPosition(w);}catch(e){hand(L,w);}
     const a=.5+(t-8.9)*.5;
-    scCam(w.x+Math.sin(a)*2.9,w.y
+    scCam(w.x+Math.sin(a)*2.9,w.y+.25,w.z+Math.cos(a)*3.2,w.x,w.y,w.z,lerp(38,30,(t-8.9)/.9),.05,sh+.03);
+  }else if(t>=9.8&&t<10.2){                          /* extreme close-up: his eyes catch fire */
+    const k=(t-9.8)/.4;
+    scCam(B.x+.1,5.78,B.z+lerp(3.6,3.1,k),B.x,5.82,B.z+.9,lerp(21,16,k),0,sh+.05);
+  }else if(t>=11.9&&t<13.2){                         /* close-up: the beckoning hand, low angle */
+    const w=hand(R,V()),k=(t-11.9)/1.3;
+    scCam(w.x-lerp(2.8,1.9,k),w.y-.9,w.z+lerp(3.6,2.7,k),w.x,w.y+.1,w.z,lerp(44,32,k),-.12,sh+.02);
+  }
+}
+const _sb=scStageB;
+scStageB=function(d){const r=_sb.apply(this,arguments);try{animate();}catch(e){if(!animate.warned){animate.warned=1;console.warn("cine174",e);}}return r;};
+const _ce=scCutEnd;
+scCutEnd=function(){
+  const b=SC.boss,was=SC.stage==="B";
+  const r=_ce.apply(this,arguments);
+  if(was&&b&&b.group){
+    try{
+      b.leftArmPivot.rotation.set(0,0,0,"XYZ");b.rightArmPivot.rotation.set(0,0,0,"XYZ");
+      b.leftLeg.rotation.set(0,0,0,"XYZ");b.rightLeg.rotation.set(0,0,0,"XYZ");
+      if(b.kneeLeft){b.kneeLeft.rotation.x=0;b.kneeRight.rotation.x=0;}
+      b.group.rotation.set(0,Math.PI,0,"XYZ");b.group.scale.setScalar(2);
+      if(rig&&rig.cape)rig.cape.rotation.x=.09;if(rig&&rig.light)rig.light.intensity=2.4;
+    }catch(e){}
+  }
+  return r;
+};
+
+/* ---------------- 2. beat the boss once -> ALL / BOSS run toggle ---------------- */
+function IO(){return window.wpStatsIO;}
+function beaten(){
+  try{const S=IO().load();if(S&&S.bossBeat)return true;}catch(e){}
+  try{return localStorage.getItem("wpBossBeat")==="1";}catch(e){return false;}
+}
+function setBeaten(){
+  try{const I=IO(),S=I.load();if(!S.bossBeat){S.bossBeat=1;I.save(S);}}catch(e){}
+  try{localStorage.setItem("wpBossBeat","1");}catch(e){}
+}
+function run(){try{return localStorage.getItem("wpScRun")==="boss"?"boss":"all";}catch(e){return"all";}}
+function setRun(v){try{localStorage.setItem("wpScRun",v);}catch(e){}}
+if(typeof finish==="function"){
+  const _f=finish;
+  finish=function(win,msg){
+    try{if(win&&gameMode==="scalper"&&SC.inArena){setBeaten();if(!window.__bossRun)window.__bossWon=1;}}catch(e){}
+    return _f.apply(this,arguments);
+  };
+}
+/* starting a round with RUN = BOSS arms the skip from the v173 admin-code script */
+if(typeof initMini==="function"){
+  const _im=initMini;
+  initMini=function(){
+    const r=_im.apply(this,arguments);
+    try{if(gameMode==="scalper"&&!SC.arena){window.__bossRun=false;if(beaten()&&run()==="boss"&&window.__boss173)window.__boss173.arm();}}catch(e){}
+    return r;
+  };
+}
+/* the toggle sits inside the LAST CARD PACK card on the mode picker */
+const css=document.createElement("style");
+css.textContent=".v174run{margin-top:9px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font:800 11px system-ui,sans-serif;letter-spacing:.12em;color:#ffd447}"
+ +".v174run button{font:800 11px system-ui,sans-serif;letter-spacing:.12em;padding:5px 10px;border-radius:5px;border:1px solid #ffd44799;background:rgba(0,0,0,.45);color:#ffd447;cursor:pointer}"
+ +".v174run button.on{background:#ffd447;color:#1a1020;border-color:#ffd447}"
+ +".v174run small{flex-basis:100%;font:600 10px system-ui,sans-serif;letter-spacing:.04em;color:#c8faff;opacity:.85}";
+document.head.appendChild(css);
+function paint(el){
+  const r=run();
+  for(const b of el.querySelectorAll("button"))b.classList.toggle("on",b.dataset.r===r);
+  const s=el.querySelector("small");
+  if(s)s.textContent=r==="boss"?"SKIPS THE 99 SCALPERS - STRAIGHT TO THE HEAD SCALPER. PAYS 1/3 RP AND COINS.":"THE FULL RUN: 99 SCALPERS, THEN THE HEAD SCALPER.";
+}
+function ensure(){
+  const cards=document.querySelectorAll(".modeCard");
+  for(const c of cards){
+    const tt=c.querySelector(".tt");if(!tt||!/LAST TRADING CARD PACK/i.test(tt.textContent))continue;
+    let el=c.querySelector(".v174run");
+    if(!beaten()){if(el)el.remove();continue;}
+    if(!el){
+      el=document.createElement("div");el.className="v174run";
+      el.innerHTML='<span>RUN:</span><button type="button" data-r="all">ALL</button><button type="button" data-r="boss">BOSS</button><small></small>';
+      for(const b of el.querySelectorAll("button"))b.addEventListener("click",e=>{setRun(b.dataset.r);paint(el);});
+      c.appendChild(el);
+    }
+    paint(el);
+  }
+}
+ensure();setInterval(ensure,700);
+window.__cine174={beaten,run,setRun,setBeaten,keys,animate,K};
+}catch(e){console.warn("cine174",e);}})();
+</script>
+<script id="v176gpu">
+/* ===== v176: graphics quality "I don't have a GPU" - the lightest possible setup for computers that draw the game in software.
+   Low quality + 0.5x render resolution + no shadows / particles / glow / anti-aliasing + shaders OFF. Switching back to Low/Medium/High restores what you had. ===== */
+(function(){try{
+"use strict";
+const sel=document.getElementById("qualitySelect");
+if(!sel||typeof settings==="undefined")return;
+const FLAG="wpNoGpu",PREV="wpNoGpuPrev";
+const ls={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}},del(k){try{localStorage.removeItem(k);}catch(e){}}};
+if(!sel.querySelector('option[value="nogpu"]')){
+  const o=document.createElement("option");o.value="nogpu";o.textContent="I don't have a GPU (runs smoothly without one)";sel.appendChild(o);
+}
+const isOn=()=>ls.get(FLAG)==="1";
+window.__noGpu=isOn();
+function shaderSlider(v){
+  const sl=document.getElementById("shaderSlider");if(!sl)return;
+  sl.value=String(v);sl.dispatchEvent(new Event("input",{bubbles:true}));
+}
+function refreshPR(){try{if(typeof applyPR==="function"&&typeof renderer!=="undefined"&&renderer)applyPR();}catch(e){}}
+/* 0.5x resolution, and let the automatic resolution governor go lower than it normally would */
+if(typeof basePR==="function"){const _b=basePR;basePR=function(){const v=_b.apply(this,arguments);return window.__noGpu?Math.min(v,.5):v;};}
+if(typeof applyPR==="function"){
+  const _a=applyPR;
+  applyPR=function(){
+    if(!window.__noGpu)return _a.apply(this,arguments);
+    renderer.setPixelRatio(Math.max(.35,basePR()*prScale));renderer.setSize(innerWidth,innerHeight,false);
+  };
+}
+if(typeof applyRendererSettings==="function"){
+  const _r=applyRendererSettings;
+  applyRendererSettings=function(){const r=_r.apply(this,arguments);if(window.__noGpu)refreshPR();return r;};
+}
+if(typeof updateSettingsControls==="function"){
+  const _u=updateSettingsControls;
+  updateSettingsControls=function(){const r=_u.apply(this,arguments);if(window.__noGpu)sel.value="nogpu";return r;};
+}
+function enter(){
+  if(!ls.get(PREV)){
+    ls.set(PREV,JSON.stringify({pixelRatio:settings.pixelRatio,shadows:settings.shadows,particles:settings.particles,glow:settings.glow,antialias:settings.antialias,
+      shaders:ls.get("wpShaders"),shaderAuto:ls.get("wpShaderAuto")}));
+  }
+  const hadAA=!!settings.antialias;
+  Object.assign(settings,{quality:"low",pixelRatio:"0.75",shadows:false,particles:false,glow:false,antialias:false});
+  ls.set(FLAG,"1");window.__noGpu=true;window.__softGL=true;
+  shaderSlider(0);
+  try{saveSettings();}catch(e){}
+  try{updateSettingsControls();}catch(e){}
+  try{applyVisualSettings();}catch(e){}
+  refreshPR();
+  sel.value="nogpu";
+  let msg="No-GPU mode on: lowest resolution, no shadows, particles, glow or shaders.";
+  if(hadAA)msg+=started?" Restart the page to switch anti-aliasing off too.":" Reloading to switch anti-aliasing off...";
+  try{setSettingsStatus(msg);}catch(e){}
+  if(hadAA&&!started)setTimeout(()=>{try{location.reload();}catch(e){}},700);
+}
+function leave(){
+  ls.del(FLAG);window.__noGpu=false;
+  let p=null;try{p=JSON.parse(ls.get(PREV)||"null");}catch(e){}
+  ls.del(PREV);
+  if(p){
+    Object.assign(settings,{pixelRatio:p.pixelRatio,shadows:p.shadows,particles:p.particles,glow:p.glow,antialias:p.antialias});
+    if(p.shaders)ls.set("wpShaders",p.shaders);else ls.del("wpShaders");
+    if(p.shaderAuto)ls.set("wpShaderAuto",p.shaderAuto);else ls.del("wpShaderAuto");
+    const sl=document.getElementById("shaderSlider"),TN=["off","lite","full","ultra","realistic"],i=TN.indexOf(String(p.shaders||"").toLowerCase());
+    if(sl&&i>=0)shaderSlider(i);
+  }
+}
+/* runs before the game's own handler: "nogpu" is ours, anything else just undoes it first */
+sel.addEventListener("change",e=>{
+  if(sel.value==="nogpu"){e.stopImmediatePropagation();enter();return;}
+  if(window.__noGpu){leave();}
+},true);
+/* a new round starts with the right resolution */
+try{document.getElementById("startButton").addEventListener("click",()=>{if(window.__noGpu)setTimeout(refreshPR,50);});}catch(e){}
+if(window.__noGpu){window.__softGL=true;try{sel.value="nogpu";}catch(e){}refreshPR();}
+window.__gpu176={enter,leave,on:()=>!!window.__noGpu};
+}catch(e){console.warn("gpu176",e);}})();
+</script>
+<script id="v177shield">
+setInterval(function(){try{var m=window.WPMP,e=document.getElementById("mpShT");if(!m||!e)return;var l=((m.prot||0)-performance.now())/1000;if(m.on&&l>0){e.textContent="SPAWN SHIELD  "+l.toFixed(1)+"s";e.classList.toggle("warn",l<1.2);}}catch(x){}},100);
+</script>
+<script id="v178fp">
+/* ===== v178: no first-person gun in the boss cutscenes. updateView() re-shows the gun every frame (visible = !thirdPerson), which overrode the cutscene's hide. ===== */
+(function(){try{
+if(typeof updateView!=="function"||typeof SC==="undefined")return;
+const _uv=updateView;
+updateView=function(){
+  const r=_uv.apply(this,arguments);
+  try{if(gameMode==="scalper"&&SC.cut>0&&typeof weaponGroup!=="undefined"&&weaponGroup)weaponGroup.visible=false;}catch(e){}
+  return r;
+};
+}catch(e){console.warn("v178fp",e);}})();
+</script>
+<script id="v206stems">
+window.__impStems={"bass": "https://file.garden/awSB74uIzfZjxhcf/impstem_bass.mp3", "chords": "https://file.garden/awSB74uIzfZjxhcf/impstem_chords.mp3", "lead": "https://file.garden/awSB74uIzfZjxhcf/impstem_lead.mp3", "perc": "https://file.garden/awSB74uIzfZjxhcf/impstem_perc.mp3", "full": "https://file.garden/awSB74uIzfZjxhcf/impstem_full.mp3"};
+</script>
+<script id="v206mut">
+/* ===== MUTATORS (single player): switch rules on before you start. Harder rules pay more coins when you win. ===== */
+(function(){try{
+var LS="wpMutators";
+var DEFS=[
+ {id:"glass",n:"GLASS CANNON",d:"You deal DOUBLE damage, but you take DOUBLE damage too.",b:.15,c:"#ff5a5a"},
+ {id:"tough",n:"TOUGH BOTS",d:"Every bot soaks up twice as much damage.",b:.25,c:"#ffa14a"},
+ {id:"frenzy",n:"BOT FRENZY",d:"Bots move 40% faster. Good luck outrunning them.",b:.25,c:"#ffd447"},
+ {id:"onehit",n:"ONE HIT",d:"Any hit that touches you is lethal. Stay clean.",b:.6,c:"#ff2f6d"},
+ {id:"vamp",n:"VAMPIRE",d:"Every kill heals you for 10 HP. Makes things easier, so wins pay 15% fewer coins.",b:-.15,c:"#c36bff"},
+ {id:"demon",n:"SPEED DEMON",d:"You run 35% faster. Makes things easier, so wins pay 15% fewer coins.",b:-.15,c:"#42f5ff"},
+ {id:"moon",n:"MOON GRAVITY",d:"Gravity is 60% weaker. Jump high, fall slowly, no coin change.",b:0,c:"#9ad0ff"},
+ {id:"headsup",n:"HEADS UP",d:"Body shots deal 80% less damage. Aim for the head.",b:.3,c:"#ff7a7a"},
+ {id:"regenbots",n:"REGEN BOTS",d:"Bots heal 8% of their health every second once you stop hitting them.",b:.2,c:"#7dff9b"},
+ {id:"tiny",n:"TINY BOTS",d:"Bots are 35% smaller, so they are much harder to hit.",b:.2,c:"#ffd9a0"},
+ {id:"fragile",n:"FRAGILE",d:"You take 50% more damage from everything.",b:.25,c:"#ff4d6d"},
+ {id:"slowload",n:"SLOW LOAD",d:"Reloading takes twice as long.",b:.15,c:"#d0b3ff"},
+ {id:"noabil",n:"NO ABILITIES",d:"Dash, time slow and Overdrive are switched off.",b:.35,c:"#8aa0b5"},
+ {id:"bleed",n:"BLEED OUT",d:"You lose 1 HP every second. Every kill heals you 8 HP.",b:.35,c:"#d62839"},
+ {id:"jaw",n:"GLASS JAW",d:"You start the round with only 50 health.",b:.3,c:"#ff9a3c"},
+ {id:"fog",n:"FOG OF WAR",d:"You can only see about 40 metres ahead.",b:.15,c:"#9aa7b8"},
+ {id:"pea",n:"PEA SHOOTER",d:"Your shots deal 40% less damage.",b:.3,c:"#ffe27a"},
+ {id:"boots",n:"HEAVY BOOTS",d:"You move 20% slower.",b:.15,c:"#a9794d"},
+ {id:"chaos",n:"CHAOS",d:"Every 15 seconds your damage, speed or gravity rolls a random new value.",b:.1,c:"#ff5fe0"},
+ {id:"smallmag",n:"SMALL MAGS",d:"Every magazine holds half as many shots.",b:.2,c:"#ffb347"},
+ {id:"xpbots",n:"BLUE SCREEN BOTS",d:"Every time a bot hits you, a Windows XP error pops up on your screen. They stack, and the Close Error key (Y by default, changeable in Settings) closes one at a time.",b:.2,c:"#3a7bff"}
+];
+window.__wpMutDefs=DEFS;
+var ver=0;
+var on={};
+function load(){try{var a=JSON.parse(localStorage.getItem(LS)||"[]");on={};if(Array.isArray(a))for(var i=0;i<a.length;i++)on[a[i]]=1;}catch(e){on={};}}
+function save(){try{localStorage.setItem(LS,JSON.stringify(Object.keys(on).filter(function(k){return on[k];})));}catch(e){}}
+load();
+function mp1(){try{return !(window.WPMP&&WPMP.on);}catch(e){return true;}}
+function act(id){return !!on[id]&&mp1();}
+function mult(){var m=1;for(var i=0;i<DEFS.length;i++)if(on[DEFS[i].id])m+=DEFS[i].b;return Math.max(.25,Math.min(3,m));}
+window.__mutCoin=function(){return mp1()?mult():1;};
+window.__mutActive=function(){return DEFS.filter(function(d){return on[d.id];}).map(function(d){return d.n;});};
+/* ---- rules ---- */
+/* v206: ONE damage hook for everything that hurts the player. hurtPlayer() uses it, and so do the two places in the base game that used to subtract health directly (bot bullets, bot melee), which is why these rules never applied to normal bots before. dot=true means damage-over-time that arrives every frame. */
+var inHurt=0,xpLast=0;
+function xpBot(dot){var t=performance.now();if(dot&&t-xpLast<700)return;xpLast=t;try{if(window.WPXP&&WPXP.pop)WPXP.pop();}catch(e){}}   /* melee ticks every frame, so it is throttled; bullets pop one each */
+window.__wpDmg=function(n,dot){try{if(n>0){if(act("onehit"))n=Math.max(n,9999);else{var k=1;if(act("glass"))k*=2;if(act("fragile"))k*=1.5;if(k!==1)n=dot?n*k:Math.ceil(n*k);}if(!inHurt&&act("xpbots"))xpBot(dot);}}catch(e){}return n;};
+if(typeof hurtPlayer==="function"){var _h=hurtPlayer;hurtPlayer=function(n){var o=n;try{inHurt=1;n=window.__wpDmg(n,false);}catch(e){}inHurt=0;if(o>0&&!(n>0))return;return _h.call(this,n);};}
+if(typeof damageBot==="function"){var _d=damageBot;damageBot=function(bot,dmg,hit,col){
+  var was=!!(bot&&bot.alive);
+  try{if(was){var f=1;if(act("glass"))f*=2;if(act("tough"))f*=.5;if(act("pea"))f*=.6;if(act("chaos"))f*=CH.d;if(f!==1)dmg=dmg*f;}}catch(e){}
+  var r=_d.call(this,bot,dmg,hit,col);
+  try{if(was&&!bot.alive&&health>0){var hh=(act("vamp")?10:0)+(act("bleed")?8:0);if(hh){health=Math.min(hpMax,health+hh);if(typeof updateHUD==="function")updateHUD();}}}catch(e){}
+  return r;};}
+var _sk=window.__wpSK;window.__wpSK=function(){var v=1;try{v=_sk?_sk():1;}catch(e){}try{if(act("demon"))v*=1.35;if(act("boots"))v*=.8;if(act("chaos"))v*=CH.s;}catch(e){}return v;};
+setInterval(function(){try{if(!started||!act("frenzy"))return;for(var i=0;i<bots.length;i++){var b=bots[i];if(b&&!b._mut){b._mut=1;if(b.speed)b.speed*=1.4;}}}catch(e){}},150);
+
+/* ---- v206: 14 more rules ---- */
+var CH={d:1,s:1,g:1};
+var _gk=window.__wpGK;window.__wpGK=function(){var v=1;try{v=_gk?_gk():1;}catch(e){}try{if(act("moon"))v*=.4;if(act("chaos"))v*=CH.g;}catch(e){}return v;};
+window.__mutMag=function(){return act("smallmag")?.5:1;};
+if(typeof spawnPlayerProjectile==="function"){var _spm=spawnPlayerProjectile;spawnPlayerProjectile=function(){var n0=projectiles.length;var r=_spm.apply(this,arguments);try{if(act("headsup")&&projectiles.length>n0){var p=projectiles[projectiles.length-1];if(p&&p.owner==="player"){p.damage*=.2;p.hm=(p.hm||2)*5;}}}catch(e){}return r;};}
+if(typeof reload==="function"){var _rl=reload;reload=function(){var was=false;try{was=!!reloading;}catch(e){}var r=_rl.apply(this,arguments);try{if(!was&&reloading&&act("slowload")&&typeof reloadTimer==="number")reloadTimer*=2;}catch(e){}return r;};}
+["startDash","startTimeSlow","startOverdrive"].forEach(function(nm){try{var f=eval(nm);if(typeof f!=="function")return;var w=function(){try{if(act("noabil"))return;}catch(e){}return f.apply(this,arguments);};eval(nm+"=w");}catch(e){}});
+var fogO=null,wasS=false,lastCh=0;
+setInterval(function(){try{
+  var t=performance.now(),run=!!started&&!gameOver&&mp1();
+  if(run&&!wasS){CH.d=1;CH.s=1;CH.g=1;lastCh=t;if(act("jaw"))setTimeout(function(){try{if(health>50){health=50;updateHUD();}}catch(e){}},400);}
+  wasS=run;
+  if(!run){if(fogO&&scene&&scene.fog&&!act("fog")){scene.fog.near=fogO.n;scene.fog.far=fogO.f;fogO=null;}return;}
+  var tiny=act("tiny"),reg=act("regenbots");
+  for(var i=0;i<bots.length;i++){var b=bots[i];if(!b||!b.alive)continue;
+    var boss=(typeof SC!=="undefined"&&SC&&SC.boss===b);
+    if(tiny&&!b._tn&&!boss&&b.group){b._tn=1;b.group.scale.multiplyScalar(.65);}
+    if(reg&&!boss&&b.maxHealth){if(b._lh===undefined||b.health<b._lh)b._ht=t;b._lh=b.health;if(t-(b._ht||0)>1500&&b.health<b.maxHealth){b.health=Math.min(b.maxHealth,b.health+b.maxHealth*.08*.25);b._lh=b.health;}}
+  }
+  if(act("fog")&&typeof scene!=="undefined"&&scene&&scene.fog){if(!fogO)fogO={n:scene.fog.near,f:scene.fog.far};scene.fog.near=6;scene.fog.far=42;}
+  if(act("chaos")&&t-lastCh>15000){lastCh=t;var k=Math.floor(Math.random()*3);CH.d=1;CH.s=1;CH.g=1;var txt="";
+    if(k===0){CH.d=.6+Math.random();txt="DAMAGE x"+CH.d.toFixed(1);}else if(k===1){CH.s=.8+Math.random()*.5;txt="SPEED x"+CH.s.toFixed(2);}else{CH.g=.5+Math.random()*1.1;txt="GRAVITY x"+CH.g.toFixed(1);}
+    try{banner("CHAOS: "+txt,1600);}catch(e){}}
+}catch(e){}},250);
+setInterval(function(){try{if(!started||gameOver||!mp1()||!act("bleed")||(typeof paused!=="undefined"&&paused))return;if(window.__inv>0)return;health-=1;if(typeof updateHUD==="function")updateHUD();if(health<=0)endGame(false);}catch(e){}},1000);
+/* ---- announce at round start ---- */
+var was=false;
+setInterval(function(){try{var s=!!started&&!gameOver;if(s&&!was&&mp1()){var l=window.__mutActive();if(l.length&&typeof banner==="function")setTimeout(function(){banner("MUTATORS: "+l.join(" + "),2600);},900);}was=s;}catch(e){}},300);
+/* ---- the Mutators bar, directly below the difficulty slider ---- */
+var st=document.createElement("style");
+st.textContent=
+ "#wpMutBar{margin:12px auto 6px;width:90%;text-align:left}"+
+ "#wpMutBar .mh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:11px;letter-spacing:.3em;color:#ff9a5c;margin-bottom:7px}"+
+ "#wpMutBar .clr{margin-left:auto;padding:2px 8px;font:700 10px inherit;font-family:inherit;letter-spacing:.12em;color:#ff9a5c;background:none;border:1px solid rgba(255,154,92,.5);cursor:pointer}#wpMutBar .mh b{font-weight:700}#wpMutBar .mh em{font-style:normal;letter-spacing:.14em;color:#ffd447}"+
+ "#wpMutBar .chips{display:flex;flex-wrap:wrap;gap:5px}"+
+ "#wpMutBar .chip{--c:#fff;position:relative;padding:4px 8px;font:700 10px inherit;font-family:inherit;letter-spacing:.12em;color:#c8e6ee;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.18);border-left:3px solid var(--c);border-radius:2px;cursor:pointer;transition:background .12s,box-shadow .12s,color .12s}"+
+ "#wpMutBar .chip small{margin-left:6px;color:#ffd447;font-size:10px;letter-spacing:.06em}"+
+ "#wpMutBar .chip:hover{background:rgba(255,255,255,.1)}"+
+ "#wpMutBar .chip.on{color:#fff;background:color-mix(in srgb,var(--c) 28%,rgba(3,8,20,.9));box-shadow:0 0 14px color-mix(in srgb,var(--c) 60%,transparent),inset 0 0 0 1px var(--c)}"+
+ "#wpMutBar .md{min-height:2.6em;margin-top:7px;font-size:12px;line-height:1.35;color:#9db8c9}";
+document.head.appendChild(st);
+var bar=document.createElement("div");bar.id="wpMutBar";
+var slider=document.getElementById("difficultySlider");
+function nOn(){return Object.keys(on).filter(function(k){return on[k];}).length;}
+function render(){
+  var h='<div class="mh"><b>MUTATORS</b><em>'+(nOn()?'COIN PAYOUT x'+mult().toFixed(2):'BEND THE RULES, EARN MORE COINS')+'</em>'+(nOn()?'<button type="button" class="clr">CLEAR ALL</button>':'')+'</div><div class="chips">';
+  DEFS.forEach(function(d){h+='<button type="button" class="chip'+(on[d.id]?' on':'')+'" data-id="'+d.id+'" style="--c:'+d.c+'" title="'+d.d+'">'+d.n+(d.b?'<small>'+(d.b>0?'+':'-')+Math.abs(Math.round(d.b*100))+'%</small>':'')+'</button>';});
+  h+='</div><div class="md">'+(bar._d||'Single player only. Harder rules pay more coins when you win; easier ones (Vampire, Speed Demon) pay less. Click to switch on or off.')+'</div>';
+  bar.innerHTML=h;
+}
+bar.addEventListener("click",function(e){if(e.target.classList&&e.target.classList.contains("clr")){on={};save();window.__mutVer=(window.__mutVer||0)+1;bar._d="";render();return;}var c=e.target.closest&&e.target.closest(".chip");if(!c)return;var id=c.dataset.id;if(on[id])delete on[id];else on[id]=1;save();window.__mutVer=(window.__mutVer||0)+1;var d=DEFS.filter(function(x){return x.id===id;})[0];bar._d=d.n+": "+d.d+(on[id]?"":" (off)");render();});
+bar.addEventListener("mouseover",function(e){var c=e.target.closest&&e.target.closest(".chip");var md=bar.querySelector(".md");if(c&&md){var d=DEFS.filter(function(x){return x.id===c.dataset.id;})[0];md.textContent=d.n+": "+d.d;}});
+bar.addEventListener("mouseleave",function(){var md=bar.querySelector(".md");if(md)md.textContent=bar._d||'Single player only. Harder rules pay more coins when you win; easier ones (Vampire, Speed Demon) pay less. Click to switch on or off.';});
+render();
+if(slider&&slider.parentNode)slider.parentNode.insertBefore(bar,slider.nextSibling);
+window.__wpMut={DEFS:DEFS,on:function(){return on;},act:act,mult:mult,bar:bar,render:render};
+}catch(err){console.warn("v205 mutators",err);}})();
+
+</script>
+<script id="v206perks">
+/* ===== LOADOUT v206: 100+ perks, pick 3. Search bar + category filters. Works in single player and (for the perks marked SP + MP) in multiplayer. ===== */
+(function(){try{
+var LS="wpPerks",MAXP=3,LOW=.35;
+var CATS=[["O","OFFENSE","#ff6b6b"],["W","WEAPONS","#ffd447"],["D","DEFENSE","#42f5ff"],["M","MOBILITY","#63ff9b"],["S","SURVIVAL","#ff8fd0"],["U","UTILITY","#ffa14a"],["X","WILD","#c36bff"]];
+var CN={},CC={};CATS.forEach(function(c){CN[c[0]]=c[1];CC[c[0]]=c[2];});
+/* stat keys that multiply (default 1); everything else adds (default 0) */
+var MULT={taken:1,speed:1,grav:1,reload:1,fire:1,dmg:1,projv:1,dashCd:1,dashLen:1,coin:1,ocGain:1,tsCd:1,tsLen:1,odLen:1,mag:1,recoil:1,splash:1,g1:1,g2:1,g3:1,g4:1,g5:1,f1:1,f2:1,f3:1,f4:1,f5:1};
+var KW={killDmg:"damage kill streak",dashLoad:"dash reload ammo",taken:"armor defense resist damage reduction tank",flat:"armor plating defense",speed:"move run fast movement",grav:"jump gravity air float high",reload:"reload",fire:"fire rate shoot rapid trigger",dmg:"damage power strong",head:"headshot head crit",dashCd:"dash cooldown",dashLen:"dash",dashInv:"dash invulnerable dodge",healKill:"heal health kill",regen:"heal health regen recover",idle:"heal health regen recover",lowRegen:"heal health regen recover",shield:"shield barrier absorb",dodge:"dodge evade miss",exec:"execute finish kill",steal:"lifesteal leech heal vampire",refund:"ammo free save",mag:"ammo magazine clip",coin:"coins money gold reward",ocGain:"overdrive",odLen:"overdrive",killOd:"overdrive",tsCd:"time slow bullet time",tsLen:"time slow bullet time",killTs:"time slow bullet time",last:"survive death revive",recoil:"recoil aim steady",projv:"bullet projectile speed",once:"block ignore",ign:"block ignore",big:"block heavy",lowTaken:"low health",stillTaken:"stand still",spawn:"spawn respawn start",reflex:"hit",killDash:"dash reset",killReload:"reload refill",killShield:"shield barrier",killSpd:"speed",lowSpd:"speed low health",lowFire:"fire low health",adre:"speed hurt",momentum:"speed",sprintSpd:"speed sprint",drain:"hp loss risk",gamble:"coins random",chaos:"random",panic:"heal health",spree:"heal health streak",lowKillHeal:"heal health",lastInv:"invulnerable",stillDmg:"damage stand still",airDmg:"damage air jump",lowDmg:"damage low health",fullDmg:"damage full health",retal:"damage hurt",streakDmg:"damage streak",warm:"damage",firstShot:"damage reload",lastBullet:"damage last bullet",sprintDmg:"damage sprint",odDmg:"damage overdrive",tsDmg:"damage time slow",dashDmg:"damage dash",
+ g1:"laser primary damage",f1:"laser primary fire rate",m1:"laser primary ammo magazine",g2:"auto full-auto smg damage",f2:"auto full-auto smg fire rate",m2:"auto full-auto smg ammo magazine",g3:"ricochet bounce damage",f3:"ricochet bounce fire rate",m3:"ricochet bounce ammo magazine",g4:"spread shotgun red damage",f4:"spread shotgun red fire rate",m4:"spread shotgun red ammo magazine",g5:"kaboom rocket explosive launcher damage",f5:"kaboom rocket explosive launcher fire rate",m5:"kaboom rocket explosive launcher ammo magazine",splash:"explosion blast"};
+var DEFS=[];
+/* P(id, name, description, category, scope b=single player+multiplayer / s=single player only, stats) */
+function P(id,n,d,c,sc,s){DEFS.push({id:id,n:n,d:d,c:c,sc:"b",s:s});}   /* every perk works in single player AND multiplayer (except the special modes) */
+/* ---- OFFENSE ---- */
+P("punch","HEAVY ROUNDS","Every shot deals 10% more damage.","O","s",{dmg:1.1});
+P("power","HIGH CALIBER","Every shot deals 20% more damage, but you fire 8% slower.","O","s",{dmg:1.2,fire:1.08});
+P("deadeye","DEAD EYE","Headshots do +0.5x more damage (2.5x in total).","O","s",{head:.5});
+P("hunter","HEADHUNTER","Headshots do +1x more damage, but body shots deal 10% less.","O","s",{head:1,dmg:.9});
+P("exec","EXECUTIONER","Enemies (bots and players) that a hit would leave under 15% health are killed outright.","O","s",{exec:.15});
+P("leech","LEECH ROUNDS","You heal for 6.4% of the damage you deal (max 4.8 HP per hit).","O","s",{steal:.064});
+P("siphon","SIPHON","You heal for 12% of the damage you deal (max 4.8 HP per hit), but you deal 10% less.","O","s",{steal:.12,dmg:.9});
+P("calm","SNIPER'S CALM","+35% damage while standing still.","O","s",{stillDmg:.35});
+P("air","AIRBORNE","+30% damage while you are in the air.","O","s",{airDmg:.3});
+P("corner","CORNERED","+35% damage while below 35% health.","O","s",{lowDmg:.35});
+P("fresh","FRESH START","+20% damage while you are at full health.","O","s",{fullDmg:.2});
+P("payback","PAYBACK","+40% damage for 4 seconds after you get hurt.","O","s",{retal:.4});
+P("rampage","RAMPAGE","+6% damage per kill in a row (max +30%). Getting hurt resets it.","O","s",{streakDmg:.06});
+P("warm","WARM UP","+2% damage for every second you go unhurt (max +20%).","O","s",{warm:.02});
+P("opener","OPENING VOLLEY","The first shot after every reload deals 60% more damage.","O","s",{firstShot:.6});
+P("lastb","LAST BULLET","The last bullet in your magazine deals 80% more damage.","O","s",{lastBullet:.8});
+P("bull","CHARGING BULL","+20% damage while sprinting.","O","s",{sprintDmg:.2});
+P("odmg","OVERDRIVER","+25% damage while Overdrive is active.","O","s",{odDmg:.25});
+P("btime","BULLET TIME","+40% damage while time slow is active.","O","s",{tsDmg:.4});
+P("dstrike","DASH STRIKE","+40% damage for 1.5 seconds after a dash.","O","s",{dashDmg:.4});
+P("hotstreak","HOT STREAK","+25% damage for 4 seconds after every kill.","O","s",{killDmg:.25});
+/* ---- WEAPONS ---- */
+P("laser1","LASER FOCUS","PRIMARY LASER deals 25% more damage.","W","s",{g1:1.25});
+P("laser2","QUICK CHARGE","PRIMARY LASER fires 20% faster.","W","b",{f1:.8});
+P("laser3","DEEP CELL","PRIMARY LASER holds 4 extra shots (8 to 12).","W","b",{m1:4});
+P("auto1","HOT BARREL","FULL-AUTO PEW deals 20% more damage.","W","s",{g2:1.2});
+P("auto2","OVERCLOCK","FULL-AUTO PEW fires 20% faster.","W","b",{f2:.8});
+P("auto3","DRUM MAG","FULL-AUTO PEW holds 15 extra rounds (35 to 50).","W","b",{m2:15});
+P("rico1","HARD BOUNCE","RICOCHET PEW deals 25% more damage.","W","s",{g3:1.25});
+P("rico2","TWIN CHAMBER","RICOCHET PEW holds 2 shots instead of 1.","W","b",{m3:1});
+P("rico3","RAPID RECOCK","RICOCHET PEW fires 30% faster.","W","b",{f3:.7});
+P("spr1","TIGHT CHOKE","RED SPREAD PEW deals 25% more damage.","W","s",{g4:1.25});
+P("spr2","PUMP ACTION","RED SPREAD PEW fires 20% faster.","W","b",{f4:.8});
+P("spr3","SHELL BELT","RED SPREAD PEW holds 3 extra shells (6 to 9).","W","b",{m4:3});
+P("kab1","BIGGER BOOM","KABOOM deals 25% more damage with a 30% bigger blast.","W","s",{g5:1.25,splash:1.3});
+P("kab2","ROCKET LOADER","KABOOM fires 20% faster.","W","b",{f5:.8});
+P("kab3","SPARE WARHEADS","KABOOM holds 2 extra rockets (3 to 5).","W","b",{m5:2});
+P("thrifty","THRIFTY","Each shot has a 15% chance to cost no ammo.","W","b",{refund:.15});
+P("steady","STEADY HANDS","Weapon recoil is 40% lower.","W","b",{recoil:.6});
+P("hands","QUICK HANDS","Reloading is 25% faster.","W","b",{reload:.75});
+P("juggler","MAG JUGGLER","Reloading is 15% faster and every magazine holds 15% more.","W","b",{reload:.85,mag:1.15});
+P("trigger","HAIR TRIGGER","All weapons fire 12% faster.","W","b",{fire:.88});
+P("fastb","FAST BULLETS","Your shots travel 30% faster.","W","s",{projv:1.3});
+P("reflex","RELOAD REFLEX","Each kill has a 40% chance to refill your gun instantly.","W","b",{killReload:.4});
+/* ---- DEFENSE ---- */
+P("skin","THICK SKIN","You take 15% less damage from everything.","D","b",{taken:.85});
+P("plate","ARMOR PLATING","Every hit you take is reduced by 2 damage (minimum 1).","D","b",{flat:2});
+P("hplate","HEAVY PLATING","Every hit is reduced by 4 damage (minimum 1), but you move 5% slower.","D","b",{flat:4,speed:.95});
+P("shield","ENERGY SHIELD","A 25 point shield soaks damage first and recharges after 6 seconds unhurt.","D","b",{shield:25});
+P("aegis","AEGIS","A 50 point shield (recharges after 6 seconds unhurt), but you move 5% slower.","D","b",{shield:50,speed:.95});
+P("evasion","EVASION","10% chance to ignore a hit completely.","D","b",{dodge:.1});
+P("ghost","GHOST STEP","18% chance to ignore a hit, but you move 8% slower.","D","b",{dodge:.18,speed:.92});
+P("parry","PARRY PLATE","Ignores one hit. Recharges when you are fully healed.","D","b",{once:1});
+P("stoic","STOIC","Hits under 6 damage do nothing at all.","D","b",{ign:6});
+P("braced","BRACED","Hits over 30 damage deal 30% less.","D","b",{big:.3});
+P("painkill","PAINKILLER","Take 25% less damage while below 35% health.","D","b",{lowTaken:.25});
+P("fortress","FORTRESS","Take 25% less damage while standing still.","D","b",{stillTaken:.25});
+P("phase","PHASE STEP","Dashing makes you untouchable for 0.3 seconds.","D","b",{dashInv:.3});
+P("spawn","SPAWN ARMOR","Take 60% less damage for the first 4 seconds after you spawn.","D","b",{spawn:4});
+P("brace","BRACE REFLEX","After a hit, take 25% less damage for 2 seconds.","D","b",{reflex:.25});
+/* ---- MOBILITY ---- */
+P("feet","SWIFT FEET","You move 8% faster.","M","b",{speed:1.08});
+P("sprinter","SPRINTER","You move 15% faster, but take 8% more damage.","M","b",{speed:1.15,taken:1.08});
+P("hang","HANG TIME","Gravity is 20% weaker: higher, floatier jumps.","M","b",{grav:.8});
+P("moon","MOON BOOTS","Gravity is 40% weaker: huge jumps.","M","b",{grav:.6});
+P("dash","QUICK DASH","Your dash recharges 30% faster.","M","b",{dashCd:.7});
+P("turbo","TURBO DASH","Your dash recharges 45% faster, but is 15% shorter.","M","b",{dashCd:.55,dashLen:.85});
+P("longdash","LONG DASH","Your dash lasts 30% longer, so you travel further.","M","b",{dashLen:1.3});
+P("dashreset","DASH RESET","Every kill resets your dash cooldown.","M","b",{killDash:1});
+P("dashload","DASH RELOAD","Dashing instantly refills your magazine.","M","b",{dashLoad:1});
+P("adre","ADRENALINE","Getting hurt makes you 15% faster for 3 seconds.","M","b",{adre:.15});
+P("bloodrush","BLOODRUSH","+20% speed for 3 seconds after every kill.","M","b",{killSpd:.2});
+P("panic","PANIC RUN","+25% speed while below 35% health.","M","b",{lowSpd:.25});
+P("momentum","MOMENTUM","Speed builds up to +15% the longer you keep moving.","M","b",{momentum:.15});
+P("slip","SLIPSTREAM","+12% speed while sprinting.","M","b",{sprintSpd:.12});
+/* ---- SURVIVAL ---- */
+P("wind","SECOND WIND","Every kill heals you for 4.8 HP.","S","b",{healKill:4.8});
+P("bloodlust","BLOODLUST","Every kill heals 9.6 HP, but you take 10% more damage.","S","b",{healKill:9.6,taken:1.1});
+P("tenacity","TENACITY","Recover 1.2 HP per second while below 35% health.","S","b",{lowRegen:1.2});
+P("barrier","KILL BARRIER","Every kill adds 10 shield points (up to 30).","S","b",{killShield:10});
+P("clutch","CLUTCH HEAL","Kills made below 35% health heal an extra 12 HP.","S","b",{lowKillHeal:12});
+P("iron","IRON WILL","The hit that would kill you leaves you on 1 HP instead, then you are invulnerable for 2 seconds. Recharges when you are fully healed.","S","b",{last:1,lastInv:2});
+P("rush","SURVIVAL RUSH","Instantly heal 16 HP the first time you drop under 25% health. Recharges when fully healed.","S","b",{panic:16});
+P("spree","KILLING SPREE","Every 3 kills in a row without being hurt heals 20 HP.","S","b",{spree:20});
+/* ---- UTILITY ---- */
+P("coin","COIN MAGNET","Wins pay 10% more coins.","U","s",{coin:1.1});
+P("greed","GREED","Wins pay 20% more coins, but you take 10% more damage.","U","s",{coin:1.2,taken:1.1});
+P("gambler","GAMBLER","Each win pays 70% more coins or 20% fewer, 50/50.","U","s",{gamble:1});
+P("charge","OVERCHARGE","Overdrive charges 40% faster.","U","b",{ocGain:1.4});
+P("longod","LONG OVERDRIVE","Overdrive lasts 40% longer.","U","b",{odLen:1.4});
+P("keeper","TIME KEEPER","Time slow recharges 35% faster.","U","b",{tsCd:.65});
+P("slowburn","SLOW BURN","Time slow lasts 50% longer.","U","b",{tsLen:1.5});
+P("killcharge","KILL CHARGE","Every kill adds 30 Overdrive charge.","U","b",{killOd:30});
+P("thief","TIME THIEF","Every kill cuts 2 seconds off the time slow cooldown.","U","b",{killTs:2});
+P("jack","JACK OF ALL TRADES","You move 5% faster and take 5% less damage; reload and fire rate are 5% faster.","U","b",{speed:1.05,taken:.95,reload:.95,fire:.95});
+/* ---- WILD ---- */
+P("glass","GLASS SOUL","+40% damage dealt, but +25% damage taken.","X","s",{dmg:1.4,taken:1.25});
+P("paper","PAPER CANNON","+50% damage dealt, but +50% damage taken.","X","s",{dmg:1.5,taken:1.5});
+P("tank","SLOW AND STURDY","You take 20% less damage, but move 8% slower.","X","b",{taken:.8,speed:.92});
+P("heavyh","HEAVY HITTER","+30% damage dealt, but you move 10% slower.","X","s",{dmg:1.3,speed:.9});
+P("redline","REDLINE","Fire 20% faster, but reload 15% slower.","X","b",{fire:.8,reload:1.15});
+P("bigclip","BIG CLIP","Magazines hold 40% more, but reloads take 25% longer.","X","b",{mag:1.4,reload:1.25});
+P("gunslinger","GUNSLINGER","Fire 15% faster, but magazines hold 15% less.","X","b",{fire:.85,mag:.85});
+P("berserk","BERSERKER","Below 35% health: fire 35% faster and move 20% faster.","X","b",{lowFire:.35,lowSpd:.2});
+P("burning","BURNING BRIGHT","+25% damage and +10% speed, but you lose 1 HP per second (never below 1).","X","s",{dmg:1.25,speed:1.1,drain:1});
+P("loose","LOOSE CANNON","Every shot deals a random 50% to 170% of its damage.","X","s",{chaos:1});
+DEFS.forEach(function(d){
+  var kw=[CN[d.c].toLowerCase()];
+  for(var k in d.s){if(KW[k])kw.push(KW[k]);else if(/^[gfm][1-5]$/.test(k))kw.push(KW[k]||KW["g"+k.charAt(1)]);}
+  for(var k in d.s){if(/^m[1-5]$/.test(k))kw.push(KW[k]);}
+  
+  d.kwl=" "+kw.join(" ").toLowerCase()+" ";d.hay=(d.n+" "+d.d+" "+kw.join(" ")).toLowerCase();d.nl=d.n.toLowerCase();
+});
+var BYID={};DEFS.forEach(function(d){BYID[d.id]=d;});
+var ALLK={};for(var k0 in MULT)ALLK[k0]=1;DEFS.forEach(function(d){for(var k in d.s)ALLK[k]=1;});
+var on={},ver=1;
+function picked(){return DEFS.filter(function(d){return on[d.id];}).map(function(d){return d.id;});}
+function nOn(){return picked().length;}
+function load(){try{var a=JSON.parse(localStorage.getItem(LS)||"[]");on={};if(Array.isArray(a))for(var i=0,n=0;i<a.length&&n<MAXP;i++)if(BYID[a[i]]&&!on[a[i]]){on[a[i]]=1;n++;}}catch(e){on={};}ver++;}
+function save(){ver++;try{localStorage.setItem(LS,JSON.stringify(picked()));}catch(e){}}
+load();
+/* ---------------------------------------------------------------- state ---------------------------------------------------------------- */
+function mpOn(){try{return !!(window.WPMP&&WPMP.on);}catch(e){return false;}}
+function blocked(){try{return !!(window.WPMP&&WPMP.on&&(WPMP.mode==="hns"||WPMP.mode==="imp"||WPMP.mode==="jugg"));}catch(e){return false;}}
+var S={},sig="";
+function build(){
+  var o={};for(var k in ALLK)o[k]=(k in MULT)?1:0;
+  var bl=blocked(),mp=mpOn();
+  if(!bl)DEFS.forEach(function(d){if(!on[d.id])return;for(var k in d.s){var v=d.s[k];if(k in MULT)o[k]*=v;else o[k]=(o[k]||0)+v;}});
+  o.dodge=Math.min(.5,o.dodge||0);o.speed=Math.min(1.6,o.speed);o.fire=Math.max(.4,o.fire);o.reload=Math.max(.35,o.reload);o.dashCd=Math.max(.3,o.dashCd);o.taken=Math.max(.35,o.taken);o.grav=Math.max(.35,o.grav);o.recoil=Math.max(.1,o.recoil);
+  try{if(window.__mutMag)o.mag*=window.__mutMag();}catch(e){}
+  S=o;
+}
+function G(){var s=ver+"|"+(window.__mutVer||0)+"|"+(mpOn()?1:0)+(blocked()?1:0);if(s!==sig){sig=s;build();try{applyMag();}catch(e){}}return S;}
+function act(id){var d=BYID[id];return !!(d&&on[id]&&!blocked());}
+function now0(){return performance.now();}
+var lastUsed=false,onceUsed=false,panicUsed=false,shield=0,shieldT=0,lastHurt=-1e9,retalUntil=0,reflexUntil=0,adrUntil=0,killSpdUntil=0,invUntil=0,dashDmgUntil=0,spawnAt=-1e9,streak=0,armed=true,mvTime=0,hs=0,still=true,wasLive=false,prevRel=false,burstDepth=0,lastBannerT=0,dipped=false,bloodUntil=0,lastKillAt=0,lastKillSrc="";
+function ingame(){try{return !!started&&!gameOver;}catch(e){return false;}}
+function ban(t,ms){var n=now0();if(n-lastBannerT<350)return;lastBannerT=n;try{if(typeof banner==="function")banner(t,ms||800);}catch(e){}}
+function shCap(){var s=G();return Math.max(s.shield||0,s.killShield?30:0);}
+function heal(n){try{if(n>0&&health>0&&health<hpMax){health=Math.min(hpMax,health+n);if(typeof updateHUD==="function")updateHUD();}}catch(e){}}
+function lowHp(){try{return health<hpMax*LOW;}catch(e){return false;}}
+/* ---------------------------------------------------------------- damage taken ---------------------------------------------------------------- */
+var _dmg=window.__wpDmg;
+window.__wpDmg=function(n,dot){
+  try{
+    if(n>0){var s=G(),t=now0();
+      if(t<invUntil){n=0;}
+      else{
+        if(!dot&&s.dodge>0&&Math.random()<s.dodge){ban("DODGED",500);noteHurt(true);n=0;}
+        else if(!dot&&s.once>0&&!onceUsed){onceUsed=true;ban("PLATE ABSORBED THE HIT",900);noteHurt(true);n=0;}
+        else if(!dot&&s.ign>0&&n<s.ign){n=0;}
+        else{
+          var m=s.taken;
+          if(!dot&&s.big>0&&n>=30)m*=1-s.big;
+          if(s.lowTaken>0&&lowHp())m*=1-s.lowTaken;
+          if(s.stillTaken>0&&still)m*=1-s.stillTaken;
+          if(s.spawn>0&&t<spawnAt+s.spawn*1000)m*=.4;
+          if(s.reflex>0&&t<reflexUntil)m*=1-s.reflex;
+          n=n*m;
+          if(!dot&&s.flat>0)n=Math.max(1,n-s.flat);
+          if(!dot)n=Math.max(1,Math.round(n));
+          if(shield>0&&n>0){var a=Math.min(shield,n);shield-=a;n-=a;shieldT=t;if(n<=0){noteHurt(true);n=0;}}
+          if(n>0){
+            if(s.last>0&&!lastUsed&&health>1&&n>=health){n=health-1;lastUsed=true;if(s.lastInv>0)invUntil=t+s.lastInv*1000;ban(s.lastInv>0?"IRON WILL!":"LAST STAND!",1000);}
+            noteHurt(false);
+          }
+        }
+      }
+    }
+  }catch(e){}
+  return _dmg?_dmg(n,dot):n;
+};
+function noteHurt(blockedHit){
+  var s=G(),t=now0();lastHurt=t;shieldT=t;
+  if(!blockedHit){streak=0;}
+  if(s.adre>0)adrUntil=t+3000;
+  if(s.retal>0)retalUntil=t+4000;
+  if(s.reflex>0&&!blockedHit)reflexUntil=t+2000;
+}
+/* ---------------------------------------------------------------- speed / gravity ---------------------------------------------------------------- */
+var _sk=window.__wpSK;
+window.__wpSK=function(){var v=1;try{v=_sk?_sk():1;}catch(e){}
+  try{var s=G(),t=now0();
+    if(s.speed!==1)v*=s.speed;
+    var add=0;
+    if(s.adre>0&&t<adrUntil)add+=s.adre;
+    if(s.killSpd>0&&t<killSpdUntil)add+=s.killSpd;
+    if(s.lowSpd>0&&lowHp())add+=s.lowSpd;
+    if(s.momentum>0)add+=Math.min(1,mvTime/8)*s.momentum;
+    if(s.sprintSpd>0&&typeof isActionDown==="function"&&isActionDown("sprint"))add+=s.sprintSpd;
+    if(add)v*=1+add;
+  }catch(e){}
+  return v;};
+var _gk=window.__wpGK;
+window.__wpGK=function(){var v=1;try{v=_gk?_gk():1;}catch(e){}try{var s=G();if(s.grav!==1)v*=s.grav;}catch(e){}return v;};
+/* ---------------------------------------------------------------- weapons ---------------------------------------------------------------- */
+var baseMag=null;
+function applyMag(){
+  if(typeof weapons==="undefined")return;
+  if(!baseMag){baseMag={};for(var k in weapons)baseMag[k]=weapons[k].magazine;}
+  var s=S;
+  for(var k in weapons){var w=weapons[k],b=baseMag[k];if(b==null)continue;
+    var m=Math.max(1,Math.round(b*s.mag)+(s["m"+k]||0));
+    if(w.magazine!==m){w.magazine=m;if(w.ammo>m)w.ammo=m;}
+  }
+  try{if(typeof updateHUD==="function")updateHUD();}catch(e){}
+}
+if(typeof reload==="function"){var _r=reload;reload=function(){var was=false;try{was=!!reloading;}catch(e){}var r=_r.apply(this,arguments);try{if(!was&&reloading&&typeof reloadTimer==="number"&&reloadTimer>0){var k=G().reload;if(k!==1)reloadTimer*=k;}}catch(e){}return r;};}
+function fireK(wi){var s=G(),k=s.fire*(s["f"+wi]||1);if(s.lowFire>0&&lowHp())k*=1-s.lowFire;return Math.max(.3,k);}
+if(typeof shoot==="function"){var _sh=shoot;shoot=function(){
+  var l0=lastShot,wi=weaponIndex,w=weapons[wi],a0=w?w.ammo:0;
+  var r=_sh.apply(this,arguments);
+  try{if(lastShot!==l0&&w){
+    var s=G(),k=fireK(wi);
+    if(k!==1){var base=w.fireRate*(overdriveTimer>0?OVERDRIVE_FIRE_RATE_MULTIPLIER:1);lastShot+=base*(k-1);}
+    if(s.refund>0&&w.ammo<a0&&Math.random()<s.refund&&w.ammo<w.magazine)w.ammo++;
+    armed=false;
+  }}catch(e){}
+  return r;};}
+function dmgMult(){
+  var s=G(),t=now0(),wi=weaponIndex,m=s.dmg*(s["g"+wi]||1);
+  var b=0;
+  if(s.stillDmg>0&&still)b+=s.stillDmg;
+  if(s.airDmg>0&&typeof playerGrounded!=="undefined"&&!playerGrounded)b+=s.airDmg;
+  if(s.lowDmg>0&&lowHp())b+=s.lowDmg;
+  if(s.fullDmg>0&&health>=hpMax*.97)b+=s.fullDmg;
+  if(s.retal>0&&t<retalUntil)b+=s.retal;
+  if(s.streakDmg>0)b+=Math.min(.3,streak*s.streakDmg);
+  if(s.warm>0)b+=Math.min(.2,Math.max(0,(t-lastHurt)/1000)*s.warm);
+  if(s.firstShot>0&&armed)b+=s.firstShot;
+  if(s.lastBullet>0){var w=weapons[wi];if(w&&w.ammo===0)b+=s.lastBullet;}
+  if(s.sprintDmg>0&&hs>1.5&&typeof isActionDown==="function"&&isActionDown("sprint"))b+=s.sprintDmg;
+  if(s.odDmg>0&&overdriveTimer>0)b+=s.odDmg;
+  if(s.tsDmg>0&&timeSlowTimer>0)b+=s.tsDmg;
+  if(s.dashDmg>0&&t<dashDmgUntil)b+=s.dashDmg;
+  if(s.killDmg>0&&t<bloodUntil)b+=s.killDmg;
+  m*=1+b;
+  if(s.chaos>0)m*=.5+Math.random()*1.2;
+  return m;
+}
+if(typeof spawnPlayerProjectile==="function"){var _sp=spawnPlayerProjectile;spawnPlayerProjectile=function(){
+  var a=Array.prototype.slice.call(arguments),s=null,m=1,wh=null;
+  try{s=G();m=dmgMult();if(m!==1&&typeof a[2]==="number")a[2]*=m;   /* the multiplayer code broadcasts this damage number, so the target takes the boosted hit */
+    wh=a[1]||null;
+    window.__wpHm=(wh&&wh.headMult||2)+s.head;window.__wpPv=s.projv;window.__wpSr=s.splash;window.__wpEx=Math.min(.25,s.exec||0);
+  }catch(e){}
+  var n0=projectiles.length,r;
+  try{r=_sp.apply(this,a);}finally{window.__wpHm=0;window.__wpPv=1;window.__wpSr=1;window.__wpEx=0;}
+  try{if(s&&projectiles.length>n0){var p=projectiles[projectiles.length-1];
+    if(p&&p.owner==="player"){
+      if(s.head>0)p.hm=(p.hm||2)+s.head;
+      if(s.projv!==1&&p.velocity)p.velocity.multiplyScalar(s.projv);
+      if(s.splash!==1&&p.splashRadius)p.splashRadius*=s.splash;
+    }}}catch(e){}
+  return r;};}
+if(typeof addOverdriveDamage==="function"){var _ao=addOverdriveDamage;addOverdriveDamage=function(a){try{var k=G().ocGain;if(k!==1)a*=k;}catch(e){}return _ao.call(this,a);};}
+/* ---------------------------------------------------------------- abilities ---------------------------------------------------------------- */
+if(typeof startDash==="function"){var _sd=startDash;startDash=function(){var b=0,t0=0;try{b=dashCooldown;t0=dashTimer;}catch(e){}var r=_sd.apply(this,arguments);
+  try{if(b<=0&&t0<=0&&dashTimer>0&&dashCooldown>0){var s=G(),t=now0();
+    if(s.dashCd!==1)dashCooldown*=s.dashCd;
+    if(s.dashLen!==1)dashTimer*=s.dashLen;
+    if(s.dashInv>0)invUntil=Math.max(invUntil,t+s.dashInv*1000*Math.max(1,s.dashLen));
+    dashDmgUntil=t+1500;
+    if(s.dashLoad>0){try{var w=weapons[weaponIndex];if(w){w.ammo=w.magazine;reloading=false;reloadTimer=0;armed=true;if(typeof updateHUD==="function")updateHUD();}}catch(e){}}
+  }}catch(e){}
+  return r;};}
+if(typeof startTimeSlow==="function"){var _ts=startTimeSlow;startTimeSlow=function(){var t0=0,c0=0;try{t0=timeSlowTimer;c0=timeSlowCooldown;}catch(e){}var r=_ts.apply(this,arguments);try{if(t0<=0&&c0<=0&&timeSlowTimer>0){var s=G();if(s.tsLen!==1)timeSlowTimer*=s.tsLen;if(s.tsCd!==1)timeSlowCooldown*=s.tsCd;}}catch(e){}return r;};}
+if(typeof startOverdrive==="function"){var _so=startOverdrive;startOverdrive=function(){var t0=0;try{t0=overdriveTimer;}catch(e){}var r=_so.apply(this,arguments);try{if(t0<=0&&overdriveTimer>0){var k=G().odLen;if(k!==1)overdriveTimer*=k;}}catch(e){}return r;};}
+/* ---------------------------------------------------------------- kills ---------------------------------------------------------------- */
+function onKill(pos,src){
+  try{var s=G(),t=now0();
+    if(src&&lastKillSrc&&src!==lastKillSrc&&t-lastKillAt<250){lastKillAt=t;return;}   /* bot kills can arrive twice in multiplayer (local hit + synced stat): count once */
+    lastKillAt=t;lastKillSrc=src||"";
+    if(s.killDmg>0)bloodUntil=t+4000;
+    var wasLow=lowHp();
+    streak++;
+    var h=s.healKill+(wasLow?s.lowKillHeal:0);
+    if(s.spree>0&&streak%3===0)h+=s.spree;
+    if(h>0)heal(h);
+    if(s.killSpd>0)killSpdUntil=t+3000;
+    if(s.killDash>0&&typeof dashCooldown==="number")dashCooldown=0;
+    if(s.killReload>0&&Math.random()<s.killReload){try{var w=weapons[weaponIndex];if(w){w.ammo=w.magazine;reloading=false;reloadTimer=0;armed=true;if(typeof updateHUD==="function")updateHUD();}}catch(e){}}
+    if(s.killOd>0&&typeof addOverdriveDamage==="function")addOverdriveDamage(s.killOd);
+    if(s.killTs>0&&typeof timeSlowCooldown==="number")timeSlowCooldown=Math.max(0,timeSlowCooldown-s.killTs);
+    if(s.killShield>0){var cap=shCap();shield=Math.min(cap,shield+s.killShield);}
+  }catch(e){}
+}
+if(typeof damageBot==="function"){var _d=damageBot;damageBot=function(bot,dmg,hit,col){
+  var was=!!(bot&&bot.alive),h0=was?bot.health:0;
+  try{if(was){var s=G();
+    if(s.exec>0&&bot.maxHealth&&bot.health-dmg<=bot.maxHealth*s.exec&&!(typeof SC!=="undefined"&&SC&&SC.boss===bot)&&bot.maxHealth<5000)dmg=Math.max(dmg,bot.health+1);}}catch(e){}
+  var r=_d.call(this,bot,dmg,hit,col);
+  try{if(was){var s2=G();
+    if(s2.steal>0){var dealt=Math.max(0,Math.min(dmg,h0));heal(Math.min(4.8,dealt*s2.steal));}
+    if(!bot.alive)onKill(bot.group.position,"bot");}}catch(e){}
+  return r;};}
+/* multiplayer: the target tells you how much damage your hit did (the "ht" message), which is what Leech Rounds heals from */
+var _dn=window.__wpDmgNum;window.__wpDmgNum=function(d,pt,big){try{if(mpOn()&&d>0){var s=G();if(s.steal>0)heal(Math.min(4.8,d*s.steal));}}catch(e){}return _dn?_dn.apply(this,arguments):undefined;};
+/* ---------------------------------------------------------------- BLUE SCREEN SPECIAL: Windows XP error popups (drawn in CSS, no image) ---------------------------------------------------------------- */
+var xpBox=null,xpWords=["sucker","haha","ok","lol"],xpBag=[],xpLastW="";
+function xpRnd(n){try{var a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n;}catch(e){return Math.floor(Math.random()*n);}}   /* not Math.random: multiplayer seeds it for bot spawns */
+var xpBags={};
+function xpPick(k,list){   /* shuffle bag per list: everything comes up before any repeats, never the same twice in a row */
+  var b=xpBags[k]||(xpBags[k]={bag:[],last:""});
+  if(!b.bag.length){b.bag=list.slice();for(var i=b.bag.length-1;i>0;i--){var j=xpRnd(i+1),t=b.bag[i];b.bag[i]=b.bag[j];b.bag[j]=t;}
+    if(b.bag.length>1&&b.bag[b.bag.length-1]===b.last){var t2=b.bag[0];b.bag[0]=b.bag[b.bag.length-1];b.bag[b.bag.length-1]=t2;}}
+  b.last=b.bag.pop();return b.last;}
+var xpTitles=["Error","Oops.","Uh oh","Fatal Error","Bruh","Pew.exe","Task Failed","Nice Try","Skill Issue","Warning"];
+var xpMsgs=["Your aim has stopped responding.","Skill issue.exe has crashed.","Error: success not found.","Please insert more bullets.","Bots.dll ate your homework.","Task failed successfully.","Have you tried not getting hit?","Pew.exe is not a valid Win32 pew.","Congrats! You are the 1,000,000th loser.","Warning: your couch is winning.","Out of memory. Also out of skill.","Your reflexes returned 404.","Mouse moved. Please restart to apply.","Press any key to cry."];
+function xpWord(){return xpPick("w",xpWords);}
+function xpSpam(min,max,words){   /* random keyboard mashing; words>0 splits it into word-sized chunks */
+  var L="asdfghjklqwertyuiopzxcvbnm",n=min+xpRnd(max-min+1),s="";
+  for(var i=0;i<n;i++){s+=L.charAt(xpRnd(L.length));if(words&&i<n-1&&i>1&&xpRnd(6)===0&&s.charAt(s.length-1)!==" ")s+=" ";}
+  return s.trim();}
+function xpCss(){
+  if(document.getElementById("wpXpCss"))return;
+  var st=document.createElement("style");st.id="wpXpCss";
+  st.textContent="#wpXpBox{position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;z-index:29;overflow:hidden}"+
+  ".wpXp{pointer-events:auto;cursor:pointer;position:absolute;width:260px;height:163px;box-sizing:border-box;padding:0 3px 3px;border-radius:8px 8px 0 0;overflow:hidden;background:#0a4fe0;box-shadow:3px 3px 9px rgba(0,0,0,.55);user-select:none;font-family:'Trebuchet MS',Tahoma,Verdana,sans-serif}"+
+  ".wpXp .xt{position:relative;height:39px;margin:0 -3px;background:linear-gradient(#0997ff 0%,#0053ee 9%,#0050ee 45%,#0066ff 88%,#0066ff 93%,#005bff 95%,#003dd7 100%)}"+
+  ".wpXp .xt span{position:absolute;left:10px;top:50%;transform:translateY(-54%);color:#fff;font-weight:700;font-size:21px;line-height:1;text-shadow:1px 1px 0 #0a246a}"+
+  ".wpXp .xc{position:absolute;right:7px;top:6px;width:28px;height:28px;box-sizing:border-box;border-radius:4px;background:#8b8179;border:1px solid #a89f98}"+
+  ".wpXp .xc:before,.wpXp .xc:after{content:'';position:absolute;left:50%;top:50%;width:17px;height:3px;margin:-1.5px 0 0 -8.5px;background:rgba(255,255,255,.5);transform:rotate(45deg)}"+
+  ".wpXp .xc:after{transform:rotate(-45deg)}"+
+  ".wpXp .xb{position:relative;height:121px;background:#ece9d8}"+
+  ".wpXp .xi{position:absolute;left:18px;top:10px;width:40px;height:40px;box-sizing:border-box;border-radius:50%;background:radial-gradient(circle at 38% 32%,#ff4a4a,#e00000 62%,#b80000);box-shadow:inset 0 0 0 2px rgba(255,255,255,.6),2px 2px 0 rgba(0,0,0,.35)}"+
+  ".wpXp .xi:before,.wpXp .xi:after{content:'';position:absolute;left:50%;top:50%;width:25px;height:6px;margin:-3px 0 0 -12.5px;background:#fff;transform:rotate(45deg);box-shadow:0 0 1px rgba(0,0,0,.4)}"+
+  ".wpXp .xi:after{transform:rotate(-45deg)}"+
+  ".wpXp .xk{position:absolute;left:44px;top:68px;width:77px;height:30px;box-sizing:border-box;background:#ece9d8;border:2px solid #000;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080;display:flex;align-items:center;justify-content:center;color:#000 !important;-webkit-text-fill-color:#000 !important;font:13px/1 Tahoma,Verdana,Arial,sans-serif !important;text-indent:0;letter-spacing:0;text-transform:none;text-shadow:none;opacity:1;visibility:visible;white-space:nowrap;overflow:hidden}"+
+  ".wpXp .xm{position:absolute;left:68px;top:9px;right:8px;max-height:52px;overflow:hidden;color:#000;font:12px/1.2 Tahoma,Verdana,Arial,sans-serif}";
+  document.head.appendChild(st);
+}
+function xpPop(){
+  try{
+    if(!xpBox){xpCss();xpBox=document.createElement("div");xpBox.id="wpXpBox";document.body.appendChild(xpBox);}
+    if(xpBox.childNodes.length>=60)return;   /* keeps a long Overdrive from burying the browser */
+    var d=document.createElement("div");d.className="wpXp";
+    var sp=xpRnd(4)===0;   /* 1 in 4 errors is pure keyboard spam: title, message and button */
+    var kill=function(ev){   /* click / tap an error to close it (not while paused) */
+      if(xpLocked())return;
+      ev.stopPropagation();ev.preventDefault();
+      if(ev.type==="mousedown"||ev.type==="pointerdown"||ev.type==="touchstart"||ev.type==="click"){try{if(d.parentNode)d.parentNode.removeChild(d);}catch(x){}}
+    };
+    ["mousedown","mouseup","click","pointerdown","pointerup","touchstart","touchend"].forEach(function(t){d.addEventListener(t,kill,{passive:false});});
+    d.style.left=Math.round(Math.random()*Math.max(0,innerWidth-260))+"px";
+    d.style.top=Math.round(Math.random()*Math.max(0,innerHeight-163))+"px";
+    d.innerHTML='<div class="xt"><span>'+(sp?xpSpam(5,11,0):xpPick("t",xpTitles))+'</span><i class="xc"></i></div><div class="xb"><i class="xi"></i><div class="xm">'+(sp?xpSpam(28,64,1):xpPick("m",xpMsgs))+'</div><b class="xk">'+(sp?xpSpam(3,8,0):xpWord())+'</b></div>';
+    xpBox.appendChild(d);
+  }catch(e){}
+}
+function xpLocked(){   /* true while the game is paused or any pause/settings menu is up */
+  try{if(typeof paused!=="undefined"&&paused)return true;}catch(x){}
+  try{var ids=["pauseMenu","settingsMenu"];for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el&&getComputedStyle(el).display!=="none")return true;}}catch(x){}
+  try{if(typeof started!=="undefined"&&!started)return true;}catch(x){}
+  return false;}
+try{   /* the close key lives in Settings > Keybinds like every other key */
+  defaultSettings.keybinds.closeErr="KeyY";
+  if(!settings.keybinds.closeErr)settings.keybinds.closeErr="KeyY";
+  var _fanXp=formatActionName;formatActionName=function(a){return a==="closeErr"?"Close error window":_fanXp(a);};
+  var gridXp=document.querySelector(".keybindGrid");
+  if(gridXp&&!gridXp.querySelector('[data-bind="closeErr"]')){
+    var lbXp=document.createElement("label");lbXp.textContent="Close error window";
+    var btXp=document.createElement("button");btXp.className="keyButton";btXp.dataset.bind="closeErr";
+    btXp.addEventListener("click",function(){startBinding(btXp);});
+    gridXp.append(lbXp,btXp);
+  }
+  updateKeybindButtons();
+}catch(e){console.warn("closeErr keybind",e);}
+addEventListener("keydown",function(e){
+  var kc="KeyY";try{kc=settings.keybinds.closeErr||"KeyY";}catch(x){}
+  if(e.code!==kc||e.repeat)return;
+  try{if(waitingForBind)return;}catch(x){}
+  if(xpLocked())return;   /* no closing them while paused */
+  var tg=e.target;if(tg&&(tg.tagName==="INPUT"||tg.tagName==="TEXTAREA"))return;
+  if(xpBox&&xpBox.lastChild)xpBox.removeChild(xpBox.lastChild);   /* the close key removes one error at a time, newest first */
+},true);
+setInterval(function(){try{if(xpBox&&xpBox.lastChild&&!ingame())xpBox.textContent="";}catch(e){}},500);   /* a finished round wipes them */
+window.WPXP={pop:xpPop,hit:function(P){   /* I just hurt player P: if the perk is on, FULL-AUTO PEW is out and Overdrive is running, an error window opens on THEIR screen */
+  try{if(P&&P.id&&mpOn()&&!blocked()&&G().xpErr>0&&weaponIndex===2&&overdriveTimer>0&&window.WPHZ&&WPHZ.sendTo)WPHZ.sendTo(P.id,{t:"xp"});}catch(e){}
+}};
+var lastK=-1;
+setInterval(function(){try{   /* multiplayer kills: watch my own kill count */
+  if(!mpOn()||!window.__wpMX||!__wpMX.stats){lastK=-1;return;}
+  var me=__wpMX.stats.get(WPMP.id);if(!me){lastK=-1;return;}
+  if(lastK>=0&&me.k>lastK&&!blocked()){for(var i=0;i<me.k-lastK;i++)onKill(null,"stat");}
+  lastK=me.k;
+}catch(e){}},250);
+window.__wpCoinK=function(){var m=1;try{var s=G();if(s.coin!==1)m*=s.coin;if(s.gamble>0)m*=Math.random()<.5?1.7:.8;}catch(e){}return m;};   /* coin perks: used by the single player result and the ranked multiplayer result */
+/* ---------------------------------------------------------------- per-tick upkeep ---------------------------------------------------------------- */
+var camLast=null,tLast=now0();
+var hud=document.createElement("div");hud.id="wpPerkHud";document.body.appendChild(hud);
+function tick(dtO,hsO){try{
+  var t=now0(),dt=(dtO!=null)?dtO:Math.min(.5,(t-tLast)/1000);tLast=t;var s=G();
+  var live=ingame()&&health>0;
+  if(live&&!wasLive){lastUsed=false;onceUsed=false;panicUsed=false;shield=shCap();shieldT=-1e9;streak=0;spawnAt=t;armed=true;invUntil=0;mvTime=0;dipped=false;applyMag();}
+  wasLive=live;
+  if(!live){hud.style.display="none";camLast=null;return;}
+  var c=camera.position;if(hsO!=null)hs=hsO;else if(camLast&&dt>0)hs=Math.hypot(c.x-camLast.x,c.z-camLast.z)/dt;camLast={x:c.x,z:c.z};
+  still=hs<.6;if(hs>1.5)mvTime+=dt;else mvTime=0;
+  var pz=false;try{pz=!!paused;}catch(e){}
+  var cap=shCap();
+  if(!pz){
+    var r=0;
+    if(s.regen>0)r+=s.regen;
+    if(s.idle>0&&t-lastHurt>5000)r+=s.idle;
+    if(s.lowRegen>0&&lowHp())r+=s.lowRegen;
+    if(r>0)heal(r*dt);
+    if(s.drain>0&&health>1){health=Math.max(1,health-s.drain*dt);try{updateHUD();}catch(e){}}
+    if(cap>0&&shield<cap&&t-shieldT>6000)shield=Math.min(cap,shield+Math.max(8,cap*.35)*dt);
+    if(shield>cap)shield=cap;
+    if(s.panic>0&&!panicUsed&&health<hpMax*.25){panicUsed=true;heal(s.panic);ban("SURVIVAL RUSH!",900);}
+  }
+  var rel=false;try{rel=!!reloading;}catch(e){}
+  if(prevRel&&!rel)armed=true;prevRel=rel;
+  if(health<hpMax*.97)dipped=true;else if(dipped){dipped=false;lastUsed=false;onceUsed=false;panicUsed=false;}   /* "recharges when fully healed" means: you were hurt, and then healed back up */
+  var tx=[];
+  if(cap>0)tx.push("SHIELD "+Math.ceil(shield)+"/"+cap);
+  if(s.last>0)tx.push("IRON WILL "+(lastUsed?"USED":"READY"));
+  if(s.once>0)tx.push("PARRY PLATE "+(onceUsed?"USED":"READY"));
+  if(s.panic>0)tx.push("SURVIVAL RUSH "+(panicUsed?"USED":"READY"));
+  if(s.streakDmg>0||s.spree>0)tx.push("STREAK "+streak);
+  if(tx.length){hud.style.display="block";var h2=tx.join("  ·  ");if(hud._t!==h2){hud._t=h2;hud.textContent=h2;}}else hud.style.display="none";
+}catch(e){}}
+var frozen=false;
+setInterval(function(){if(!frozen)tick();},100);
+/* ---- announce at round start ---- */
+var annWas=false;
+setInterval(function(){try{var st0=ingame();if(st0&&!annWas&&nOn()&&!blocked()){var l=DEFS.filter(function(d){return on[d.id]&&act(d.id);}).map(function(d){return d.n;});var hasM=window.__mutActive&&window.__mutActive().length&&!mpOn();if(l.length&&typeof banner==="function")setTimeout(function(){banner("LOADOUT: "+l.join(" + "),2400);},hasM?3900:900);}annWas=st0;}catch(e){}},300);
+/* ---------------------------------------------------------------- UI ---------------------------------------------------------------- */
+var st=document.createElement("style");
+var ic="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z'/%3E%3Cpath d='M12 8v6M9 11h6'/%3E%3C/svg%3E\") center/16px 16px no-repeat";
+st.textContent=
+ "body #startBox .mmLeft .menuButtons #wpPerkButton{--b:#ff9a3c;color:#ffe9d2;order:5;animation-delay:-2.8s}"+
+ ".mmLeft .menuButtons #wpPerkButton::before{content:\"\";height:18px;background:#ff9a3c;-webkit-mask:"+ic+";mask:"+ic+"}"+
+ "#wpPerkHud{position:fixed;left:50%;transform:translateX(-50%);bottom:64px;z-index:9;display:none;padding:4px 12px;font:700 11px/1.2 inherit;font-family:inherit;letter-spacing:.14em;color:#ffd9a8;background:rgba(3,8,20,.55);border:1px solid rgba(255,154,60,.45);pointer-events:none;white-space:nowrap}"+
+ "#wpPerk{position:fixed;inset:0;z-index:100000;background:rgba(3,8,20,.985);display:none;flex-direction:column;color:#dffcff;font-family:inherit}"+
+ "#wpPerk.open{display:flex}"+
+ "#wpPerk .top{flex:none;display:flex;flex-direction:column;align-items:center;padding:18px 18px 8px;border-bottom:1px solid rgba(255,255,255,.1)}"+
+ "#wpPerk h1{margin:0;font-size:24px;letter-spacing:8px;color:#ffb36b;text-shadow:0 0 18px #ff9a3c}"+
+ "#wpPerk .sub{color:#9db8c9;margin:4px 0 8px;text-align:center;max-width:760px;font-size:12px;line-height:1.35}"+
+ "#wpPerk .slots{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap;justify-content:center}"+
+ "#wpPerk .slot{min-width:170px;padding:7px 10px;border:1px dashed rgba(255,255,255,.28);text-align:center;font-size:12px;letter-spacing:.12em;color:#6f8797;cursor:default}"+
+ "#wpPerk .slot.f{border-style:solid;color:#fff;border-color:var(--c);box-shadow:0 0 12px color-mix(in srgb,var(--c) 45%,transparent);cursor:pointer}"+
+ "#wpPerk .slot.f:hover{background:rgba(255,255,255,.08)}#wpPerk .slot.f small{display:block;font-size:10px;letter-spacing:.08em;color:#9db8c9}"+
+ "#wpPerk .sbar{display:flex;gap:10px;align-items:center;width:min(900px,100%);margin-bottom:8px}"+
+ "#wpPerk .sbar input{flex:1;min-width:0;padding:9px 12px;font:inherit;font-size:14px;color:#fff;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.25);outline:none;letter-spacing:.04em}"+
+ "#wpPerk .sbar input:focus{border-color:#ff9a3c;box-shadow:0 0 12px rgba(255,154,60,.4)}"+
+ "#wpPerk .sbar .cnt{font-size:11px;letter-spacing:.12em;color:#9db8c9;white-space:nowrap}"+
+ "#wpPerk .fchips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:min(900px,100%);margin-bottom:6px}"+
+ "#wpPerk .fc{padding:5px 10px;font:700 11px inherit;font-family:inherit;letter-spacing:.12em;color:#c8e6ee;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.18);border-bottom:3px solid var(--c,#fff);cursor:pointer}"+
+ "#wpPerk .fc small{opacity:.65;margin-left:5px}#wpPerk .fc:hover{background:rgba(255,255,255,.12)}"+
+ "#wpPerk .fc.on{color:#fff;background:color-mix(in srgb,var(--c,#fff) 30%,rgba(3,8,20,.9));box-shadow:0 0 12px color-mix(in srgb,var(--c,#fff) 55%,transparent)}"+
+ "#wpPerk .msg{min-height:16px;font-size:11px;letter-spacing:.1em;color:#ffd447}"+
+ "#wpPerk .row{display:flex;gap:10px;margin-top:4px}#wpPerk .row button{min-width:120px;padding:7px 14px}"+
+ "#wpPerk .gridwrap{flex:1;min-height:0;overflow:auto;padding:14px 18px 40px;display:flex;flex-direction:column;align-items:center}"+
+ "#wpPerk .sec{width:min(1000px,100%);margin:10px 0 8px;display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.3em;color:var(--c)}"+
+ "#wpPerk .sec::after{content:\"\";flex:1;height:1px;background:linear-gradient(90deg,var(--c),transparent)}"+
+ "#wpPerk .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:10px;width:min(1000px,100%)}"+
+ "#wpPerk .card{position:relative;text-align:left;padding:11px 13px;border:1px solid rgba(255,255,255,.14);border-left:4px solid var(--c);background:rgba(255,255,255,.04);cursor:pointer;color:inherit;font:inherit;transition:transform .1s,background .12s,box-shadow .12s}"+
+ "#wpPerk .card:hover{transform:translateY(-2px);background:rgba(255,255,255,.09)}"+
+ "#wpPerk .card.on{background:color-mix(in srgb,var(--c) 24%,rgba(3,8,20,.9));box-shadow:0 0 18px color-mix(in srgb,var(--c) 55%,transparent),inset 0 0 0 1px var(--c)}"+
+ "#wpPerk .card.off{opacity:.42}#wpPerk .card b{display:block;font-size:12px;letter-spacing:.2em;color:var(--c);margin-bottom:4px;padding-right:60px}"+
+ "#wpPerk .card span{display:block;font-size:12px;color:#c8e6ee;line-height:1.35}"+
+ "#wpPerk .card i{position:absolute;top:8px;right:8px;font-style:normal;font-size:9px;letter-spacing:.1em;color:#7e96a6}"+
+ "#wpPerk .card i.sp{color:#ffb36b}"+
+ "#wpPerk .none{margin-top:40px;color:#9db8c9;letter-spacing:.1em}";
+document.head.appendChild(st);
+var panel=document.createElement("div");panel.id="wpPerk";document.body.appendChild(panel);
+panel.innerHTML='<div class="top"><h1>LOADOUT</h1>'+
+ '<p class="sub">Pick up to '+MAXP+' perks. They all work in single player and in multiplayer. Hide &amp; Seek, Impostor and Juggernaut have their own balance, so perks are off there. Every perk is a small edge, so choose what fits how you play.</p>'+
+ '<div class="slots" id="wpPerkSlots"></div>'+
+ '<div class="sbar"><input id="wpPerkQ" type="search" autocomplete="off" spellcheck="false" placeholder="Search '+DEFS.length+' perks... try: heal, dash, laser, shield, reload"><span class="cnt" id="wpPerkCnt"></span></div>'+
+ '<div class="fchips" id="wpPerkChips"></div><div class="msg" id="wpPerkMsg"></div>'+
+ '<div class="row"><button id="wpPerkRand" class="secondary">SURPRISE ME</button><button id="wpPerkClear" class="secondary">CLEAR ALL</button><button id="wpPerkClose">DONE</button></div></div>'+
+ '<div class="gridwrap" id="wpPerkGrid"></div>';
+var elSlots=panel.querySelector("#wpPerkSlots"),elQ=panel.querySelector("#wpPerkQ"),elCnt=panel.querySelector("#wpPerkCnt"),elChips=panel.querySelector("#wpPerkChips"),elMsg=panel.querySelector("#wpPerkMsg"),elGrid=panel.querySelector("#wpPerkGrid");
+var fCat="ALL",fPick=false,q="";
+var btn=document.createElement("button");btn.id="wpPerkButton";btn.className="secondary";
+function label(){var n=nOn();btn.textContent=n?"LOADOUT · "+n+"/"+MAXP:"LOADOUT";}
+function matches(d){
+  if(fCat!=="ALL"&&d.c!==fCat)return false;
+  if(fPick&&!on[d.id])return false;
+  if(q){var tk=q.toLowerCase().split(/\s+/);for(var i=0;i<tk.length;i++){var t=tk[i];if(!t)continue;
+    if(t==="mp"||t==="sp"||t==="multiplayer"||t==="singleplayer")continue;
+    if(d.hay.indexOf(t)<0)return false;}}
+  return true;
+}
+function score(d){if(!q)return 0;var tk=q.toLowerCase().split(/\s+/),s=0;for(var i=0;i<tk.length;i++){if(!tk[i])continue;if(d.nl.indexOf(tk[i])===0)s+=4;else if(d.nl.indexOf(tk[i])>=0)s+=3;else if(d.kwl.indexOf(" "+tk[i]+" ")>=0)s+=2;else s+=1;}return -s;}
+function card(d){var isOn=!!on[d.id],full=nOn()>=MAXP;
+  return '<button class="card'+(isOn?' on':(full?' off':''))+'" data-id="'+d.id+'" style="--c:'+CC[d.c]+'"><i>'+CN[d.c]+'</i><b>'+d.n+'</b><span>'+d.d+'</span></button>';}
+function renderGrid(){
+  var list=DEFS.filter(matches);
+  elCnt.textContent=list.length+" / "+DEFS.length+" PERKS";
+  var h="";
+  if(!list.length)h='<div class="none">NO PERKS MATCH. TRY A SHORTER SEARCH.</div>';
+  else if(q){list.sort(function(a,b){return score(a)-score(b);});h='<div class="grid">'+list.map(card).join("")+'</div>';}
+  else{CATS.forEach(function(c){var l=list.filter(function(d){return d.c===c[0];});if(!l.length)return;h+='<div class="sec" style="--c:'+c[2]+'">'+c[1]+' · '+l.length+'</div><div class="grid">'+l.map(card).join("")+'</div>';});}
+  elGrid.innerHTML=h;elGrid.scrollTop=0;
+}
+function renderChips(){
+  var h='<button class="fc'+(fCat==="ALL"?' on':'')+'" data-cat="ALL">ALL<small>'+DEFS.length+'</small></button>';
+  CATS.forEach(function(c){var n=DEFS.filter(function(d){return d.c===c[0];}).length;h+='<button class="fc'+(fCat===c[0]?' on':'')+'" data-cat="'+c[0]+'" style="--c:'+c[2]+'">'+c[1]+'<small>'+n+'</small></button>';});
+  h+='<button class="fc'+(fPick?' on':'')+'" data-f="pick" style="--c:#ff9a3c">PICKED<small>'+nOn()+'</small></button>';
+  elChips.innerHTML=h;
+}
+function renderSlots(){
+  var ps=picked().map(function(id){return BYID[id];}),h="";
+  for(var i=0;i<MAXP;i++){var p=ps[i];h+=p?'<div class="slot f" data-id="'+p.id+'" style="--c:'+CC[p.c]+'" title="Click to remove">'+p.n+'<small>'+CN[p.c]+' · CLICK TO REMOVE</small></div>':'<div class="slot">EMPTY SLOT</div>';}
+  elSlots.innerHTML=h;
+}
+function refreshState(){
+  var full=nOn()>=MAXP;
+  var cs=elGrid.querySelectorAll(".card");for(var i=0;i<cs.length;i++){var id=cs[i].dataset.id,o=!!on[id];cs[i].classList.toggle("on",o);cs[i].classList.toggle("off",!o&&full);}
+  renderSlots();label();
+  var pc=elChips.querySelector('[data-f="pick"] small');if(pc)pc.textContent=nOn();
+  if(fPick)renderGrid();
+}
+function msg(t){elMsg.textContent=t||"";}
+function toggle(id){
+  if(on[id]){delete on[id];save();msg("");refreshState();return;}
+  if(nOn()>=MAXP){msg("LOADOUT FULL: CLICK A PICKED PERK TO REMOVE IT FIRST");return;}
+  on[id]=1;save();var d=BYID[id];msg("");refreshState();
+}
+panel.addEventListener("click",function(e){
+  var c=e.target.closest&&e.target.closest(".card");if(c){toggle(c.dataset.id);return;}
+  var sl=e.target.closest&&e.target.closest(".slot.f");if(sl){toggle(sl.dataset.id);return;}
+  var fc=e.target.closest&&e.target.closest(".fc");
+  if(fc){if(fc.dataset.cat)fCat=fc.dataset.cat;else if(fc.dataset.f==="pick")fPick=!fPick;renderChips();renderGrid();return;}
+  var id=e.target.id;
+  if(id==="wpPerkClear"){on={};save();msg("");renderSlots();label();renderChips();renderGrid();return;}
+  if(id==="wpPerkRand"){var pool=DEFS.slice().sort(function(){return Math.random()-.5;});on={};for(var i=0;i<pool.length&&nOn()<MAXP;i++)on[pool[i].id]=1;save();msg("RANDOM LOADOUT");renderSlots();label();renderChips();renderGrid();return;}
+  if(id==="wpPerkClose")close();
+});
+elQ.addEventListener("input",function(){q=elQ.value.trim();renderGrid();});
+function open(){fCat="ALL";fPick=false;q="";elQ.value="";msg("");renderChips();renderSlots();renderGrid();panel.classList.add("open");try{setTimeout(function(){elQ.focus();},30);}catch(e){}}
+function close(){panel.classList.remove("open");label();}
+addEventListener("keydown",function(e){
+  if(!panel.classList.contains("open"))return;
+  if(e.code==="Escape"){e.stopImmediatePropagation();if(q){q="";elQ.value="";renderGrid();}else close();return;}
+  e.stopPropagation();   /* typing in the search box must never trigger game keys */
+},true);
+btn.onclick=open;label();
+var ref=document.getElementById("mainSettingsButton");
+if(ref&&ref.parentNode)ref.parentNode.insertBefore(btn,ref.nextSibling);
+function setOn(ids){on={};for(var i=0;i<ids.length&&nOn()<MAXP;i++)if(BYID[ids[i]])on[ids[i]]=1;save();label();}
+window.__wpPerks={DEFS:DEFS,on:function(){return on;},act:act,open:open,close:close,btn:btn,MAXP:MAXP,S:G,set:setOn,onKill:onKill,
+  st:function(){return{shield:shield,lastUsed:lastUsed,onceUsed:onceUsed,streak:streak,still:still,invUntil:invUntil};},
+  poke:function(o){if("clear" in o){lastUsed=onceUsed=panicUsed=dipped=false;invUntil=0;reflexUntil=0;retalUntil=0;adrUntil=0;killSpdUntil=0;dashDmgUntil=0;bloodUntil=0;lastKillAt=0;lastKillSrc="";}if("shield"in o)shield=o.shield;if("still"in o)still=o.still;if("hs"in o)hs=o.hs;if("lastHurt"in o)lastHurt=o.lastHurt;if("spawnAt"in o)spawnAt=o.spawnAt;if("streak"in o)streak=o.streak;if("armed"in o)armed=o.armed;if("shieldT"in o)shieldT=o.shieldT;if("mvTime"in o)mvTime=o.mvTime;},
+  dmgMult:dmgMult,fireK:fireK,applyMag:applyMag,tick:tick,freeze:function(v){frozen=!!v;}};
+}catch(err){console.warn("v206 perks",err);}})();
+
+</script>
+<script id="v206cut">
+window.__musOff=function(){try{return typeof SC!=="undefined"&&!!SC&&(SC.cut>0||SC.camOn);}catch(e){return false;}};   /* no music at all while a boss cutscene runs */
+/* ===== v206: the first-person gun AND hands can never be drawn while a cutscene runs - hidden at render time, after every other script has had its say ===== */
+(function(){try{
+if(typeof renderer==="undefined"||typeof SC==="undefined")return;
+const _r=renderer.render;
+renderer.render=function(){
+  const hid=[];
+  try{if(SC&&(SC.cut>0||SC.camOn)){
+    const list=[];
+    try{if(typeof weaponGroup!=="undefined"&&weaponGroup)list.push(weaponGroup);}catch(e){}
+    try{if(typeof hands!=="undefined"&&hands)list.push(hands);}catch(e){}   /* the first-person hands (the cyan-lit blocks) are a separate model from the gun */
+    try{if(camera&&camera.children)for(const c of camera.children)if(c&&(c.isGroup||c.isMesh)&&list.indexOf(c)<0)list.push(c);}catch(e){}
+    for(const o of list)if(o.visible){o.visible=false;hid.push(o);}
+  }}catch(e){}
+  try{return _r.apply(this,arguments);}finally{for(const o of hid)o.visible=true;}
+};
+}catch(e){console.warn("v206cut",e);}})();
+</script>
+<script id="v206lean">
+/* ===== v206: extra "I don't have a GPU" savings. Only active when that option is on. =====
+   1) never spend more than about half of each frame on drawing: if the last draw was slow, skip the next one(s) so input/movement stays smooth
+   2) shorter view distance + denser fog (far geometry is not drawn at all) */
+(function(){try{
+if(typeof renderer==="undefined")return;
+const _r=renderer.render;let lastEnd=0,lastDur=0;
+renderer.render=function(){
+  if(!window.__noGpu)return _r.apply(this,arguments);
+  const t=performance.now();
+  if(lastDur>14&&t<lastEnd+Math.min(80,lastDur*1.1))return;
+  const o=_r.apply(this,arguments);
+  const e=performance.now();lastDur=e-t;lastEnd=e;return o;
+};
+let applied=false;
+setInterval(function(){try{
+  if(window.__noGpu){
+    applied=true;
+    if(typeof camera!=="undefined"&&camera&&camera.far>100){camera.far=100;camera.updateProjectionMatrix();}
+    if(typeof renderCam!=="undefined"&&renderCam&&renderCam.far>100){renderCam.far=100;renderCam.updateProjectionMatrix();}
+    if(typeof scene!=="undefined"&&scene&&scene.fog&&scene.fog.far>90){scene.fog.near=Math.min(scene.fog.near,22);scene.fog.far=90;}
+  }else if(applied){applied=false;if(typeof camera!=="undefined"&&camera){camera.far=280;camera.updateProjectionMatrix();}if(typeof renderCam!=="undefined"&&renderCam){renderCam.far=280;renderCam.updateProjectionMatrix();}}
+}catch(e){}},1000);
+}catch(e){console.warn("v206lean",e);}})();
+</script>
+<script id="vPointSfx">
+/* the pointing-shot sound effect (compressed mono mp3) + no Head Scalper dialogue (captions and spoken voices) */
+(function(){try{
+const SRC="https://file.garden/awSB74uIzfZjxhcf/src_audio.mp3";
+let ac=null,buf=null,node=null,aud=null,loading=false,ptStart=0,ptEnded=false,ptMode=0;
+function boot(){
+  try{
+    if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(C)ac=new C();}
+    if(ac&&ac.state==="suspended")ac.resume().catch(()=>{});
+    if(ac&&!buf&&!loading){
+      loading=true;
+            fetch(SRC).then(r=>r.arrayBuffer()).then(ab=>ac.decodeAudioData(ab,b=>{buf=b;},()=>{loading=false;})).catch(()=>{loading=false;});try{if(!aud){aud=new Audio(SRC);aud.preload="auto";if(aud.load)aud.load();}}catch(e){}
+    }
+  }catch(e){}
+}
+["pointerdown","keydown","touchstart","click"].forEach(ev=>addEventListener(ev,boot,{capture:true,passive:true}));
+boot();
+window.__ptPlay=function(){
+  try{
+    const sl=document.getElementById("sfxVolume"),vol=Math.max(0,Math.min(1,sl?sl.value/100:.7));
+    if(vol<=0)return;
+    boot();
+    if(ac&&buf){
+      const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf;g.gain.value=vol;s.connect(g);g.connect(ac.destination);
+      try{ac.resume();}catch(e){}ptStart=ac.currentTime;ptEnded=false;ptMode=1;s.onended=function(){ptEnded=true;};s.start();node=s;return true;
+    }
+    aud=aud||new Audio(SRC);aud.volume=vol;aud.currentTime=0;ptEnded=false;ptMode=2;aud.onended=function(){ptEnded=true;};const p=aud.play();if(p&&p.catch)p.catch(e=>{ptMode=0;console.warn("pointing sfx blocked",e);});return true;
+  }catch(e){console.warn("pointing sfx",e);}
+};
+window.__ptDur=function(){return buf&&buf.duration?buf.duration:3.08;};
+window.__ptT=function(){try{if(ptEnded)return window.__ptDur()+.01;if(ptMode===1&&ac)return Math.max(0,ac.currentTime-ptStart);if(ptMode===2&&aud&&!aud.paused&&aud.currentTime>0)return aud.currentTime;}catch(e){}return null;};
+window.__ptStop=function(){ptMode=0;try{if(node)node.stop();}catch(e){}node=null;try{if(aud)aud.pause();}catch(e){}};
+if(typeof scCutEnd==="function"){const _e=scCutEnd;scCutEnd=function(){try{window.__ptStop();}catch(e){}const r=_e.apply(this,arguments);try{window.__ptRelease&&window.__ptRelease();}catch(e){}return r;};}
+/* no dialogue: replaces the caption function (and with it the voice script that read captions aloud) */
+scCap=function(){try{if(SC&&SC.cap){SC.cap.textContent="";SC.cap.style.opacity="0";}}catch(e){}};
+try{window.speechSynthesis&&window.speechSynthesis.cancel();}catch(e){}
+}catch(e){console.warn("vPointSfx",e);}})();
+</script>
+<style id="v208hudcss">
+/* ===== v208: clean HUD. HEALTH, DASH, DEFLECT, TIME SLOW, OVERDRIVE, AMMO and a HOTBAR. The old panels stay in the page (other scripts still write to them) but are hidden. ===== */
+#playerPanel,#weapon{display:none!important}
+#nhud{position:fixed;inset:0;pointer-events:none;z-index:5;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#eaffff;--nh-s:1}
+#nhud *{box-sizing:border-box}
+.nhBox{background:linear-gradient(180deg,rgba(6,16,30,.82),rgba(3,9,20,.82));border:1px solid rgba(120,220,255,.28);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.55),inset 0 0 18px rgba(66,245,255,.06);backdrop-filter:blur(3px)}
+/* bottom-left: health + dash */
+#nhLeft{position:absolute;left:22px;bottom:22px;width:min(270px,30vw);padding:11px 13px 12px;display:flex;flex-direction:column;gap:11px}
+.nhRow{display:flex;flex-direction:column;gap:5px}
+.nhHead{display:flex;align-items:baseline;justify-content:space-between;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#a9d9e8}
+.nhHead b{font-size:11px;font-weight:800;padding:1px 7px;border-radius:6px;background:rgba(255,255,255,.12);color:#fff;letter-spacing:.06em;margin-left:6px}
+.nhNum{font-size:30px;font-weight:900;letter-spacing:0;color:#fff;line-height:1;text-shadow:0 0 12px rgba(0,0,0,.8)}
+.nhNum small{font-size:14px;font-weight:700;color:#9fc5d3;margin-left:2px}
+.nhTrack{position:relative;height:18px;border-radius:9px;background:#0b1522;border:1px solid rgba(255,255,255,.14);overflow:hidden}
+.nhTrack.thin{height:12px;border-radius:7px}
+.nhFill,.nhGhost{position:absolute;left:0;top:0;bottom:0;width:100%;border-radius:inherit}
+.nhGhost{background:rgba(255,255,255,.55);transition:width .7s .25s ease-out}
+.nhFill{transition:width .12s}
+.nhTrack::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgba(0,0,0,.35) calc(10% - 1px) 10%);pointer-events:none}
+#nhHP{background:linear-gradient(90deg,#17d96a,#9dff5a)}
+#nhHProw.mid #nhHP{background:linear-gradient(90deg,#ffb020,#ffe45e)}
+#nhHProw.low #nhHP{background:linear-gradient(90deg,#ff2d4d,#ff7a5e)}
+#nhHProw.low .nhNum{color:#ff6b7f;animation:nhPulse .7s infinite alternate}
+#nhHProw.low .nhTrack{border-color:#ff4d6d;box-shadow:0 0 14px rgba(255,45,77,.6)}
+@keyframes nhPulse{to{transform:scale(1.08)}}
+#nhDef{background:linear-gradient(90deg,#8c42ff,#d9b5ff)}
+#nhDefRow.ready #nhDef{background:linear-gradient(90deg,#42f5ff,#63ff9b);box-shadow:0 0 12px #42f5ff}
+#nhDefRow.act #nhDef{background:#fff;box-shadow:0 0 16px #fff}
+#nhDefState{font-weight:900;color:#c9a0ff}#nhDefRow.ready #nhDefState{color:#63ffb0}#nhDefRow.act #nhDefState{color:#fff}
+#nhDash{background:linear-gradient(90deg,#ff971c,#fff078)}
+#nhDashRow.ready #nhDash{background:linear-gradient(90deg,#35e8ff,#b8fbff);box-shadow:0 0 12px #35e8ff}
+#nhDashState{font-weight:900;color:#ff9f3a}
+#nhDashRow.ready #nhDashState{color:#53f0ff}
+#nhSlow{background:linear-gradient(90deg,#6a2ad4,#bd63ff)}
+#nhSlowRow.ready #nhSlow{background:linear-gradient(90deg,#bd63ff,#f0c8ff);box-shadow:0 0 12px #bd63ff}
+#nhSlowRow.act #nhSlow{background:linear-gradient(90deg,#e0b4ff,#fff);box-shadow:0 0 16px #c77dff}
+#nhSlowState{font-weight:900;color:#c9a0ff}
+#nhSlowRow.ready #nhSlowState{color:#e4b7ff}
+#nhSlowRow.act #nhSlowState{color:#fff}
+#nhOd{background:linear-gradient(90deg,#c4189a,#ff42e6)}
+#nhOdRow.ready #nhOd{background:linear-gradient(90deg,#ff42e6,#ffe45e);box-shadow:0 0 12px #ff42e6}
+#nhOdRow.act #nhOd{background:#fff;box-shadow:0 0 16px #ff42e6}
+#nhOdRow.lock #nhOd{background:linear-gradient(90deg,#5a2248,#8a3a6a)}
+#nhOdState{font-weight:900;color:#ff7dec}
+#nhOdRow.ready #nhOdState{color:#ffd0f5}
+#nhOdRow.act #nhOdState{color:#fff}
+#nhOdRow.lock #nhOdState{color:#ff8cc8}
+/* bottom-right: ammo */
+#nhAmmo{position:absolute;right:22px;bottom:22px;min-width:190px;padding:12px 16px 12px;text-align:right;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+#nhWName{font-size:12px;font-weight:800;letter-spacing:.14em;color:var(--wc,#42f5ff);text-transform:uppercase;text-shadow:0 0 10px rgba(0,0,0,.9)}
+#nhCount{font-size:46px;font-weight:900;line-height:1;color:#fff;text-shadow:0 0 16px rgba(0,0,0,.9);font-variant-numeric:tabular-nums}
+#nhCount small{font-size:22px;font-weight:700;color:#8fb7c6;margin-left:3px}
+#nhAmmo.low #nhCount{color:#ffb020}
+#nhAmmo.empty #nhCount{color:#ff4d6d;animation:nhPulse .5s infinite alternate}
+#nhAmmoNote{font-size:12px;font-weight:800;letter-spacing:.12em;min-height:15px;color:#9fc5d3;text-transform:uppercase}
+#nhAmmo.low #nhAmmoNote{color:#ffb020}#nhAmmo.empty #nhAmmoNote{color:#ff6b7f}#nhAmmo.rl #nhAmmoNote{color:#5
