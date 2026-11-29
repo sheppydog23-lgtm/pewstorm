@@ -14604,4 +14604,6 @@ function lightBudgetTick(now){
       const pin=new THREE.Mesh(pinGeo,new THREE.MeshBasicMaterial({color:0xcfd8e3,toneMapped:false}));pin.position.y=.26;m.add(pin);
       m.position.set(pos[0],pos[1],pos[2]);scene.add(m);try{window.__gunSkinWorld&&window.__gunSkinWorld(m,8,from);}catch(e){}
       window.SFX&&SFX.throwG();
-      grenades.push({m,v:new THREE.Vector3(vel[0],vel[
+      grenades.push({m,v:new THREE.Vector3(vel[0],vel[1],vel[2]),fuse:G_FUSE,from,spin:new THREE.Vector3(Math.random()*8-4,Math.random()*8-4,Math.random()*8-4)});
+    },
+    remo

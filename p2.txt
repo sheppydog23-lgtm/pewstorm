@@ -1,6 +1,4 @@
-1],vel[2]),fuse:G_FUSE,from,spin:new THREE.Vector3(Math.random()*8-4,Math.random()*8-4,Math.random()*8-4)});
-    },
-    remoteMine(pos,id,from){
+teMine(pos,id,from){
       const own=mines.filter(x=>x.from===from);
       if(own.length>=M_LIVE){const o=own[0];mines.splice(mines.indexOf(o),1);scene.remove(o.m);}
       addMine(pos[0],pos[1],pos[2],id,from);
@@ -1591,7 +1589,7 @@ async function join(code){
   }catch(e){mp.on=false;status("Failed: "+e.message);}
 }
 g$("mpCreate").onclick=create;g$("mpJoin").onclick=()=>join(g$("mpCodeIn").value);
-function leave(){try{restoreHorde();}catch(e){}mp.on=false;closeLobby();g$("lbLog").innerHTML="";for(const id of [...mp.peers.keys()])drop(id);try{mq&&mq.unsubscribe([T+"r/"+mp.code+"/all",T+"r/"+mp.code+"/"+mp.id]);}catch(e){}
+function leave(){try{restoreHorde();}catch(e){}try{releaseMic();micWant=false;}catch(e){}mp.on=false;closeLobby();g$("lbLog").innerHTML="";for(const id of [...mp.peers.keys()])drop(id);try{mq&&mq.unsubscribe([T+"r/"+mp.code+"/all",T+"r/"+mp.code+"/"+mp.id]);}catch(e){}
   clearInterval(pubTimer);if(hostMq){try{hostMq.publish(T+"pub/"+mp.code,"",{retain:true},()=>hostMq.end());}catch(e){}hostMq=null;}
   g$("mpCode").style.display=g$("mpHud").style.display=g$("mpChat").style.display="none";
   try{const st=g$("start");if(st&&getComputedStyle(st).display==="none"&&window.__wpToMenu)window.__wpToMenu();}catch(e){}}
@@ -2565,7 +2563,7 @@ document.addEventListener("visibilitychange",()=>{
 
 /* ---------- HUD, chat, voice ---------- */
 function hud(){
-  if(!mp.on)return;const rows=[`<b style="color:${teamCol(mp.id)||"#ffd447"}">${mp.name}</b> ${mic?(mic.getAudioTracks()[0].enabled?"[mic on]":"[muted]"):""}  ${(stats.get(mp.id)||{k:0}).k}/${(stats.get(mp.id)||{d:0}).d}`];
+  if(!mp.on)return;const rows=[`<b style="color:${teamCol(mp.id)||"#ffd447"}">${mp.name}</b> ${mic?(mic.getAudioTracks()[0].enabled?"[mic on]":"[muted]"):(micWant?"[muted]":"")}  ${(stats.get(mp.id)||{k:0}).k}/${(stats.get(mp.id)||{d:0}).d}`];
   for(const P of mp.peers.values()){const s=stats.get(P.id)||{k:0,d:0};rows.push(`<span style="color:${teamCol(P.id)||"#c8faff"}">${P.name.replace(/</g,"&lt;")}</span>${P.mic?"":" [muted]"}  ${s.k}/${s.d}`);}
   g$("mpHud").innerHTML="<b>"+(MP_MODES[mp.mode]||MP_MODES.ffa).n.toUpperCase()+"</b><br>PLAYERS (K/D)<br>"+rows.join("<br>");
   lobbyRender();
@@ -2590,12 +2588,21 @@ inp.addEventListener("keyup",e=>e.stopPropagation());
 document.addEventListener("keydown",e=>{
   if(!mp.on||!started||chatOpen||e.repeat||waitingForBind)return;
   if(e.key==="Enter"){e.preventDefault();openChat();}
-  else if(e.code==="KeyM"&&mic){const t=mic.getAudioTracks()[0];t.enabled=!t.enabled;banner(t.enabled?"MIC ON":"MIC MUTED",800);hud();}
+  else if(e.code==="KeyM"&&(mic||micWant)){toggleMic().then(on=>{banner(on?"MIC ON":"MIC MUTED",800);hud();sendMc();});}
 });
+let micWant=false;
+function setSession(t){try{if(navigator.audioSession)navigator.audioSession.type=t;}catch(e){}}
+function releaseMic(){
+  if(mic){try{mic.getTracks().forEach(t=>t.stop());}catch(e){}
+    for(const P of mp.peers.values()){try{const t=P.pc.getTransceivers().find(t=>t.sender&&t.sender.track&&t.sender.track.kind==="audio");if(t)t.sender.replaceTrack(null).catch(()=>{});}catch(e){}}}
+  mic=null;setSession("playback");
+}
+function toggleMic(){if(mic){releaseMic();micWant=true;return Promise.resolve(false);}return startMic().then(()=>!!mic);}
 async function startMic(){
+  micWant=true;setSession("play-and-record");
   try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
     for(const P of mp.peers.values())attachMic(P);hud();}
-  catch(e){addChat("SYS","Mic unavailable: "+e.message);}
+  catch(e){setSession("playback");addChat("SYS","Mic unavailable: "+e.message);}
 }
 function attachMic(P){
   if(!mic)return;const t=P.pc.getTransceivers().find(t=>t.receiver.track&&t.receiver.track.kind==="audio");
@@ -2603,7 +2610,7 @@ function attachMic(P){
 }
 /* ---------- pregame lobby (voice + text chat) and host END ROUND ---------- */
 const escH=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function micState(){return !mic?2:(mic.getAudioTracks()[0].enabled?1:0);}   /* 2 = no mic, 1 = live, 0 = muted */
+function micState(){return !mic?(micWant?0:2):(mic.getAudioTracks()[0].enabled?1:0);}   /* 2 = no mic, 1 = live, 0 = muted */
 function sendMc(){if(mp.on&&mp.peers.size)bcast("r",{t:"mc",s:micState()});}
 function openLobby(){mp.inLobby=true;g$("mpPanel").style.display="none";g$("lbPanel").style.display="grid";lobbyRender();}
 function closeLobby(){mp.inLobby=false;g$("lbPanel").style.display="none";}
@@ -2705,8 +2712,7 @@ g$("lbMap").onchange=e=>lbSetMap(+e.target.value);
 g$("lbMapPrev").onclick=()=>{const L=lbMapList(),k=L.indexOf(mapIndex);lbSetMap(L[(k-1+L.length)%L.length]);};
 g$("lbMapNext").onclick=()=>{const L=lbMapList(),k=L.indexOf(mapIndex);lbSetMap(L[(k+1)%L.length]);};
 g$("lbMic").onclick=async()=>{
-  if(!mic)await startMic();
-  else{const t=mic.getAudioTracks()[0];t.enabled=!t.enabled;}
+  await toggleMic();
   sendMc();lobbyRender();hud();
 };
 g$("lbCopy").onclick=()=>{try{navigator.clipboard.writeText(mp.code).then(()=>{g$("lbCopy").textContent="COPIED";setTimeout(()=>{g$("lbCopy").textContent="COPY CODE";},1200);});}catch(e){}};
@@ -9082,11 +9088,4 @@ updateProjectiles=function(d){
 /* ===== v129: better scalper/bot model, a boss that looks the part, and 5 new single-player modes ===== */
 (function(){
 /* ---------- A. regular bot model: crest, cheek guards, pauldrons + spikes, abs, belt, jetpack, gauntlets, boots ----------
-   All accessories are baked into 6 SHARED vertex-colour geometries (built once), so 100 bots still cost only 6 extra draw calls each. */
-const U={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,10),cone:new THREE.ConeGeometry(1,1,8),sph:new THREE.SphereGeometry(1,8,6)};
-function builder(){
-  const pos=[],nor=[],col=[];
-  return{
-    add(g,x,y,z,sx,sy,sz,rx,ry,rz,c){
-      const q=g.index?g.toNonIndexed():g.clone();
-      q.applyMatrix4(new THREE.Matrix4().compos
+   All accessories are baked into 6 SHARED vertex-colour geometries (built once), so 100 bots still cost only 6 extra d

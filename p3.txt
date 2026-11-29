@@ -1,4 +1,11 @@
-e(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),new THREE.Vector3(sx,sy,sz)));
+raw calls each. */
+const U={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,10),cone:new THREE.ConeGeometry(1,1,8),sph:new THREE.SphereGeometry(1,8,6)};
+function builder(){
+  const pos=[],nor=[],col=[];
+  return{
+    add(g,x,y,z,sx,sy,sz,rx,ry,rz,c){
+      const q=g.index?g.toNonIndexed():g.clone();
+      q.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),new THREE.Vector3(sx,sy,sz)));
       const n=q.attributes.position.count,cc=new THREE.Color(c),ca=new Float32Array(n*3);
       for(let i=0;i<n;i++){ca[i*3]=cc.r;ca[i*3+1]=cc.g;ca[i*3+2]=cc.b;}
       pos.push(q.attributes.position.array.slice());nor.push(q.attributes.normal.array.slice());col.push(ca);q.dispose();
@@ -10116,11 +10123,4 @@ add("pet",[
     let out;
     try{out=es.apply(this,args);}finally{Object.assign(dd,saved);}
     if(projectiles.length>before){
-      const pj=projectiles[projectiles.length-1];
-      pj.damage*=(wp.damage/weapons[1].damage)*(L.od?OD_DAMAGE:1)*bot.aiMul.dmg;
-    }
-    return out;
-  };
-  window.__aiRoundResult=function(aiWon){
-    const prof=window.__aiProfile?window.__aiProfile():null;
-    const bot=window.__aiBot
+      const pj=projectiles[projectiles.leng
