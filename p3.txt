@@ -1,8 +1,4 @@
-updateMini=function(d){
-  if(CFG[gameMode]){
-    if(gameOver||!miniState||miniState.done)return;
-    const S=miniState;S.t+=d;UPD[gameMode](S,d);
-    if(!S.done&&gameMode!=="giants"&&score>=CFG[gameMode].target)finish(true,MODES[gameMode]+" CLEARED<br>"+CFG[gameMode].target+" KILLS IN "+S.t.toFixed(1)+"s | HEALTH "+Math.ceil(health));
+ KILLS IN "+S.t.toFixed(1)+"s | HEALTH "+Math.ceil(health));
     return;
   }
   return _um.apply(this,arguments);
@@ -10222,4 +10218,15 @@ add("pet",[
       if(!sec.classList.contains("on"))return;
       let s;try{s=A.state();}catch(e){return;}
       let t="Pi relay: "+(s.url?(names[s.st]||s.st):"no address set")+(s.st==="on"&&s.ping!=null?" · "+s.ping+" ms":"")+((s.st==="failed"||s.st==="lost")&&s.err?" ("+s.err+")":"")+"  |  Firebase: "+(s.fb?"connected":"not connected");
-      if(s.routes.length)t+="  |  "+s.routes.map(r=>(r.name||"player")+" via "+(r.via==="pi"?"Pi":r.via==="fb"
+      if(s.routes.length)t+="  |  "+s.routes.map(r=>(r.name||"player")+" via "+(r.via==="pi"?"Pi":r.via==="fb"?"Firebase":"nothing")).join(", ");
+      st.textContent=t;
+    },1000);
+  },400);
+})();
+</script>
+<style id="v276homeCss">
+/* v276 MAIN MENU: the same options, sorted into five sections. Nothing is removed: every old button keeps its id and its click. */
+#startBox.hm{grid-template-rows:auto minmax(0,1fr)!important}
+#hmNav{grid-column:1/-1;position:relative;z-index:3;display:flex;align-items:stretch;gap:2px;padding:0 22px;overflow-x:auto;scrollbar-width:none;
+  border-bottom:1px solid rgba(66,245,255,.2);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,0))}
+#hmNav::

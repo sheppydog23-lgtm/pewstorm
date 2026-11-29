@@ -8748,7 +8748,8 @@ function rampH(rp,x,z){
   return{h:rp.userData.height*(qz+c.hz)/(c.hz*2),d:Math.hypot(lx-qx,lz-qz)};
 }
 function surface(x,z,feet,r){
-  let g=0;
+  let g=window.__voidMap?-1e4:0;
+  if(window.__tiltH){const t=window.__tiltH(x,z,feet,r);if(t>g)g=t;}
   for(const c of colliders){
     if(c.y1<=feet+STEP&&c.y1>g&&ovl(c,x,z,r))g=c.y1;
   }
@@ -8780,9 +8781,10 @@ function resolve(p,feet,r,dry){
   return hit;
 }
 getGroundHeight=p=>surface(p.x,p.z,p.y-PLAYER_HEIGHT,PLAYER_RADIUS);
-getBotGroundHeight=p=>surface(p.x,p.z,p.y||0,.6);
-botSpawnCollides=(x,z)=>resolve({x,z},0,1.4,true)||ramps.some(rp=>rampH(rp,x,z).d<2.4);
+getBotGroundHeight=p=>surface(p.x,p.z,(p.y==null&&window.__voidMap)?40:(p.y||0),.6);
+botSpawnCollides=(x,z)=>{if(window.__voidMap){const g=surface(x,z,40,.6);if(g<-6)return true;return resolve({x,z},g,1.4,true);}return resolve({x,z},0,1.4,true)||ramps.some(rp=>rampH(rp,x,z).d<2.4);};
 botCollides=function(pos,bot){
+  if(window.__voidMap&&bot&&bot.group){const cur=bot.group.position.y,g=surface(pos.x,pos.z,cur,.15);if(g<cur-1)return true;}
   if(resolve({x:pos.x,z:pos.z},pos.y,.8,true))return true;
   for(const o of bots){
     if(o===bot||!o.alive)continue;
@@ -14719,4 +14721,3 @@ function lightBudgetTick(now){
       }
       /* floor */
       const gh=getGroundHeight({x:p.x,y:p.y,z:p.z});
-      const floor=(prev.y>=gh-.6?gh:0)+.24;

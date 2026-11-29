@@ -1,4 +1,5 @@
 
+      const floor=(prev.y>=gh-.6?gh:0)+.24;
       if(p.y<floor){
         p.y=floor;
         if(Math.abs(g.v.y)>2.5){g.v.y=-g.v.y*.45;window.SFX&&SFX.bounce(p);}else g.v.y=0;
@@ -9152,3 +9153,8 @@ const UPD={
   }
 };
 const _um=updateMini;
+updateMini=function(d){
+  if(CFG[gameMode]){
+    if(gameOver||!miniState||miniState.done)return;
+    const S=miniState;S.t+=d;UPD[gameMode](S,d);
+    if(!S.done&&gameMode!=="giants"&&score>=CFG[gameMode].target)finish(true,MODES[gameMode]+" CLEARED<br>"+CFG[gameMode].target+"
