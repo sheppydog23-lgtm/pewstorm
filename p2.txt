@@ -1,83 +1,4 @@
-
-      const floor=(prev.y>=gh-.6?gh:0)+.24;
-      if(p.y<floor){
-        p.y=floor;
-        if(Math.abs(g.v.y)>2.5){g.v.y=-g.v.y*.45;window.SFX&&SFX.bounce(p);}else g.v.y=0;
-        g.v.x*=.72;g.v.z*=.72;
-      }
-      if(!noCeiling()&&p.y>world.wallHeight-.2-.3){p.y=world.wallHeight-.2-.3;if(g.v.y>0)g.v.y=-g.v.y*.45;}
-      /* keep inside the arena */
-      if(p.x<world.minX+.5||p.x>world.maxX-.5){g.v.x*=-.4;p.x=Math.max(world.minX+.5,Math.min(world.maxX-.5,p.x));}
-      if(p.z<world.minZ+.5||p.z>world.maxZ-.5){g.v.z*=-.4;p.z=Math.max(world.minZ+.5,Math.min(world.maxZ-.5,p.z));}
-      /* fuse blink */
-      g.fuse-=d;
-      const fast=g.fuse<.9?24:10;
-      const gOn=Math.sin(g.fuse*fast)>0;
-      if(gOn&&!g.on&&window.SFX)SFX.beep(p,g.fuse<.9?1.35:1);
-      g.on=gOn;
-      g.m.children[0].material.color.setHex(gOn?0xff315d:0x63ff9b);
-      if(g.fuse<=0){
-        scene.remove(g.m);grenades.splice(i,1);
-        boom(p.clone(),0x63ff9b,G_DMG,G_RAD,G_SELF,KB_G,g.from||null);
-      }
-    }
-  }
-
-  function updateMines(d){
-    for(let i=mines.length-1;i>=0;i--){
-      const m=mines[i];m.t+=d;m.life-=d;
-      const armed=m.t>=M_ARM;
-      if(armed&&!m.armed){m.armed=true;window.SFX&&SFX.arm(m.m.position);}
-      const mOn=armed&&Math.sin(m.t*8)>0;
-      if(mOn&&!m.on&&window.SFX)SFX.beep(m.m.position,.7,.5);
-      m.on=mOn;
-      m.led.material.color.setHex(armed?(Math.sin(m.t*8)>0?0xff315d:0x5a0a1a):(Math.sin(m.t*20)>0?0xffd447:0x3a3010));
-      let trig=m.life<=0?-1:0;
-      if(armed&&m.life>0){
-        const mp=m.m.position;
-        for(const b of bots){
-          if(!b.alive)continue;
-          const bp=b.group.position;
-          if(Math.hypot(bp.x-mp.x,bp.z-mp.z)<M_TRIG&&Math.abs(bp.y-mp.y)<2.6){trig=1;break;}
-        }
-        /* multiplayer: players trigger mines too (never the one who placed it) */
-        const W=window.WPMP;
-        if(trig===0&&W&&W.on){
-          if(m.from&&!(W.ally&&W.ally(m.from))){
-            const c=camera.position;
-            if(Math.hypot(c.x-mp.x,c.z-mp.z)<M_TRIG&&Math.abs(c.y-PLAYER_HEIGHT-mp.y)<2.6)trig=1;
-          }
-          if(trig===0)for(const P of W.peers.values()){
-            if(P.id===m.from)continue;
-            if(W.allyOf&&W.allyOf(P.id,m.from||W.id))continue;
-            const q=P.cur||P.s;if(!q)continue;
-            if(Math.hypot(q.x-mp.x,q.z-mp.z)<M_TRIG&&Math.abs(q.y-mp.y)<2.6){trig=1;break;}
-          }
-        }
-      }
-      if(trig!==0){
-        scene.remove(m.m);mines.splice(i,1);
-        if(trig>0){
-          boom(m.m.position.clone().add(new THREE.Vector3(0,.2,0)),0xff8c42,M_DMG,M_RAD,M_SELF,KB_M,m.from||null);
-          if(GM.onMineBoom)GM.onMineBoom(m.id);
-        }
-      }
-    }
-  }
-
-  /* Bots rushing you drift toward a nearby mine that lies roughly on their path, so they tend to stumble onto it. */
-  const NUDGE_R=10;
-  function nudgeBots(d){
-    if(!mines.length)return;
-    for(const b of bots){
-      if(!b.alive||(b.aiMode!=="approach"&&b.aiMode!=="search"))continue;
-      const bp=b.group.position;
-      let best=null,bd=NUDGE_R;
-      for(const m of mines){
-        const mp=m.m.position,dx=mp.x-bp.x,dz=mp.z-bp.z,dist=Math.hypot(dx,dz);
-        if(dist>=bd||dist<.4)continue;
-        /* only mines ahead of the bot, toward the player */
-        const px=camera.position.x-bp.x,pz=camera.position.z-bp.z,pl=Math.hypot(px,pz)||1;
+pz=camera.position.z-bp.z,pl=Math.hypot(px,pz)||1;
         if((dx*px+dz*pz)/(dist*pl)<.3)continue;
         best=m;bd=dist;
       }
@@ -9157,4 +9078,132 @@ updateMini=function(d){
   if(CFG[gameMode]){
     if(gameOver||!miniState||miniState.done)return;
     const S=miniState;S.t+=d;UPD[gameMode](S,d);
-    if(!S.done&&gameMode!=="giants"&&score>=CFG[gameMode].target)finish(true,MODES[gameMode]+" CLEARED<br>"+CFG[gameMode].target+"
+    if(!S.done&&gameMode!=="giants"&&score>=CFG[gameMode].target)finish(true,MODES[gameMode]+" CLEARED<br>"+CFG[gameMode].target+" KILLS IN "+S.t.toFixed(1)+"s | HEALTH "+Math.ceil(health));
+    return;
+  }
+  return _um.apply(this,arguments);
+};
+const _im9=initMini;
+initMini=function(){
+  _im9.apply(this,arguments);
+  const c=CFG[gameMode];if(!c)return;
+  const S=miniState;S.target=c.target;hpMax=100;INIT[gameMode](S);updateHUD();banner(c.hint,2800);
+};
+const _ht9=hudText;
+hudText=function(){
+  const c=CFG[gameMode];if(!c)return _ht9();
+  const S=miniState||{t:0};let mid;
+  if(gameMode==="giants")mid="GIANTS "+(S.gk||0)+"/3";
+  else mid="KILLS "+score+"/"+c.target;
+  if(gameMode==="stormhunt")mid+=" | HITS "+(S.hits||0);
+  return MODES[gameMode]+" | "+mid+" | HP "+Math.ceil(health)+" | TIME "+S.t.toFixed(1);
+};
+const _ls9=lossSummary;
+lossSummary=function(won){
+  const c=CFG[gameMode];if(!c)return _ls9(won);
+  if(gameMode==="blood")return"BLED OUT<br>KILLS "+score+"/"+c.target;
+  if(gameMode==="giants")return"CRUSHED<br>GIANTS DOWN "+((miniState&&miniState.gk)||0)+"/3";
+  return"ELIMINATED<br>KILLS "+score+"/"+c.target;
+};
+})();
+</script>
+<script id="v130">
+/* ===== v130: bot types for CLASSIC (level 3+), LEGACY mode, enemy nametags hidden behind walls ===== */
+(function(){
+/* ---------- LEGACY = the original bot hunt (plain bots). Internally it is "hunt" with a flag. ---------- */
+Object.assign(MODES,{legacy:"LEGACY"});MODES.hunt="CLASSIC";
+window.__legacy=false;
+const _am=applyMode;
+applyMode=function(){
+  const r=_am.apply(this,arguments);
+  const v=$("modeSelect").value;
+  window.__legacy=(v==="legacy");
+  if(v==="legacy")gameMode="hunt";
+  return r;
+};
+
+/* ---------- bot types ---------- */
+const T={
+  cover:{n:"COVER-TAKER",c:0xd08a3a,css:"#e0a050",w:12},
+  grenadier:{n:"GRENADIER",c:0xff7a1a,css:"#ff8a3a",w:10},
+  shield:{n:"SHIELD",c:0x42c8ff,css:"#5ad6ff",w:10},
+  medic:{n:"MEDIC",c:0x63ff9b,css:"#63ff9b",w:10},
+  ambush:{n:"AMBUSHER",c:0x6a4cff,css:"#8a6cff",w:9},
+  swarm:{n:"SWARMER",c:0xffe14a,css:"#ffe14a",w:12},
+  sprint:{n:"SPRINTER",c:0x42ffe0,css:"#42ffe0",w:10},
+  hacker:{n:"HACKER",c:0xff42e6,css:"#ff42e6",w:8},
+  mirror:{n:"MIRROR",c:0xdfe8ff,css:"#e8f0ff",w:7},
+  thief:{n:"THIEF",c:0xb06bff,css:"#c07aff",w:8},
+  tank:{n:"TANK",c:0x7a8496,css:"#9aa4b6",w:7},
+  fullauto:{n:"FULL-AUTO",c:0xff2a6a,css:"#ff4a7a",w:8},
+  longrange:{n:"LONG RANGE",c:0x9fe8ff,css:"#9fe8ff",w:6},
+  kaboom:{n:"KABOOM",c:0xff8a3a,css:"#ff9a4a",w:5},
+  knife:{n:"KNIFE",c:0xe8f4ff,css:"#e8f4ff",w:6},
+  landmine:{n:"LANDMINE",c:0xff3030,css:"#ff4a4a",w:5}
+};
+window.__BOTT=T;
+const KEYS=Object.keys(T),TOTAL=KEYS.reduce((a,k)=>a+T[k].w,0);
+function pick(){let r=Math.random()*TOTAL;for(const k of KEYS){r-=T[k].w;if(r<=0)return k;}return KEYS[0];}
+function active(){try{return (gameMode==="hunt"&&!window.__legacy&&(difficultyIndex+1)>=3)||gameMode==="scalper";}catch(e){return false;}}
+const st=document.createElement("style");
+st.textContent=".enemyBar{overflow:visible!important}.enemyType{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);margin-bottom:3px;font:800 10px Arial,sans-serif;letter-spacing:.16em;white-space:nowrap;text-shadow:0 0 5px #000,0 0 2px #000;pointer-events:none}";
+document.head.appendChild(st);
+const bm=c=>new THREE.MeshBasicMaterial({color:c,toneMapped:false});
+const M={};for(const k of KEYS)M[k]=bm(T[k].c);
+const G={halo:new THREE.TorusGeometry(.32,.045,6,20),wing:new THREE.BoxGeometry(.95,.05,.5),flame:new THREE.ConeGeometry(.2,.65,6),holster:new THREE.BoxGeometry(.14,.42,.24),shield:new THREE.BoxGeometry(1.35,1.55,.12),
+  scope:new THREE.CylinderGeometry(.045,.045,1.3,6),aura:new THREE.TorusGeometry(1.1,.05,6,32)};
+const steel=new THREE.MeshStandardMaterial({color:0x5a6b80,roughness:.35,metalness:.85});
+const auraMat=new THREE.MeshBasicMaterial({color:0xff5a2a,transparent:true,opacity:.9,toneMapped:false,blending:THREE.AdditiveBlending,depthWrite:false});
+
+function dress(b,k){
+  const g=b.group,m=M[k];
+  const halo=new THREE.Mesh(G.halo,m);halo.rotation.x=Math.PI/2;halo.position.set(0,3.9,0);g.add(halo);b._halo=halo;
+  if(k==="dasher")for(const s of[-1,1]){const w=new THREE.Mesh(G.wing,m);w.position.set(s*.62,2.2,.55);w.rotation.z=s*.5;w.rotation.y=s*.35;g.add(w);}
+  if(k==="berserk"){
+    for(const s of[-1,1]){const f=new THREE.Mesh(G.flame,m);f.position.set(s*.78,2.85,0);g.add(f);}
+    const a=new THREE.Mesh(G.aura,auraMat);a.rotation.x=Math.PI/2;a.position.y=.2;a.visible=false;g.add(a);b._aura=a;
+  }
+  if(k==="gun")for(const s of[-1,1]){const h=new THREE.Mesh(G.holster,m);h.position.set(s*.66,1.05,-.05);g.add(h);}
+  if(k==="heavy"){const sh=new THREE.Mesh(G.shield,steel);sh.position.set(0,1.7,-.8);g.add(sh);g.scale.setScalar(1.22);}
+  if(k==="sniper"){const sc=new THREE.Mesh(G.scope,m);sc.rotation.x=Math.PI/2;sc.position.set(0,.12,-.75);b.gunPivot.add(sc);}
+}
+const _cb=createBot;
+createBot=function(){
+  const b=_cb.apply(this,arguments);
+  if(!active())return b;
+  if(gameMode!=="scalper"&&Math.random()>.3+((difficultyIndex+1)-3)*.06)return b;   /* LAST CARD PACK: every bot is typed */   /* L3: 30% special ... L10: ~72% */
+  const k=pick();b.type=k;b._sp0=b.speed;
+  try{dress(b,k);}catch(e){console.warn("bot dress",e);}
+  if(k==="heavy"){b.health*=2.4;b.maxHealth=b.health;b.speed*=.74;b._sp0=b.speed;}
+  if(k==="sniper"){b.health*=.8;b.maxHealth=b.health;}
+  /* type tags above bot heads removed */
+  return b;
+};
+
+/* heavies shrug off a third of all damage */
+const _db=damageBot;
+damageBot=function(bot,dmg,hit,col){if(bot&&bot.type==="heavy"&&bot.alive)dmg*=.65;return _db.call(this,bot,dmg,hit,col);};
+
+/* ---------- movement with collision for dashes / retreats ---------- */
+function moveBot(b,dx,dz){
+  const p=b.group.position;let nx=p.x+dx,nz=p.z+dz;
+  if(botSpawnCollides(nx,nz)){
+    if(!botSpawnCollides(nx,p.z))nz=p.z;else if(!botSpawnCollides(p.x,nz))nx=p.x;else return false;
+  }
+  p.x=Math.max(world.minX+2,Math.min(world.maxX-2,nx));p.z=Math.max(world.minZ+2,Math.min(world.maxZ-2,nz));
+  p.y=getBotGroundHeight(p);return true;
+}
+const burst=(p,c,n,s)=>{try{createBurst(p,c,n,s);}catch(e){}};
+const LASERS=[];
+function killLaser(b){if(b._laser){scene.remove(b._laser);b._laser.material.dispose();const i=LASERS.indexOf(b._laser);if(i>=0)LASERS.splice(i,1);b._laser=null;}}
+
+function typeStep(d){
+  const cp=camera.position;
+  for(const b of bots){
+    if(!b.type)continue;
+    if(!b.alive){killLaser(b);continue;}
+    const p=b.group.position,dx=cp.x-p.x,dz=cp.z-p.z,dist=Math.hypot(dx,dz)||1,k=b.type;
+    if(b._halo)b._halo.rotation.z+=d*3;
+    /* a shot that just left this bot: adjust its next cooldown */
+    if(b._cdMul){b.cooldown*=b._cdMul;b._cdMul=0;}
+    i

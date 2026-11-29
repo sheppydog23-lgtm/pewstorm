@@ -8784,7 +8784,7 @@ getGroundHeight=p=>surface(p.x,p.z,p.y-PLAYER_HEIGHT,PLAYER_RADIUS);
 getBotGroundHeight=p=>surface(p.x,p.z,(p.y==null&&window.__voidMap)?40:(p.y||0),.6);
 botSpawnCollides=(x,z)=>{if(window.__voidMap){const g=surface(x,z,40,.6);if(g<-6)return true;return resolve({x,z},g,1.4,true);}return resolve({x,z},0,1.4,true)||ramps.some(rp=>rampH(rp,x,z).d<2.4);};
 botCollides=function(pos,bot){
-  if(window.__voidMap&&bot&&bot.group){const cur=bot.group.position.y,g=surface(pos.x,pos.z,cur,.15);if(g<cur-1)return true;}
+  if(window.__voidMap&&bot&&bot.group&&window.__botJumpCheck&&window.__botJumpCheck(pos,bot))return true;
   if(resolve({x:pos.x,z:pos.z},pos.y,.8,true))return true;
   for(const o of bots){
     if(o===bot||!o.alive)continue;
@@ -14721,3 +14721,82 @@ function lightBudgetTick(now){
       }
       /* floor */
       const gh=getGroundHeight({x:p.x,y:p.y,z:p.z});
+      const floor=(prev.y>=gh-.6?gh:0)+.24;
+      if(p.y<floor){
+        p.y=floor;
+        if(Math.abs(g.v.y)>2.5){g.v.y=-g.v.y*.45;window.SFX&&SFX.bounce(p);}else g.v.y=0;
+        g.v.x*=.72;g.v.z*=.72;
+      }
+      if(!noCeiling()&&p.y>world.wallHeight-.2-.3){p.y=world.wallHeight-.2-.3;if(g.v.y>0)g.v.y=-g.v.y*.45;}
+      /* keep inside the arena */
+      if(p.x<world.minX+.5||p.x>world.maxX-.5){g.v.x*=-.4;p.x=Math.max(world.minX+.5,Math.min(world.maxX-.5,p.x));}
+      if(p.z<world.minZ+.5||p.z>world.maxZ-.5){g.v.z*=-.4;p.z=Math.max(world.minZ+.5,Math.min(world.maxZ-.5,p.z));}
+      /* fuse blink */
+      g.fuse-=d;
+      const fast=g.fuse<.9?24:10;
+      const gOn=Math.sin(g.fuse*fast)>0;
+      if(gOn&&!g.on&&window.SFX)SFX.beep(p,g.fuse<.9?1.35:1);
+      g.on=gOn;
+      g.m.children[0].material.color.setHex(gOn?0xff315d:0x63ff9b);
+      if(g.fuse<=0){
+        scene.remove(g.m);grenades.splice(i,1);
+        boom(p.clone(),0x63ff9b,G_DMG,G_RAD,G_SELF,KB_G,g.from||null);
+      }
+    }
+  }
+
+  function updateMines(d){
+    for(let i=mines.length-1;i>=0;i--){
+      const m=mines[i];m.t+=d;m.life-=d;
+      const armed=m.t>=M_ARM;
+      if(armed&&!m.armed){m.armed=true;window.SFX&&SFX.arm(m.m.position);}
+      const mOn=armed&&Math.sin(m.t*8)>0;
+      if(mOn&&!m.on&&window.SFX)SFX.beep(m.m.position,.7,.5);
+      m.on=mOn;
+      m.led.material.color.setHex(armed?(Math.sin(m.t*8)>0?0xff315d:0x5a0a1a):(Math.sin(m.t*20)>0?0xffd447:0x3a3010));
+      let trig=m.life<=0?-1:0;
+      if(armed&&m.life>0){
+        const mp=m.m.position;
+        for(const b of bots){
+          if(!b.alive)continue;
+          const bp=b.group.position;
+          if(Math.hypot(bp.x-mp.x,bp.z-mp.z)<M_TRIG&&Math.abs(bp.y-mp.y)<2.6){trig=1;break;}
+        }
+        /* multiplayer: players trigger mines too (never the one who placed it) */
+        const W=window.WPMP;
+        if(trig===0&&W&&W.on){
+          if(m.from&&!(W.ally&&W.ally(m.from))){
+            const c=camera.position;
+            if(Math.hypot(c.x-mp.x,c.z-mp.z)<M_TRIG&&Math.abs(c.y-PLAYER_HEIGHT-mp.y)<2.6)trig=1;
+          }
+          if(trig===0)for(const P of W.peers.values()){
+            if(P.id===m.from)continue;
+            if(W.allyOf&&W.allyOf(P.id,m.from||W.id))continue;
+            const q=P.cur||P.s;if(!q)continue;
+            if(Math.hypot(q.x-mp.x,q.z-mp.z)<M_TRIG&&Math.abs(q.y-mp.y)<2.6){trig=1;break;}
+          }
+        }
+      }
+      if(trig!==0){
+        scene.remove(m.m);mines.splice(i,1);
+        if(trig>0){
+          boom(m.m.position.clone().add(new THREE.Vector3(0,.2,0)),0xff8c42,M_DMG,M_RAD,M_SELF,KB_M,m.from||null);
+          if(GM.onMineBoom)GM.onMineBoom(m.id);
+        }
+      }
+    }
+  }
+
+  /* Bots rushing you drift toward a nearby mine that lies roughly on their path, so they tend to stumble onto it. */
+  const NUDGE_R=10;
+  function nudgeBots(d){
+    if(!mines.length)return;
+    for(const b of bots){
+      if(!b.alive||(b.aiMode!=="approach"&&b.aiMode!=="search"))continue;
+      const bp=b.group.position;
+      let best=null,bd=NUDGE_R;
+      for(const m of mines){
+        const mp=m.m.position,dx=mp.x-bp.x,dz=mp.z-bp.z,dist=Math.hypot(dx,dz);
+        if(dist>=bd||dist<.4)continue;
+        /* only mines ahead of the bot, toward the player */
+        const px=camera.position.x-bp.x,
