@@ -1,8 +1,4 @@
-f(k==="dasher"){
-      if(b._dash>0){
-        b._dash-=d;moveBot(b,b._dv[0]*d,b._dv[1]*d);
-        if(Math.random()<d*45)burst(new THREE.Vector3(p.x,1.6,p.z),0x42f5ff,5,.7);
-      }else{
+  }else{
         b._dt=(b._dt===undefined?1+Math.random()*2:b._dt)-d;
         if(b._dt<=0&&dist<62&&dist>5){
           const nx=dx/dist,nz=dz/dist,side=Math.random()<.5?-1:1,toward=Math.random()<.45;
@@ -10219,4 +10215,6 @@ add("pet",[
     info.parentNode.insertBefore(b,info.nextSibling);
     b.addEventListener("click",async()=>{
       const code=(window.WPMP&&window.WPMP.code)||"";if(!CODE.test(code)){b.textContent="NO ROOM YET";setTimeout(()=>b.textContent="COPY INVITE LINK",1600);return;}
-      const url=inviteUrl(code);let ok=f
+      const url=inviteUrl(code);let ok=false;
+      try{await navigator.clipboard.writeText(url);ok=true;}catch(e){
+        try{const ta=document.createElement("textarea");ta.value=url;ta.style.cssText="position:fixed;left:-999px;top:0";document.body.appendChild(ta);ta.select();ok=document.execCommand("cop

@@ -14799,4 +14799,5 @@ function lightBudgetTick(now){
         const mp=m.m.position,dx=mp.x-bp.x,dz=mp.z-bp.z,dist=Math.hypot(dx,dz);
         if(dist>=bd||dist<.4)continue;
         /* only mines ahead of the bot, toward the player */
-        const px=camera.position.x-bp.x,
+        const px=camera.position.x-bp.x,pz=camera.position.z-bp.z,pl=Math.hypot(px,pz)||1;
+        if((dx*px+dz*pz)/(dist*pl)<.3)

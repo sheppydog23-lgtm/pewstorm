@@ -1,5 +1,4 @@
-pz=camera.position.z-bp.z,pl=Math.hypot(px,pz)||1;
-        if((dx*px+dz*pz)/(dist*pl)<.3)continue;
+continue;
         best=m;bd=dist;
       }
       if(!best)continue;
@@ -9206,4 +9205,8 @@ function typeStep(d){
     if(b._halo)b._halo.rotation.z+=d*3;
     /* a shot that just left this bot: adjust its next cooldown */
     if(b._cdMul){b.cooldown*=b._cdMul;b._cdMul=0;}
-    i
+    if(k==="dasher"){
+      if(b._dash>0){
+        b._dash-=d;moveBot(b,b._dv[0]*d,b._dv[1]*d);
+        if(Math.random()<d*45)burst(new THREE.Vector3(p.x,1.6,p.z),0x42f5ff,5,.7);
+    
