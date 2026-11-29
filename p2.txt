@@ -1,12 +1,4 @@
-s[9]={name:"KABOOM PLATE",damage:0,fireRate:800,magazine:M_MAX,ammo:M_MAX,color:0xffd447,projectileSpeed:0,type:"mine",projectileSize:.1,recoil:0};
-  let wasStarted=false,lastNow=performance.now(),gRegen=0,mRegen=0;
-  const grenades=[],mines=[];
-
-  /* shared geometry */
-  const gGeo=new THREE.SphereGeometry(.24,12,10),pinGeo=new THREE.TorusGeometry(.14,.03,6,12);
-  const mBase=new THREE.CylinderGeometry(.5,.58,.14,18),mDome=new THREE.SphereGeometry(.2,10,8,0,Math.PI*2,0,Math.PI/2);
-  [gGeo,pinGeo,mBase,mDome].forEach(g=>{g.userData={keep:true};});
-  const baseMat=new THREE.MeshStandardMaterial({color:0x2b3340,roughness:.6,metalness:.6});
+ss:.6,metalness:.6});
   baseMat.userData.keep=true;
 
   function boom(pos,color,dmg,rad,selfDmg,kb,from){
@@ -8997,4 +8989,23 @@ updateProjectiles=function(d){
   gg:function(){rain("GG",22,["#ffd447","#42f5ff","#ff42e6","#63ff9b"]);toast("GG<br><small>(a respectful one)</small>",2400);},
   secret:function(){toast("SECRET CODES: TOXIC ORBITAL GG SECRET<br><small>Plus every old one: PEW DISCO MATRIX UFO CAT WAREHOUSE CHEATS. Click the version tag 5x. We have more. We will not say.</small>",6000);}
  };
- addEventListener("keydown",functi
+ addEventListener("keydown",function(e){
+  var a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.tagName==="SELECT")&&a.type!=="range")return;
+  if(!/^Key[A-Z]$/.test(e.code))return;
+  typed=(typed+e.code.slice(3).toLowerCase()).slice(-10);
+  for(var w in WORDS){if(typed.slice(-w.length)===w){typed="";try{WORDS[w]();}catch(er){}break;}}
+ },true);
+ var meta=document.querySelector(".mmMeta span");
+ if(meta){var c=0,t;meta.addEventListener("click",function(){c++;clearTimeout(t);t=setTimeout(function(){c=0;},1800);
+  if(c>=5){c=0;rain("\u2623",18,["#7dff3a","#c8ff7a"]);snd("hzCough");toast("YOU FOUND THE TOXIC LAB<br><small>The clouds were a bug. We kept them.</small>",3200);}},true);}
+})();
+</script>
+<script id="v111Rainbow">
+/* ===== SECRET RAINBOW SKIN: open Hero Studio, stay on the BODY tab (Skin), and type RAINBOW. Unlocks a solid, colour-cycling skin
+   for good. The unlock lives in your saved stats (the "owned" list), so it goes with your .json export and account save. ===== */
+(function(){
+ var ID="skinRainbow",IDX=26,typed="",tT;
+ function IO(){return window.wpStatsIO;}
+ function has(){try{var S=IO().load();return Array.isArray(S.owned)&&S.owned.indexOf(ID)>-1;}catch(e){return false;}}
+ window.WPRB={has:has};
+ function toast(t,m

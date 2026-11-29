@@ -1,23 +1,4 @@
-on(e){
-  var a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.tagName==="SELECT")&&a.type!=="range")return;
-  if(!/^Key[A-Z]$/.test(e.code))return;
-  typed=(typed+e.code.slice(3).toLowerCase()).slice(-10);
-  for(var w in WORDS){if(typed.slice(-w.length)===w){typed="";try{WORDS[w]();}catch(er){}break;}}
- },true);
- var meta=document.querySelector(".mmMeta span");
- if(meta){var c=0,t;meta.addEventListener("click",function(){c++;clearTimeout(t);t=setTimeout(function(){c=0;},1800);
-  if(c>=5){c=0;rain("\u2623",18,["#7dff3a","#c8ff7a"]);snd("hzCough");toast("YOU FOUND THE TOXIC LAB<br><small>The clouds were a bug. We kept them.</small>",3200);}},true);}
-})();
-</script>
-<script id="v111Rainbow">
-/* ===== SECRET RAINBOW SKIN: open Hero Studio, stay on the BODY tab (Skin), and type RAINBOW. Unlocks a solid, colour-cycling skin
-   for good. The unlock lives in your saved stats (the "owned" list), so it goes with your .json export and account save. ===== */
-(function(){
- var ID="skinRainbow",IDX=26,typed="",tT;
- function IO(){return window.wpStatsIO;}
- function has(){try{var S=IO().load();return Array.isArray(S.owned)&&S.owned.indexOf(ID)>-1;}catch(e){return false;}}
- window.WPRB={has:has};
- function toast(t,ms){var e=document.getElementById("eeToast");if(!e){e=document.createElement("div");e.id="eeToast";e.className="eeToast";document.body.appendChild(e);}
+s){var e=document.getElementById("eeToast");if(!e){e=document.createElement("div");e.id="eeToast";e.className="eeToast";document.body.appendChild(e);}
   e.innerHTML=t;void e.offsetWidth;e.classList.add("on");clearTimeout(tT);tT=setTimeout(function(){e.classList.remove("on");},ms||3200);}
  function skinChip(){
   var gs=document.querySelectorAll("#lkRows .cmGroup");
@@ -10079,4 +10060,41 @@ add("pet",[
   let _ub=updateBots;
   function aiTick(bot,delta){
     const d={speed:1,reaction:1};
-    const pos=bot.group.p
+    const pos=bot.group.position;
+    if(bot.aiVy===undefined){bot.aiVy=0;bot.aiStrafe=Math.random()<.5?1:-1;bot.aiStrafeT=0;}
+    if(!bot.aiMaxed){bot.aiMaxed=true;bot.health=100;bot.maxHealth=100;}
+    const dx=camera.position.x-pos.x, dz=camera.position.z-pos.z;
+    const dist=Math.hypot(dx,dz)||1;
+    /* aim: turn toward the player at the difficulty's reaction speed */
+    const want=Math.atan2(dx,dz);
+    let diff=want-bot.group.rotation.y;
+    diff=Math.atan2(Math.sin(diff),Math.cos(diff));
+    bot.group.rotation.y+=diff*Math.min(1,delta*TURN/Math.max(.5,d.reaction));
+    /* movement: keep a preferred range, strafe across the line, and close in or back off */
+    bot.aiStrafeT-=delta;
+    if(bot.aiStrafeT<=0){bot.aiStrafe*=-1;bot.aiStrafeT=.8+Math.random()*1.2;}
+    const sx=-dz/dist*bot.aiStrafe, sz=dx/dist*bot.aiStrafe;
+    const rad=dist>PREFER+4?1:dist<PREFER-4?-1:0;
+    const speed=WALK*(d.speed||1);
+    let mx=sx*.9+(dx/dist)*rad*.8, mz=sz*.9+(dz/dist)*rad*.8;
+    const ml=Math.hypot(mx,mz)||1;
+    pos.x+=mx/ml*speed*delta;
+    pos.z+=mz/ml*speed*delta;
+    /* explosions: the game's own knockback (rocket jumps included) moves the AI like any other body */
+    if(bot._kb){
+      const k=bot._kb;
+      bot.aiKbX=(bot.aiKbX||0)+k.vx;bot.aiKbZ=(bot.aiKbZ||0)+k.vz;
+      bot.aiVy=Math.max(bot.aiVy,k.vy);
+      bot._kb=null;
+    }
+    if(bot.aiKbX||bot.aiKbZ){
+      pos.x+=bot.aiKbX*delta;pos.z+=bot.aiKbZ*delta;
+      const fr=Math.exp(-(pos.y<=getBotGroundHeight({x:pos.x,z:pos.z})+.01?5.5:1.1)*delta);
+      bot.aiKbX*=fr;bot.aiKbZ*=fr;
+      if(Math.hypot(bot.aiKbX,bot.aiKbZ)<.4){bot.aiKbX=0;bot.aiKbZ=0;}
+    }
+    /* jumping: a player-style jump under gravity */
+    const ground=getBotGroundHeight({x:pos.x,z:pos.z});
+    const grounded=pos.y<=ground+.01&&bot.aiVy<=0;
+    if(grounded&&Math.random()<delta*.35*(d.reaction>1?1:1.4)){bot.aiVy=JUMP;}
+    bot.aiVy

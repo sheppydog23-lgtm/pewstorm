@@ -14471,4 +14471,12 @@ function lightBudgetTick(now){
 
   /* real weapon slots: ammo / reload / start-of-round refill all come from the normal weapon system */
   weapons[8]={name:"SPHERICAL KABOOM",damage:0,fireRate:650,magazine:G_MAX,ammo:G_MAX,color:0x63ff9b,projectileSpeed:0,type:"grenade",projectileSize:.1,recoil:0};
-  weapon
+  weapons[9]={name:"KABOOM PLATE",damage:0,fireRate:800,magazine:M_MAX,ammo:M_MAX,color:0xffd447,projectileSpeed:0,type:"mine",projectileSize:.1,recoil:0};
+  let wasStarted=false,lastNow=performance.now(),gRegen=0,mRegen=0;
+  const grenades=[],mines=[];
+
+  /* shared geometry */
+  const gGeo=new THREE.SphereGeometry(.24,12,10),pinGeo=new THREE.TorusGeometry(.14,.03,6,12);
+  const mBase=new THREE.CylinderGeometry(.5,.58,.14,18),mDome=new THREE.SphereGeometry(.2,10,8,0,Math.PI*2,0,Math.PI/2);
+  [gGeo,pinGeo,mBase,mDome].forEach(g=>{g.userData={keep:true};});
+  const baseMat=new THREE.MeshStandardMaterial({color:0x2b3340,roughne
