@@ -10328,10 +10328,11 @@ document.head.insertAdjacentHTML("beforeend",`<style>
         c.restore();}};
     step();
   }
+  window.__esShow=(w,m)=>show(w,m);
   const _eg=endGame;
   endGame=function(won,msg){
     const was=gameOver;_eg(won,msg);
-    if(!was&&gameOver)setTimeout(()=>{if(gameOver)show(!!won,msg);},won?250:1000);   /* let the death animation play first */
+    if(!was&&gameOver){window.__esLast={won:!!won,msg,t:performance.now()};setTimeout(()=>{if(gameOver){try{show(!!won,msg);}catch(e){console.warn("end screen",e);}}},won?250:1000);}   /* let the death animation play first */
   };
 }
 
@@ -14599,4 +14600,8 @@ function lightBudgetTick(now){
   const GM=window.WPGM={onThrow:null,onMine:null,onMineGone:null,onMineBoom:null,
     remoteThrow(pos,vel,from){
       const m=new THREE.Group();
-      m
+      m.add(new THREE.Mesh(gGeo,new THREE.MeshBasicMaterial({color:0x63ff9b,toneMapped:false})));
+      const pin=new THREE.Mesh(pinGeo,new THREE.MeshBasicMaterial({color:0xcfd8e3,toneMapped:false}));pin.position.y=.26;m.add(pin);
+      m.position.set(pos[0],pos[1],pos[2]);scene.add(m);try{window.__gunSkinWorld&&window.__gunSkinWorld(m,8,from);}catch(e){}
+      window.SFX&&SFX.throwG();
+      grenades.push({m,v:new THREE.Vector3(vel[0],vel[

@@ -1,8 +1,4 @@
-.add(new THREE.Mesh(gGeo,new THREE.MeshBasicMaterial({color:0x63ff9b,toneMapped:false})));
-      const pin=new THREE.Mesh(pinGeo,new THREE.MeshBasicMaterial({color:0xcfd8e3,toneMapped:false}));pin.position.y=.26;m.add(pin);
-      m.position.set(pos[0],pos[1],pos[2]);scene.add(m);try{window.__gunSkinWorld&&window.__gunSkinWorld(m,8,from);}catch(e){}
-      window.SFX&&SFX.throwG();
-      grenades.push({m,v:new THREE.Vector3(vel[0],vel[1],vel[2]),fuse:G_FUSE,from,spin:new THREE.Vector3(Math.random()*8-4,Math.random()*8-4,Math.random()*8-4)});
+1],vel[2]),fuse:G_FUSE,from,spin:new THREE.Vector3(Math.random()*8-4,Math.random()*8-4,Math.random()*8-4)});
     },
     remoteMine(pos,id,from){
       const own=mines.filter(x=>x.from===from);
@@ -1600,6 +1596,7 @@ function leave(){try{restoreHorde();}catch(e){}mp.on=false;closeLobby();g$("lbLo
   g$("mpCode").style.display=g$("mpHud").style.display=g$("mpChat").style.display="none";
   try{const st=g$("start");if(st&&getComputedStyle(st).display==="none"&&window.__wpToMenu)window.__wpToMenu();}catch(e){}}
 addEventListener("beforeunload",()=>{if(hostMq)try{hostMq.publish(T+"pub/"+mp.code,"",{retain:true});}catch(e){}});
+window.__wpLeave=()=>{try{if(mp.on)leave();}catch(e){}};
 function startGame(){applyHorde();closeLobby();g$("mpPanel").style.display="none";g$("modeSelect").value="mp";g$("startButton").click();}
 
 /* ---------- WebRTC peers ---------- */
@@ -2216,7 +2213,7 @@ updateProjectiles=function(d){
 };
 const _eg=endGame;   /* in a room you respawn instead of "press Enter to restart" */
 endGame=function(w,msg){
-  if(!mp.on)return _eg(w,msg);
+  if(!mp.on||gameMode!=="mp")return _eg(w,msg);
   if(mp.dead)return;
   const by=(performance.now()-(mp.lastAtkT||0)<6000)?mp.lastAtk:"";mp.lastAtk="";bcast("r",{t:"k",v:mp.id,b:by});onKill(mp.id,by);
   /* 3 second kill-cam from the killer's third-person view, then respawn */
@@ -4135,7 +4132,7 @@ if(window.WPGM){
   WPGM.onMineGone=i=>{if(mp.on&&mp.peers.size)bcast("r",{t:"mg",i});};
   WPGM.onMineBoom=i=>{if(mp.on&&mp.peers.size)bcast("r",{t:"mb",i});};
   if(window.WPEM)WPEM.onEmote=e=>{if(mp.on&&mp.peers.size)bcast("r",{t:"em",e});};
-}window.__mpDead=()=>!!mp.dead;
+}window.__mpDead=()=>!!mp.dead&&gameMode==="mp";
 /* ---------- multiplayer kill-cam: 3s from the killer's third-person view + respawn countdown ---------- */
 document.body.insertAdjacentHTML("beforeend",`<style>
 #kcBox{position:fixed;left:0;right:0;bottom:14%;z-index:12;display:none;text-align:center;pointer-events:none;font-family:Arial,sans-serif;color:#fff;text-shadow:0 0 14px #ff1038,0 2px 6px #000}
@@ -9074,4 +9071,22 @@ updateProjectiles=function(d){
       renderCam.position.copy(camera.position);renderCam.rotation.set(camera.rotation.x,camera.rotation.y,camera.rotation.z);
       renderCam.fov=camera.fov;renderCam.updateProjectionMatrix();try{if(heroObj)heroObj.visible=false;}catch(e){}
     }else if(SC.shk>.004){
-      const a=SC.shk;renderCam.rotation.x+=(Math.random()-.5)*a*.06;renderCa
+      const a=SC.shk;renderCam.rotation.x+=(Math.random()-.5)*a*.06;renderCam.rotation.z+=(Math.random()-.5)*a*.08;
+      renderCam.position.x+=(Math.random()-.5)*a*.35;renderCam.position.y+=(Math.random()-.5)*a*.35;
+    }
+  };
+}
+
+</script>
+<script id="v129">
+/* ===== v129: better scalper/bot model, a boss that looks the part, and 5 new single-player modes ===== */
+(function(){
+/* ---------- A. regular bot model: crest, cheek guards, pauldrons + spikes, abs, belt, jetpack, gauntlets, boots ----------
+   All accessories are baked into 6 SHARED vertex-colour geometries (built once), so 100 bots still cost only 6 extra draw calls each. */
+const U={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,10),cone:new THREE.ConeGeometry(1,1,8),sph:new THREE.SphereGeometry(1,8,6)};
+function builder(){
+  const pos=[],nor=[],col=[];
+  return{
+    add(g,x,y,z,sx,sy,sz,rx,ry,rz,c){
+      const q=g.index?g.toNonIndexed():g.clone();
+      q.applyMatrix4(new THREE.Matrix4().compos

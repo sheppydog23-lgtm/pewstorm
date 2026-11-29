@@ -1,22 +1,4 @@
-m.rotation.z+=(Math.random()-.5)*a*.08;
-      renderCam.position.x+=(Math.random()-.5)*a*.35;renderCam.position.y+=(Math.random()-.5)*a*.35;
-    }
-  };
-}
-
-</script>
-<script id="v129">
-/* ===== v129: better scalper/bot model, a boss that looks the part, and 5 new single-player modes ===== */
-(function(){
-/* ---------- A. regular bot model: crest, cheek guards, pauldrons + spikes, abs, belt, jetpack, gauntlets, boots ----------
-   All accessories are baked into 6 SHARED vertex-colour geometries (built once), so 100 bots still cost only 6 extra draw calls each. */
-const U={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,10),cone:new THREE.ConeGeometry(1,1,8),sph:new THREE.SphereGeometry(1,8,6)};
-function builder(){
-  const pos=[],nor=[],col=[];
-  return{
-    add(g,x,y,z,sx,sy,sz,rx,ry,rz,c){
-      const q=g.index?g.toNonIndexed():g.clone();
-      q.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),new THREE.Vector3(sx,sy,sz)));
+e(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),new THREE.Vector3(sx,sy,sz)));
       const n=q.attributes.position.count,cc=new THREE.Color(c),ca=new Float32Array(n*3);
       for(let i=0;i<n;i++){ca[i*3]=cc.r;ca[i*3+1]=cc.g;ca[i*3+2]=cc.b;}
       pos.push(q.attributes.position.array.slice());nor.push(q.attributes.normal.array.slice());col.push(ca);q.dispose();
@@ -10098,4 +10080,47 @@ add("pet",[
       /* in a 1v1 the AI never picks a perk that needs a kill or a second target */
       const ok=all.filter(x=>!NON1V1.has(M.s[slot][+x.key.split(":")[2]][5]));
       const opts=ok.length?ok:all;
-      const t=opts.reduce((n,x)=>n+x.s.plays,
+      const t=opts.reduce((n,x)=>n+x.s.plays,0)+1;
+      const chosen=ucb(opts,t);
+      picks.push(+chosen.split(":")[2]);
+    }
+    return {arm:armKey,w:+w,od:od==="od",mods:picks};
+  }
+  function multipliers(w,picks){
+    const M=mods()[w];
+    let dmg=1,fire=1;
+    if(!M)return {dmg,fire};
+    picks.forEach((i,slot)=>{const o=M.s[slot][i];dmg*=o[1];fire*=o[2];});
+    return {dmg,fire};
+  }
+  window.__aiPickArm=function(bot){
+    const prof=window.__aiProfile?window.__aiProfile():null;
+    if(!prof)return;
+    const L=pickLoadout(prof);
+    bot.aiArm=L.arm;
+    bot.aiLoadout=L;
+    bot.aiMul=multipliers(L.w,L.mods);
+    bot.aiRoundT=0;
+  };
+  window.__aiShoot=function(bot,es,args){
+    const L=bot.aiLoadout;
+    const wp=weapons[L.w];
+    const now=performance.now();
+    const gap=wp.fireRate*(L.od?OD_FIRE:1)/bot.aiMul.fire*1.6;
+    if(bot.aiLastShot&&now-bot.aiLastShot<gap)return;
+    bot.aiLastShot=now;
+    const before=projectiles.length;
+    const dd=getDifficulty();
+    const saved={accuracy:dd.accuracy,damage:dd.damage,projectileSpeed:dd.projectileSpeed};
+    dd.accuracy=1;dd.damage=1;dd.projectileSpeed=1;
+    let out;
+    try{out=es.apply(this,args);}finally{Object.assign(dd,saved);}
+    if(projectiles.length>before){
+      const pj=projectiles[projectiles.length-1];
+      pj.damage*=(wp.damage/weapons[1].damage)*(L.od?OD_DAMAGE:1)*bot.aiMul.dmg;
+    }
+    return out;
+  };
+  window.__aiRoundResult=function(aiWon){
+    const prof=window.__aiProfile?window.__aiProfile():null;
+    const bot=window.__aiBot
