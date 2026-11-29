@@ -8723,8 +8723,11 @@ function buildColliders(){
     const p=m.geometry&&m.geometry.parameters;
     if(!p||!p.width||m.userData.decorative)continue;
     m.getWorldPosition(w);m.getWorldQuaternion(q);e.setFromQuaternion(q,"YXZ");
-    colliders.push({rad:Math.hypot(p.width/2,p.depth/2),x:w.x,z:w.z,hx:p.width/2,hz:p.depth/2,c:Math.cos(e.y),s:Math.sin(e.y),y0:w.y-p.height/2,y1:w.y+p.height/2});
+    let ks=1,ky=1,kz=1;try{const sc=m.getWorldScale(new THREE.Vector3());ks=Math.abs(sc.x)||1;ky=Math.abs(sc.y)||1;kz=Math.abs(sc.z)||1;}catch(_){}
+    const hw=p.width/2*ks,hd=p.depth/2*kz,hh=p.height/2*ky;
+    colliders.push({rad:Math.hypot(hw,hd),x:w.x,z:w.z,hx:hw,hz:hd,c:Math.cos(e.y),s:Math.sin(e.y),y0:w.y-hh,y1:w.y+hh});
   }
+  try{if(window.__wpFillCol)window.__wpFillCol();}catch(e){console.warn("fillcol",e);}
 }
 function ovl(c,x,z,r){
   const dx=x-c.x,dz=z-c.z,rr=c.rad+r;
@@ -14839,4 +14842,21 @@ function lightBudgetTick(now){
       if(q.distanceTo(c)>R)continue;
       try{createBurst(q.clone(),0x63ff9b,24,1.2);}catch(e){}
       scene.remove(g.m);grenades.splice(i,1);n++;
-  
+    }
+    for(let i=mines.length-1;i>=0;i--){
+      const m=mines[i],q=m.m.position;
+      if(Math.hypot(q.x-c.x,q.y-(c.y-PLAYER_HEIGHT),q.z-c.z)>R)continue;
+      try{createBurst(q.clone().add(new THREE.Vector3(0,.2,0)),0xffd447,24,1.2);}catch(e){}
+      scene.remove(m.m);mines.splice(i,1);
+      if(!m.from&&GM.onMineGone)GM.onMineGone(m.id);
+      n++;
+    }
+    return n;
+  };
+
+  /* v208: trajectory preview for the SPHERICAL KABOOM - dots every 1/45 s along the real throw path (bounces off walls, floor and ceiling like the real grenade), a ring where it lands and a faint ring for the blast radius */
+  const TJ_DT=1/45,TJ_N=Math.ceil(G_FUSE/TJ_DT)+1,tjRay=new THREE.Raycaster(),tjPos=new Float32Array(TJ_N*3);
+  const tjGeo=new THREE.BufferGeometry();tjGeo.setAttribute("position",new THREE.BufferAttribute(tjPos,3));tjGeo.setDrawRange(0,0);tjGeo.userData={keep:true};
+  const tjMat=new THREE.PointsMaterial({color:0x63ff9b,size:5,sizeAttenuation:false,transparent:true,opacity:.95,depthTest:false,depthWrite:false,toneMapped:false});tjMat.userData={keep:true};
+  const tjPts=new THREE.Points(tjGeo,tjMat);tjPts.frustumCulled=false;tjPts.renderOrder=998;
+  const tjRingG=new THREE.RingGeomet

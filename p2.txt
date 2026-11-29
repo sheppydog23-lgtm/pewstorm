@@ -1,21 +1,4 @@
-  }
-    for(let i=mines.length-1;i>=0;i--){
-      const m=mines[i],q=m.m.position;
-      if(Math.hypot(q.x-c.x,q.y-(c.y-PLAYER_HEIGHT),q.z-c.z)>R)continue;
-      try{createBurst(q.clone().add(new THREE.Vector3(0,.2,0)),0xffd447,24,1.2);}catch(e){}
-      scene.remove(m.m);mines.splice(i,1);
-      if(!m.from&&GM.onMineGone)GM.onMineGone(m.id);
-      n++;
-    }
-    return n;
-  };
-
-  /* v208: trajectory preview for the SPHERICAL KABOOM - dots every 1/45 s along the real throw path (bounces off walls, floor and ceiling like the real grenade), a ring where it lands and a faint ring for the blast radius */
-  const TJ_DT=1/45,TJ_N=Math.ceil(G_FUSE/TJ_DT)+1,tjRay=new THREE.Raycaster(),tjPos=new Float32Array(TJ_N*3);
-  const tjGeo=new THREE.BufferGeometry();tjGeo.setAttribute("position",new THREE.BufferAttribute(tjPos,3));tjGeo.setDrawRange(0,0);tjGeo.userData={keep:true};
-  const tjMat=new THREE.PointsMaterial({color:0x63ff9b,size:5,sizeAttenuation:false,transparent:true,opacity:.95,depthTest:false,depthWrite:false,toneMapped:false});tjMat.userData={keep:true};
-  const tjPts=new THREE.Points(tjGeo,tjMat);tjPts.frustumCulled=false;tjPts.renderOrder=998;
-  const tjRingG=new THREE.RingGeometry(.85,1,36);tjRingG.userData={keep:true};
+ry(.85,1,36);tjRingG.userData={keep:true};
   const tjRingM=new THREE.MeshBasicMaterial({color:0x63ff9b,transparent:true,opacity:.9,side:THREE.DoubleSide,depthTest:false,depthWrite:false,toneMapped:false});tjRingM.userData={keep:true};
   const tjRadM=new THREE.MeshBasicMaterial({color:0x63ff9b,transparent:true,opacity:.22,side:THREE.DoubleSide,depthTest:false,depthWrite:false,toneMapped:false});tjRadM.userData={keep:true};
   const tjLand=new THREE.Mesh(tjRingG,tjRingM),tjRad=new THREE.Mesh(tjRingG,tjRadM);
@@ -9234,4 +9217,56 @@ enemyShoot=function(bot){
     bot._cdMul=1.5;return;
   }
   /* gunslinger */
-  const cp=ca
+  const cp=camera.position,p=bot.group.position,dist=Math.hypot(cp.x-p.x,cp.z-p.z);
+  let w=dist<16?"shotgun":dist>50?"marksman":(dist<32&&Math.random()<.5?"smg":"rifle");
+  if(bot._w!==w){bot._w=w;burst(new THREE.Vector3(p.x,2.4,p.z),0xffd447,8,.9);
+    try{bot.gunPivot.scale.set(w==="shotgun"?1.2:1,w==="smg"?.8:1,w==="marksman"?1.6:w==="smg"?.8:1);}catch(e){}}
+  const col={shotgun:0xff9b3a,smg:0x42f5ff,rifle:0xff365f,marksman:0xffffff}[w];
+  const reps=w==="shotgun"?6:1;
+  for(let i=0;i<reps;i++){
+    const n=projectiles.length;_es.apply(this,arguments);
+    const pr=projectiles[projectiles.length-1];
+    if(projectiles.length===n||!pr)continue;
+    try{pr.mesh.material=bm(col);}catch(e){}
+    if(w==="shotgun"){pr.velocity.x+=(Math.random()-.5)*7;pr.velocity.y+=(Math.random()-.5)*5;pr.velocity.z+=(Math.random()-.5)*7;pr.damage*=.5;}
+    if(w==="smg"){pr.velocity.x+=(Math.random()-.5)*4;pr.velocity.z+=(Math.random()-.5)*4;pr.damage*=.55;}
+    if(w==="marksman"){pr.velocity.multiplyScalar(1.7);pr.damage*=2.4;}
+  }
+  bot._cdMul=w==="shotgun"?1.5:w==="smg"?.3:w==="marksman"?1.6:1;
+};
+
+/* ---------- menu text ---------- */
+for(const o of document.getElementById("modeSelect").options){
+  if(o.value==="hunt")o.textContent="Classic";
+}
+{
+  const hunt=[...document.getElementById("modeSelect").options].find(o=>o.value==="hunt");
+  if(hunt&&!document.querySelector('#modeSelect option[value="legacy"]')){const o=document.createElement("option");o.value="legacy";o.textContent="Legacy (the original bot hunt, plain bots)";hunt.after(o);}
+}
+
+/* ---------- enemy nametags (multiplayer) are hidden behind walls; teammates stay visible ---------- */
+let _fr=0;
+const _uvT=updateView;
+updateView=function(dt){
+  _uvT.apply(this,arguments);
+  try{
+    if(!mp.on||(++_fr%3))return;
+    const W=window.WPMP,cp=camera.position;
+    for(const[id,P]of mp.peers){
+      if(!P||!P.tag||P.dd||P.wasDead)continue;
+      if(W&&W.ally&&W.ally(id)){if(P._hid){P.tag.visible=true;P._hid=false;}continue;}
+      const t=P.tag.position,dir=t.clone().sub(cp),len=dir.length();
+      raycaster.set(cp,dir.normalize());raycaster.far=len;
+      const blocked=raycaster.intersectObjects(blockerMeshes,false).length>0;
+      raycaster.far=Infinity;
+      if(blocked){P.tag.visible=false;P._hid=true;}else if(P._hid){P.tag.visible=true;P._hid=false;}
+    }
+  }catch(e){}
+};
+})();
+</script>
+<script id="v131">
+/* v131: fill the empty space under the main-menu buttons: DAILY CHALLENGE + PILOT RECORD */
+(function(){try{
+const left=document.querySelector("#startBox .mmLeft"),foot=left&&left.querySelector(".mmFoot"),sel=document.getElementById("modeSelect");
+if(!left||!foot||!
