@@ -14707,4 +14707,16 @@ function lightBudgetTick(now){
       /* walls / crates: raycast along the move and bounce */
       const mv=p.clone().sub(prev),dist=mv.length();
       if(dist>0){
-        raycaster.set(p
+        raycaster.set(prev,mv.clone().normalize());raycaster.far=dist+.25;
+        const h=raycaster.intersectObjects(blockerMeshes,false)[0];
+        if(h&&h.face){
+          const n=h.face.normal.clone().transformDirection(h.object.matrixWorld);
+          if(n.dot(g.v)>0)n.negate();
+          p.copy(h.point).addScaledVector(n,.3);
+          g.v.reflect(n).multiplyScalar(.45);
+          window.SFX&&SFX.bounce(p);
+        }
+      }
+      /* floor */
+      const gh=getGroundHeight({x:p.x,y:p.y,z:p.z});
+      const floor=(prev.y>=gh-.6?gh:0)+.24;

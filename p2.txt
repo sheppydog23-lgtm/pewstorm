@@ -1,16 +1,4 @@
-rev,mv.clone().normalize());raycaster.far=dist+.25;
-        const h=raycaster.intersectObjects(blockerMeshes,false)[0];
-        if(h&&h.face){
-          const n=h.face.normal.clone().transformDirection(h.object.matrixWorld);
-          if(n.dot(g.v)>0)n.negate();
-          p.copy(h.point).addScaledVector(n,.3);
-          g.v.reflect(n).multiplyScalar(.45);
-          window.SFX&&SFX.bounce(p);
-        }
-      }
-      /* floor */
-      const gh=getGroundHeight({x:p.x,y:p.y,z:p.z});
-      const floor=(prev.y>=gh-.6?gh:0)+.24;
+
       if(p.y<floor){
         p.y=floor;
         if(Math.abs(g.v.y)>2.5){g.v.y=-g.v.y*.45;window.SFX&&SFX.bounce(p);}else g.v.y=0;
@@ -9143,4 +9131,24 @@ const INIT={
 };
 const UPD={
   blood(S,d){
-    cleanupDead
+    cleanupDead();if(bots.length<6)spawnExtraBots(3,38);
+    const k=score-S.last;if(k>0){health=Math.min(hpMax,health+15*k);S.last=score;}
+    health-=3.2*d;
+    if(health<=0){health=0;updateHUD();endGame(false);}
+  },
+  swarm(S,d){cleanupDead();if(bots.length<18)spawnExtraBots(4,30,.3);},
+  giants(S,d){
+    cleanupDead();
+    if(S.cur&&!S.cur.alive){S.gk++;S.cur=null;if(S.gk>=3){finish(true,"GIANT SLAYER<br>ALL 3 GIANTS FELLED IN "+S.t.toFixed(1)+"s");return;}giant(S);}
+    const minions=bots.filter(b=>b.alive&&b!==S.cur).length;if(minions<3)spawnExtraBots(1,34);
+  },
+  stormhunt(S,d){cleanupDead();if(bots.length<5)spawnExtraBots(3,38);const sc=score;meteorUpdate(d);score=sc;},
+  blackout(S,d){
+    cleanupDead();if(bots.length<7)spawnExtraBots(3,38);
+    S.dk-=d;if(S.dk<=0&&S.off<=0){S.off=2.4;S.dk=9;banner("LIGHTS OUT!",900);}
+    if(S.off>0)S.off-=d;
+    if(!scene.fog)scene.fog=new THREE.Fog(0,3,30);scene.fog.color.setHex(0);scene.background=new THREE.Color(0);
+    scene.fog.near=S.off>0?1:3;scene.fog.far=S.off>0?11:30;
+  }
+};
+const _um=updateMini;
