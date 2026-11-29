@@ -1,124 +1,4 @@
-ss:.6,metalness:.6});
-  baseMat.userData.keep=true;
-
-  function boom(pos,color,dmg,rad,selfDmg,kb,from){
-    applySplashDamage(pos.clone(),{weaponColor:color,splashDamage:dmg,splashRadius:rad,noKB:true});
-    createExplosion(pos.clone().add(new THREE.Vector3(0,.4,0)),0xffd447);
-    createBurst(pos.clone(),0xff8c42,40,rad/6);
-    /* shockwave ring on the floor */
-    const ring=new THREE.Mesh(new THREE.RingGeometry(.4,.7,28),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.85,side:THREE.DoubleSide,toneMapped:false,depthWrite:false}));
-    ring.rotation.x=-Math.PI/2;ring.position.copy(pos);ring.position.y+=.08;ring.scale.setScalar(rad*.15);
-    scene.add(ring);
-    shock.push({m:ring,t:0,max:.45,rad});
-    knockAll(pos,rad*1.35,kb);
-    /* player self-damage with falloff */
-    const d=camera.position.distanceTo(pos);
-    if(from){
-      /* another player's grenade / mine: full damage with falloff, and they get the kill credit */
-      const dd=Math.hypot(camera.position.x-pos.x,camera.position.y-.6-pos.y,camera.position.z-pos.z);
-      if(dd<rad&&window.WPMP&&!gameOver&&!(WPMP.ally&&WPMP.ally(from))){
-        WPMP.lastAtk=from;WPMP.lastAtkT=performance.now();
-        hurtPlayer(Math.ceil(dmg*Math.max(.18,1-dd/rad)));
-      }
-    }else if(d<rad*.9){
-      hurtPlayer(Math.ceil(selfDmg*Math.max(.15,1-d/(rad*.9))));
-    }
-  }
-  const shock=[];
-
-  /* ---- shockwave knockback (you and bots) ---- */
-  const KB_G=30,KB_M=40;            /* peak horizontal launch speed at point blank */
-  const kbP={vx:0,vz:0};            /* player knockback velocity */
-  function knockImpulse(from,tx,tz,R,power,pos,away){
-    const dx=tx-from.x,dz=tz-from.z,hd=Math.hypot(dx,dz);
-    const dist=Math.hypot(dx,pos.y-from.y,dz);
-    if(dist>=R)return null;
-    const f=Math.max(.25,1-dist/R);
-    let nx,nz;
-    if(hd<.5&&away){const ax=tx-away.x,az=tz-away.z,al=Math.hypot(ax,az)||1;nx=ax/al;nz=az/al;}
-    else if(hd<.3){const a=Math.random()*6.283;nx=Math.cos(a);nz=Math.sin(a);}else{nx=dx/hd;nz=dz/hd;}
-    return{vx:nx*power*f,vz:nz*power*f,vy:(power*.38)*f+3*f};
-  }
-  function knockAll(from,R,power,botMul){
-    if(botMul===undefined)botMul=1;
-    /* the player */
-    const c=camera.position,ip=knockImpulse(from,c.x,c.z,R,power,c);
-    if(ip){
-      kbP.vx+=ip.vx;kbP.vz+=ip.vz;
-      verticalVelocity=Math.max(verticalVelocity,ip.vy);
-      playerGrounded=false;
-      kbCap();
-    }
-    /* bots */
-    for(const b of bots){
-      if(!b.alive)continue;
-      const bp=b.group.position,bi=knockImpulse(from,bp.x,bp.z,R,power*1.05*(b.isAI?1:botMul),{y:bp.y+1.2},camera.position);
-      if(!bi)continue;
-      const k=b._kb||(b._kb={vx:0,vz:0,vy:0,y:0});
-      k.vx+=bi.vx;k.vz+=bi.vz;k.vy=Math.max(k.vy,bi.vy);
-      if(k.y<=0)k.y=.01;
-    }
-  }
-  function kbCap(){const m=Math.hypot(kbP.vx,kbP.vz);if(m>44){kbP.vx*=44/m;kbP.vz*=44/m;}}
-  function updatePlayerKnock(d){
-    if(!kbP.vx&&!kbP.vz)return;
-    tryMove(kbP.vx*d,kbP.vz*d);
-    const k=Math.exp(-(playerGrounded?5.5:1.1)*d);
-    kbP.vx*=k;kbP.vz*=k;
-    if(Math.hypot(kbP.vx,kbP.vz)<.4){kbP.vx=0;kbP.vz=0;}
-  }
-  /* KABOOM (the RPG): every rocket blast shoves you and bots too. Shoot the floor near your feet to rocket-jump. */
-  const KB_R=30;
-  const _asdKB=applySplashDamage;
-  applySplashDamage=function(position,pr){
-    _asdKB(position,pr);
-    if(!pr||pr.noKB)return;
-    knockAll(position.clone(),(pr.splashRadius||8)*1.35,KB_R,.3);
-  };
-
-  /* bots: applied after their own AI so the knockback wins this frame and the lift is what gets rendered */
-  const _ubKB=updateBots;
-  updateBots=function(d){
-    _ubKB(d);
-    for(const b of bots){
-      const k=b._kb;
-      if(!k)continue;
-      if(!b.alive){b._kb=null;continue;}
-      const p=b.group.position;
-      const nx=p.clone();nx.x+=k.vx*d;
-      if(!botCollides(nx,b)){p.x=nx.x;}else k.vx*=-.3;
-      const nz=p.clone();nz.z+=k.vz*d;
-      if(!botCollides(nz,b)){p.z=nz.z;}else k.vz*=-.3;
-      p.x=Math.max(world.minX+2,Math.min(world.maxX-2,p.x));
-      p.z=Math.max(world.minZ+2,Math.min(world.maxZ-2,p.z));
-      k.y+=k.vy*d;k.vy-=27*d;
-      const grounded=k.y<=0;
-      if(grounded){k.y=0;k.vy=0;}
-      const fr=Math.exp(-(grounded?5.5:1.1)*d);
-      k.vx*=fr;k.vz*=fr;
-      p.y=getBotGroundHeight(p)+Math.max(0,k.y);
-      if(grounded&&Math.hypot(k.vx,k.vz)<.4)b._kb=null;
-    }
-  };
-
-  function throwGrenade(){
-    const dir=getShotDirection();
-    const m=new THREE.Group();
-    m.add(new THREE.Mesh(gGeo,new THREE.MeshBasicMaterial({color:0x63ff9b,toneMapped:false})));
-    const pin=new THREE.Mesh(pinGeo,new THREE.MeshBasicMaterial({color:0xcfd8e3,toneMapped:false}));pin.position.y=.26;m.add(pin);
-    m.position.copy(camera.position).addScaledVector(dir,1.0);
-    scene.add(m);try{window.__gunSkinWorld&&window.__gunSkinWorld(m,8,null);}catch(e){}
-    const v=dir.clone().multiplyScalar(G_SPEED);v.y+=G_LIFT;
-    window.SFX&&SFX.throwG();
-    grenades.push({m,v,fuse:G_FUSE,spin:new THREE.Vector3(Math.random()*8-4,Math.random()*8-4,Math.random()*8-4)});
-    if(GM.onThrow)GM.onThrow([m.position.x,m.position.y,m.position.z],[v.x,v.y,v.z]);
-  }
-
-  /* multiplayer bridge: the MULTIPLAYER script sets the on* callbacks and calls the remote* functions */
-  const GM=window.WPGM={onThrow:null,onMine:null,onMineGone:null,onMineBoom:null,
-    remoteThrow(pos,vel,from){
-      const m=new THREE.Group();
-      m.add(new THREE.Mesh(gGeo,new THREE.MeshBasicMaterial({color:0x63ff9b,toneMapped:false})));
+.add(new THREE.Mesh(gGeo,new THREE.MeshBasicMaterial({color:0x63ff9b,toneMapped:false})));
       const pin=new THREE.Mesh(pinGeo,new THREE.MeshBasicMaterial({color:0xcfd8e3,toneMapped:false}));pin.position.y=.26;m.add(pin);
       m.position.set(pos[0],pos[1],pos[2]);scene.add(m);try{window.__gunSkinWorld&&window.__gunSkinWorld(m,8,from);}catch(e){}
       window.SFX&&SFX.throwG();
@@ -1717,7 +1597,8 @@ async function join(code){
 g$("mpCreate").onclick=create;g$("mpJoin").onclick=()=>join(g$("mpCodeIn").value);
 function leave(){try{restoreHorde();}catch(e){}mp.on=false;closeLobby();g$("lbLog").innerHTML="";for(const id of [...mp.peers.keys()])drop(id);try{mq&&mq.unsubscribe([T+"r/"+mp.code+"/all",T+"r/"+mp.code+"/"+mp.id]);}catch(e){}
   clearInterval(pubTimer);if(hostMq){try{hostMq.publish(T+"pub/"+mp.code,"",{retain:true},()=>hostMq.end());}catch(e){}hostMq=null;}
-  g$("mpCode").style.display=g$("mpHud").style.display=g$("mpChat").style.display="none";}
+  g$("mpCode").style.display=g$("mpHud").style.display=g$("mpChat").style.display="none";
+  try{const st=g$("start");if(st&&getComputedStyle(st).display==="none"&&window.__wpToMenu)window.__wpToMenu();}catch(e){}}
 addEventListener("beforeunload",()=>{if(hostMq)try{hostMq.publish(T+"pub/"+mp.code,"",{retain:true});}catch(e){}});
 function startGame(){applyHorde();closeLobby();g$("mpPanel").style.display="none";g$("modeSelect").value="mp";g$("startButton").click();}
 
@@ -9008,4 +8889,189 @@ updateProjectiles=function(d){
  function IO(){return window.wpStatsIO;}
  function has(){try{var S=IO().load();return Array.isArray(S.owned)&&S.owned.indexOf(ID)>-1;}catch(e){return false;}}
  window.WPRB={has:has};
- function toast(t,m
+ function toast(t,ms){var e=document.getElementById("eeToast");if(!e){e=document.createElement("div");e.id="eeToast";e.className="eeToast";document.body.appendChild(e);}
+  e.innerHTML=t;void e.offsetWidth;e.classList.add("on");clearTimeout(tT);tT=setTimeout(function(){e.classList.remove("on");},ms||3200);}
+ function skinChip(){
+  var gs=document.querySelectorAll("#lkRows .cmGroup");
+  for(var i=0;i<gs.length;i++){var h=gs[i].querySelector("h4");
+   if(h&&h.textContent.trim()==="SKIN"){var ch=gs[i].querySelectorAll(".cmChip");
+    for(var j=0;j<ch.length;j++)if(ch[j].textContent.trim()==="Rainbow")return ch[j];}}
+  return null;
+ }
+ function skinTabVisible(){var c=skinChip();return !!(c&&c.closest(".cmPane")&&c.closest(".cmPane").classList.contains("on")&&document.getElementById("customMenu")&&document.getElementById("customMenu").offsetParent!==null);}
+ function refresh(){try{saveLook();syncLookInputs();refreshPreview(true);}catch(e){}}
+ function unlock(){
+  var first=false;
+  try{var S=IO().load();if(!Array.isArray(S.owned))S.owned=[];
+   if(S.owned.indexOf(ID)<0){S.owned.push(ID);IO().save(S);first=true;}}catch(e){return;}
+  look.skin=IDX;refresh();showChip();
+  toast(first?"RAINBOW SKIN UNLOCKED<br><small>Solid, colour-changing, and yours for good. It is saved with your account.</small>":"RAINBOW SKIN EQUIPPED",3600);
+  try{window.SFX&&SFX.start&&SFX.start();}catch(e){}
+ }
+ function showChip(){var c=skinChip();if(c)c.style.display=has()?"":"none";}
+ /* a locked rainbow (hero code from someone else, hand-edited save, Mutate) falls back to the Solid skin */
+ function enforce(){
+  try{if(Number(look.skin)===IDX&&!has()){look.skin=0;refresh();}}catch(e){}
+  showChip();
+ }
+ addEventListener("keydown",function(e){
+  var a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.tagName==="SELECT"))return;
+  if(!/^Key[A-Z]$/.test(e.code)){return;}
+  typed=(typed+e.code.slice(3).toLowerCase()).slice(-8);
+  if(typed.slice(-7)==="rainbow"&&skinTabVisible()){typed="";unlock();}
+ },true);
+ enforce();setInterval(enforce,1000);
+})();
+</script>
+<script id="v113Admin">
+/* ===== v113 ADMIN PANEL: bottom of the 3rd Settings tab (Keybinds). Type a code, press REDEEM. Unlocks are permanent: they live in the
+   saved stats "owned" list, same as the secret rainbow skin, so they travel with the .json export and account save. ===== */
+(function(){
+ var CODES=window.__ADM={
+  rainbow:{id:"skinRainbow",name:"RAINBOW SKIN",equip:function(){look.skin=26;}},
+  hacker:{id:"helmetHacker",name:"HACKER MONITOR HEAD",equip:function(){look.helmet=25;}},
+  lilhacker:{id:"petLilHacker",name:"LIL HACKER COMPANION",equip:function(){look.pet=30;}},
+  olivedelights:{id:"skinOlive",name:"OLIVE DELIGHTS",equip:function(){look.skin=27;}}
+ };
+ var tT;
+ function IO(){return window.wpStatsIO;}
+ function has(id){try{var S=IO().load();return Array.isArray(S.owned)&&S.owned.indexOf(id)>-1;}catch(e){return false;}}
+ function grant(id){try{var S=IO().load();if(!Array.isArray(S.owned))S.owned=[];if(S.owned.indexOf(id)<0){S.owned.push(id);IO().save(S);return true;}}catch(e){}return false;}
+ window.WPADMIN={has:has};
+ function toast(t,ms){var e=document.getElementById("eeToast");if(!e){e=document.createElement("div");e.id="eeToast";e.className="eeToast";document.body.appendChild(e);}
+  e.innerHTML=t;void e.offsetWidth;e.classList.add("on");clearTimeout(tT);tT=setTimeout(function(){e.classList.remove("on");},ms||3200);}
+ function refresh(){try{saveLook();syncLookInputs();refreshPreview(true);}catch(e){}}
+
+ /* ---- hide the secret chips in Hero Studio until they are owned ---- */
+ function chipVis(){
+  var gs=document.querySelectorAll("#lkRows .cmGroup");
+  for(var i=0;i<gs.length;i++){
+   var h=gs[i].querySelector("h4"),t=h&&h.textContent.trim().toUpperCase(),w=t==="SKIN"?["Olive Delights","skinOlive"]:t==="HELMET"?["Hacker monitor","helmetHacker"]:t==="COMPANION"?["Lil hacker","petLilHacker"]:null;
+   if(!w)continue;
+   var ch=gs[i].querySelectorAll(".cmChip");
+   for(var j=0;j<ch.length;j++)if(ch[j].textContent.trim().indexOf(w[0])===0)ch[j].style.display=has(w[1])?"":"none";
+  }
+ }
+ /* a locked item (hero code from someone else, hand-edited save, Mutate) falls back to the defaults */
+ function enforce(){
+  try{
+   var ch=false;
+   if(Number(look.skin)===27&&!has("skinOlive")){look.skin=0;ch=true;}
+   if(Number(look.helmet)===25&&!has("helmetHacker")){look.helmet=1;ch=true;}
+   if(Number(look.pet)===30&&!has("petLilHacker")){look.pet=0;ch=true;}
+   if(ch)refresh();
+  }catch(e){}
+  chipVis();renderOwned();
+ }
+
+ /* ---- the panel ---- */
+ var out,inp,own;
+ function say(t,ok){if(!out)return;out.textContent=t;out.style.color=ok?"#63ff9b":"#ff5d7a";}
+ function renderOwned(){
+  if(!own)return;var n=[];
+  for(var k in CODES)if(has(CODES[k].id))n.push(CODES[k].name);
+  own.textContent=n.length?"UNLOCKED: "+n.join(" \u00B7 "):"";
+ }
+ function redeem(){
+  var raw=inp.value,key=raw.toLowerCase().replace(/[^a-z0-9]/g,"");
+  if(!key){say("TYPE A CODE FIRST",false);return;}
+  var c=CODES[key];
+  if(!c){say("INVALID CODE",false);return;}
+  var first=grant(c.id);
+  try{c.equip();}catch(e){}
+  refresh();enforce();inp.value="";
+  var rep=!first&&c.repeatMsg;   /* a code can carry its own message for a second redeem */
+  say(first?c.name+" UNLOCKED FOR GOOD - EQUIPPED":(rep?c.repeatMsg:c.name+" ALREADY UNLOCKED - EQUIPPED"),!rep);
+  toast(first?c.name+" UNLOCKED<br><small>Permanent, and saved with your account.</small>":(rep?c.repeatMsg:c.name+" EQUIPPED"),3400);
+  try{window.SFX&&SFX.start&&SFX.start();}catch(e){}
+ }
+ function build(){
+  var grid=document.querySelector(".keybindGrid");if(!grid||document.getElementById("adminPanel"))return;
+  var sec=grid.parentElement,d=document.createElement("div");d.id="adminPanel";
+  d.style.cssText="margin-top:24px;padding-top:14px;border-top:1px solid rgba(66,245,255,.25)";
+  d.innerHTML='<div style="font:800 12px var(--ui-disp,system-ui,sans-serif);letter-spacing:.3em;color:#7fb7cc;margin-bottom:8px">ADMIN PANEL</div>'
+   +'<div style="display:flex;gap:8px;align-items:stretch"><input id="adminCode" type="text" maxlength="24" placeholder="ENTER CODE" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;box-sizing:border-box;background:#0a2338;color:#c8faff;border:1px solid #357a9f;border-radius:6px;padding:9px;font:700 13px system-ui,sans-serif;letter-spacing:.12em"><button id="adminGo" class="secondary" type="button">REDEEM</button></div>'
+   +'<div id="adminOut" style="min-height:18px;margin-top:8px;font:700 12px system-ui,sans-serif"></div><div id="adminOwn" style="margin-top:2px;font:700 11px system-ui,sans-serif;letter-spacing:.1em;color:#7fb7cc"></div>';
+  sec.appendChild(d);
+  inp=d.querySelector("#adminCode");out=d.querySelector("#adminOut");own=d.querySelector("#adminOwn");
+  d.querySelector("#adminGo").addEventListener("click",redeem);
+  ["keydown","keyup","keypress"].forEach(function(ev){inp.addEventListener(ev,function(e){e.stopPropagation();if(ev==="keydown"&&e.key==="Enter"){e.preventDefault();redeem();}});});
+  renderOwned();
+ }
+ build();enforce();setInterval(enforce,1000);
+
+ /* ---- hacker screen: the matrix picture scrolls ---- */
+ setInterval(function(){var t=window.__hackTex;if(t)t.offset.y=(t.offset.y-.012)%1;},50);
+
+ /* ---- olive delights: you glow, and the whole scene gets brighter around you ---- */
+ var A={k:0,done:true,gl:null,pg:null,st:new WeakMap(),ex:null,v:null};
+ function olive(){try{return Number(look.skin)===27&&has("skinOlive");}catch(e){return false;}}
+ function scaleLights(S,k,m){
+  if(!S||!S.children)return;
+  var c=S.children;
+  for(var i=0;i<c.length;i++){var l=c[i];
+   if(!(l.isHemisphereLight||l.isDirectionalLight||l.isAmbientLight))continue;
+   var r=A.st.get(l);
+   if(!r){r={base:l.intensity,last:l.intensity};A.st.set(l,r);}
+   else if(Math.abs(l.intensity-r.last)>1e-6)r.base=l.intensity;   /* something else (a map change) set it: that is the new base */
+   var v=r.base*(1+m*k);l.intensity=v;r.last=v;
+  }
+ }
+ function glowLight(S,hero,key,k,power){
+  if(k>0&&S&&hero){
+   if(!A[key]){A[key]=new THREE.PointLight(0xf2ff8c,0,40,1.3);}
+   var g=A[key];if(g.parent!==S)S.add(g);
+   if(!A.v)A.v=new THREE.Vector3();
+   hero.getWorldPosition(A.v);g.position.set(A.v.x,A.v.y+1.4,A.v.z);g.intensity=power*k;
+  }else if(A[key]){if(A[key].parent)A[key].parent.remove(A[key]);A[key]=null;}
+ }
+ function tick(){
+  requestAnimationFrame(tick);
+  var tgt=olive()?1:0;
+  A.k+=(tgt-A.k)*.08;if(Math.abs(tgt-A.k)<.004)A.k=tgt;
+  if(A.k===0&&A.done)return;
+  A.done=(A.k===0);
+  try{
+   var gs=(typeof scene!=="undefined")?scene:null,ps=(typeof pvS!=="undefined")?pvS:null;
+   scaleLights(gs,A.k,1.1);scaleLights(ps,A.k,.9);
+   if(typeof renderer!=="undefined"&&renderer){
+    var e=renderer.toneMappingExposure;
+    if(!A.ex)A.ex={base:e,last:e};
+    else if(Math.abs(e-A.ex.last)>1e-6)A.ex.base=e;
+    var ne=A.ex.base*(1+.22*A.k);renderer.toneMappingExposure=ne;A.ex.last=ne;
+    if(A.k===0)A.ex=null;
+   }
+   glowLight(gs,(typeof heroObj!=="undefined")?heroObj:null,"gl",A.k,4.2);
+   glowLight(ps,(typeof pvHero!=="undefined")?pvHero:null,"pg",A.k,3);
+  }catch(err){}
+ }
+ requestAnimationFrame(tick);
+})();
+
+</script>
+<script id="v123MenuJs">
+/* v123: arena card and glow take the selected map's colours; buttons and cards get a cursor-following glow */
+(function(){try{
+ var box=document.getElementById("startBox");if(!box)return;
+ var hex=function(n){return "#"+("000000"+(n>>>0).toString(16)).slice(-6);};
+ function paint(){try{var m=maps[mapIndex];if(!m)return;box.style.setProperty("--ac",hex(m.accent));box.style.setProperty("--sc",hex(m.secondary));}catch(e){}}
+ paint();setInterval(paint,400);
+ document.addEventListener("pointermove",function(e){
+  var t=e.target&&e.target.closest&&e.target.closest("#startBox .menuButtons button,#startBox .modeCard");if(!t)return;
+  var r=t.getBoundingClientRect();t.style.setProperty("--gx",(e.clientX-r.left)+"px");t.style.setProperty("--gy",(e.clientY-r.top)+"px");
+ },{passive:true});
+
+}catch(e){}})();
+</script>
+<script id="v126View">
+/* v126: cutscene camera + screen shake mirrored onto the render camera (runs after every other updateView wrapper) */
+{
+  const _uvS=updateView;
+  updateView=function(dt){
+    _uvS.apply(this,arguments);
+    if(gameMode!=="scalper")return;
+    if(SC.cut>0&&SC.camOn){
+      renderCam.position.copy(camera.position);renderCam.rotation.set(camera.rotation.x,camera.rotation.y,camera.rotation.z);
+      renderCam.fov=camera.fov;renderCam.updateProjectionMatrix();try{if(heroObj)heroObj.visible=false;}catch(e){}
+    }else if(SC.shk>.004){
+      const a=SC.shk;renderCam.rotation.x+=(Math.random()-.5)*a*.06;renderCa

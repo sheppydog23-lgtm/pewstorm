@@ -1,189 +1,4 @@
-s){var e=document.getElementById("eeToast");if(!e){e=document.createElement("div");e.id="eeToast";e.className="eeToast";document.body.appendChild(e);}
-  e.innerHTML=t;void e.offsetWidth;e.classList.add("on");clearTimeout(tT);tT=setTimeout(function(){e.classList.remove("on");},ms||3200);}
- function skinChip(){
-  var gs=document.querySelectorAll("#lkRows .cmGroup");
-  for(var i=0;i<gs.length;i++){var h=gs[i].querySelector("h4");
-   if(h&&h.textContent.trim()==="SKIN"){var ch=gs[i].querySelectorAll(".cmChip");
-    for(var j=0;j<ch.length;j++)if(ch[j].textContent.trim()==="Rainbow")return ch[j];}}
-  return null;
- }
- function skinTabVisible(){var c=skinChip();return !!(c&&c.closest(".cmPane")&&c.closest(".cmPane").classList.contains("on")&&document.getElementById("customMenu")&&document.getElementById("customMenu").offsetParent!==null);}
- function refresh(){try{saveLook();syncLookInputs();refreshPreview(true);}catch(e){}}
- function unlock(){
-  var first=false;
-  try{var S=IO().load();if(!Array.isArray(S.owned))S.owned=[];
-   if(S.owned.indexOf(ID)<0){S.owned.push(ID);IO().save(S);first=true;}}catch(e){return;}
-  look.skin=IDX;refresh();showChip();
-  toast(first?"RAINBOW SKIN UNLOCKED<br><small>Solid, colour-changing, and yours for good. It is saved with your account.</small>":"RAINBOW SKIN EQUIPPED",3600);
-  try{window.SFX&&SFX.start&&SFX.start();}catch(e){}
- }
- function showChip(){var c=skinChip();if(c)c.style.display=has()?"":"none";}
- /* a locked rainbow (hero code from someone else, hand-edited save, Mutate) falls back to the Solid skin */
- function enforce(){
-  try{if(Number(look.skin)===IDX&&!has()){look.skin=0;refresh();}}catch(e){}
-  showChip();
- }
- addEventListener("keydown",function(e){
-  var a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.tagName==="SELECT"))return;
-  if(!/^Key[A-Z]$/.test(e.code)){return;}
-  typed=(typed+e.code.slice(3).toLowerCase()).slice(-8);
-  if(typed.slice(-7)==="rainbow"&&skinTabVisible()){typed="";unlock();}
- },true);
- enforce();setInterval(enforce,1000);
-})();
-</script>
-<script id="v113Admin">
-/* ===== v113 ADMIN PANEL: bottom of the 3rd Settings tab (Keybinds). Type a code, press REDEEM. Unlocks are permanent: they live in the
-   saved stats "owned" list, same as the secret rainbow skin, so they travel with the .json export and account save. ===== */
-(function(){
- var CODES=window.__ADM={
-  rainbow:{id:"skinRainbow",name:"RAINBOW SKIN",equip:function(){look.skin=26;}},
-  hacker:{id:"helmetHacker",name:"HACKER MONITOR HEAD",equip:function(){look.helmet=25;}},
-  lilhacker:{id:"petLilHacker",name:"LIL HACKER COMPANION",equip:function(){look.pet=30;}},
-  olivedelights:{id:"skinOlive",name:"OLIVE DELIGHTS",equip:function(){look.skin=27;}}
- };
- var tT;
- function IO(){return window.wpStatsIO;}
- function has(id){try{var S=IO().load();return Array.isArray(S.owned)&&S.owned.indexOf(id)>-1;}catch(e){return false;}}
- function grant(id){try{var S=IO().load();if(!Array.isArray(S.owned))S.owned=[];if(S.owned.indexOf(id)<0){S.owned.push(id);IO().save(S);return true;}}catch(e){}return false;}
- window.WPADMIN={has:has};
- function toast(t,ms){var e=document.getElementById("eeToast");if(!e){e=document.createElement("div");e.id="eeToast";e.className="eeToast";document.body.appendChild(e);}
-  e.innerHTML=t;void e.offsetWidth;e.classList.add("on");clearTimeout(tT);tT=setTimeout(function(){e.classList.remove("on");},ms||3200);}
- function refresh(){try{saveLook();syncLookInputs();refreshPreview(true);}catch(e){}}
-
- /* ---- hide the secret chips in Hero Studio until they are owned ---- */
- function chipVis(){
-  var gs=document.querySelectorAll("#lkRows .cmGroup");
-  for(var i=0;i<gs.length;i++){
-   var h=gs[i].querySelector("h4"),t=h&&h.textContent.trim().toUpperCase(),w=t==="SKIN"?["Olive Delights","skinOlive"]:t==="HELMET"?["Hacker monitor","helmetHacker"]:t==="COMPANION"?["Lil hacker","petLilHacker"]:null;
-   if(!w)continue;
-   var ch=gs[i].querySelectorAll(".cmChip");
-   for(var j=0;j<ch.length;j++)if(ch[j].textContent.trim().indexOf(w[0])===0)ch[j].style.display=has(w[1])?"":"none";
-  }
- }
- /* a locked item (hero code from someone else, hand-edited save, Mutate) falls back to the defaults */
- function enforce(){
-  try{
-   var ch=false;
-   if(Number(look.skin)===27&&!has("skinOlive")){look.skin=0;ch=true;}
-   if(Number(look.helmet)===25&&!has("helmetHacker")){look.helmet=1;ch=true;}
-   if(Number(look.pet)===30&&!has("petLilHacker")){look.pet=0;ch=true;}
-   if(ch)refresh();
-  }catch(e){}
-  chipVis();renderOwned();
- }
-
- /* ---- the panel ---- */
- var out,inp,own;
- function say(t,ok){if(!out)return;out.textContent=t;out.style.color=ok?"#63ff9b":"#ff5d7a";}
- function renderOwned(){
-  if(!own)return;var n=[];
-  for(var k in CODES)if(has(CODES[k].id))n.push(CODES[k].name);
-  own.textContent=n.length?"UNLOCKED: "+n.join(" \u00B7 "):"";
- }
- function redeem(){
-  var raw=inp.value,key=raw.toLowerCase().replace(/[^a-z0-9]/g,"");
-  if(!key){say("TYPE A CODE FIRST",false);return;}
-  var c=CODES[key];
-  if(!c){say("INVALID CODE",false);return;}
-  var first=grant(c.id);
-  try{c.equip();}catch(e){}
-  refresh();enforce();inp.value="";
-  var rep=!first&&c.repeatMsg;   /* a code can carry its own message for a second redeem */
-  say(first?c.name+" UNLOCKED FOR GOOD - EQUIPPED":(rep?c.repeatMsg:c.name+" ALREADY UNLOCKED - EQUIPPED"),!rep);
-  toast(first?c.name+" UNLOCKED<br><small>Permanent, and saved with your account.</small>":(rep?c.repeatMsg:c.name+" EQUIPPED"),3400);
-  try{window.SFX&&SFX.start&&SFX.start();}catch(e){}
- }
- function build(){
-  var grid=document.querySelector(".keybindGrid");if(!grid||document.getElementById("adminPanel"))return;
-  var sec=grid.parentElement,d=document.createElement("div");d.id="adminPanel";
-  d.style.cssText="margin-top:24px;padding-top:14px;border-top:1px solid rgba(66,245,255,.25)";
-  d.innerHTML='<div style="font:800 12px var(--ui-disp,system-ui,sans-serif);letter-spacing:.3em;color:#7fb7cc;margin-bottom:8px">ADMIN PANEL</div>'
-   +'<div style="display:flex;gap:8px;align-items:stretch"><input id="adminCode" type="text" maxlength="24" placeholder="ENTER CODE" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;box-sizing:border-box;background:#0a2338;color:#c8faff;border:1px solid #357a9f;border-radius:6px;padding:9px;font:700 13px system-ui,sans-serif;letter-spacing:.12em"><button id="adminGo" class="secondary" type="button">REDEEM</button></div>'
-   +'<div id="adminOut" style="min-height:18px;margin-top:8px;font:700 12px system-ui,sans-serif"></div><div id="adminOwn" style="margin-top:2px;font:700 11px system-ui,sans-serif;letter-spacing:.1em;color:#7fb7cc"></div>';
-  sec.appendChild(d);
-  inp=d.querySelector("#adminCode");out=d.querySelector("#adminOut");own=d.querySelector("#adminOwn");
-  d.querySelector("#adminGo").addEventListener("click",redeem);
-  ["keydown","keyup","keypress"].forEach(function(ev){inp.addEventListener(ev,function(e){e.stopPropagation();if(ev==="keydown"&&e.key==="Enter"){e.preventDefault();redeem();}});});
-  renderOwned();
- }
- build();enforce();setInterval(enforce,1000);
-
- /* ---- hacker screen: the matrix picture scrolls ---- */
- setInterval(function(){var t=window.__hackTex;if(t)t.offset.y=(t.offset.y-.012)%1;},50);
-
- /* ---- olive delights: you glow, and the whole scene gets brighter around you ---- */
- var A={k:0,done:true,gl:null,pg:null,st:new WeakMap(),ex:null,v:null};
- function olive(){try{return Number(look.skin)===27&&has("skinOlive");}catch(e){return false;}}
- function scaleLights(S,k,m){
-  if(!S||!S.children)return;
-  var c=S.children;
-  for(var i=0;i<c.length;i++){var l=c[i];
-   if(!(l.isHemisphereLight||l.isDirectionalLight||l.isAmbientLight))continue;
-   var r=A.st.get(l);
-   if(!r){r={base:l.intensity,last:l.intensity};A.st.set(l,r);}
-   else if(Math.abs(l.intensity-r.last)>1e-6)r.base=l.intensity;   /* something else (a map change) set it: that is the new base */
-   var v=r.base*(1+m*k);l.intensity=v;r.last=v;
-  }
- }
- function glowLight(S,hero,key,k,power){
-  if(k>0&&S&&hero){
-   if(!A[key]){A[key]=new THREE.PointLight(0xf2ff8c,0,40,1.3);}
-   var g=A[key];if(g.parent!==S)S.add(g);
-   if(!A.v)A.v=new THREE.Vector3();
-   hero.getWorldPosition(A.v);g.position.set(A.v.x,A.v.y+1.4,A.v.z);g.intensity=power*k;
-  }else if(A[key]){if(A[key].parent)A[key].parent.remove(A[key]);A[key]=null;}
- }
- function tick(){
-  requestAnimationFrame(tick);
-  var tgt=olive()?1:0;
-  A.k+=(tgt-A.k)*.08;if(Math.abs(tgt-A.k)<.004)A.k=tgt;
-  if(A.k===0&&A.done)return;
-  A.done=(A.k===0);
-  try{
-   var gs=(typeof scene!=="undefined")?scene:null,ps=(typeof pvS!=="undefined")?pvS:null;
-   scaleLights(gs,A.k,1.1);scaleLights(ps,A.k,.9);
-   if(typeof renderer!=="undefined"&&renderer){
-    var e=renderer.toneMappingExposure;
-    if(!A.ex)A.ex={base:e,last:e};
-    else if(Math.abs(e-A.ex.last)>1e-6)A.ex.base=e;
-    var ne=A.ex.base*(1+.22*A.k);renderer.toneMappingExposure=ne;A.ex.last=ne;
-    if(A.k===0)A.ex=null;
-   }
-   glowLight(gs,(typeof heroObj!=="undefined")?heroObj:null,"gl",A.k,4.2);
-   glowLight(ps,(typeof pvHero!=="undefined")?pvHero:null,"pg",A.k,3);
-  }catch(err){}
- }
- requestAnimationFrame(tick);
-})();
-
-</script>
-<script id="v123MenuJs">
-/* v123: arena card and glow take the selected map's colours; buttons and cards get a cursor-following glow */
-(function(){try{
- var box=document.getElementById("startBox");if(!box)return;
- var hex=function(n){return "#"+("000000"+(n>>>0).toString(16)).slice(-6);};
- function paint(){try{var m=maps[mapIndex];if(!m)return;box.style.setProperty("--ac",hex(m.accent));box.style.setProperty("--sc",hex(m.secondary));}catch(e){}}
- paint();setInterval(paint,400);
- document.addEventListener("pointermove",function(e){
-  var t=e.target&&e.target.closest&&e.target.closest("#startBox .menuButtons button,#startBox .modeCard");if(!t)return;
-  var r=t.getBoundingClientRect();t.style.setProperty("--gx",(e.clientX-r.left)+"px");t.style.setProperty("--gy",(e.clientY-r.top)+"px");
- },{passive:true});
-
-}catch(e){}})();
-</script>
-<script id="v126View">
-/* v126: cutscene camera + screen shake mirrored onto the render camera (runs after every other updateView wrapper) */
-{
-  const _uvS=updateView;
-  updateView=function(dt){
-    _uvS.apply(this,arguments);
-    if(gameMode!=="scalper")return;
-    if(SC.cut>0&&SC.camOn){
-      renderCam.position.copy(camera.position);renderCam.rotation.set(camera.rotation.x,camera.rotation.y,camera.rotation.z);
-      renderCam.fov=camera.fov;renderCam.updateProjectionMatrix();try{if(heroObj)heroObj.visible=false;}catch(e){}
-    }else if(SC.shk>.004){
-      const a=SC.shk;renderCam.rotation.x+=(Math.random()-.5)*a*.06;renderCam.rotation.z+=(Math.random()-.5)*a*.08;
+m.rotation.z+=(Math.random()-.5)*a*.08;
       renderCam.position.x+=(Math.random()-.5)*a*.35;renderCam.position.y+=(Math.random()-.5)*a*.35;
     }
   };
@@ -1168,6 +983,7 @@ const WSPEC=[null,
  {n:1500,box:[50,24,50],vy:-14,wx:1,wz:0,sway:0,size:.12,color:0x9ab4ff,opacity:.55}];
 /* piece parts: [cx, cy(centre above base), cz, sx, sy, sz, flags]  flags: 1 glow, 2 no collision, 4 sphere(radius=sx), 8 light */
 const stairs=[];for(let i=0;i<8;i++)stairs.push([0,(i+1)*.55/2,-2.8+(i+.5)*.7,4,(i+1)*.55,.7,0]);
+const RAMP=[];for(let i=0;i<12;i++)RAMP.push([0,(i+1)*.22/2,-3.6+(i+.5)*.6,6,(i+1)*.22,.6,0]);
 const PIECES=[
  {n:"Floor tile",i:"▦",p:[[0,.3,0,8,.6,8,0]]},
  {n:"Wall",i:"┃",p:[[0,2,0,8,4,.8,0]]},
@@ -1183,8 +999,24 @@ const PIECES=[
  {n:"Barrel",i:"◉",p:[[0,1,0,1.5,2,1.5,0]]},
  {n:"Glow strip",i:"═",p:[[0,.05,0,8,.1,1.2,1|2]]},
  {n:"Arch",i:"∩",p:[[-3.4,4,0,1.6,8,1.6,0],[3.4,4,0,1.6,8,1.6,0],[0,8.5,0,8.4,1,1.6,0]]},
- {n:"Walkway",i:"▬",p:[[0,.3,0,3,.6,16,0]]}
+ {n:"Walkway",i:"▬",p:[[0,.3,0,3,.6,16,0]]},
+ /* v286 */
+ {n:"Ramp",i:"◢",p:RAMP},
+ {n:"Jump pad",i:"⇧",p:[[0,.12,0,4,.24,4,1],[0,.3,0,2.4,.12,2.4,1|2]],fx:"jump"},
+ {n:"Lava pool",i:"♨",p:[[0,.07,0,8,.14,8,1|2]],fx:"lava",col:1},
+ {n:"Spawn point",i:"⚑",p:[[0,.08,0,3,.16,3,1|2],[0,1.6,0,.22,3.2,.22,2],[0,2.75,.55,.1,.8,1.1,1|2]],fx:"spawn",col:3},
+ {n:"Platform",i:"▔",p:[[0,4.3,0,8,.6,8,0]]},
+ {n:"Half wall",i:"▁",p:[[0,1.1,0,8,2.2,.8,0]]},
+ {n:"Window wall",i:"⊡",p:[[-3,2,0,2,4,.8,0],[3,2,0,2,4,.8,0],[0,.6,0,4,1.2,.8,0],[0,3.6,0,4,.8,.8,0]]},
+ {n:"Fence",i:"╫",p:[[-3.7,.8,0,.3,1.6,.3,0],[3.7,.8,0,.3,1.6,.3,0],[0,.6,0,8,.14,.2,0],[0,1.25,0,8,.14,.2,0]]},
+ {n:"Rock",i:"●",p:[[0,1,0,2.2,2,2.2,0],[0,1.2,0,1.75,0,0,4]],col:9},
+ {n:"Bush",i:"✿",p:[[0,.9,0,1.4,0,0,4|2]],col:3},
+ {n:"Bridge",i:"⊓",p:[[0,.3,0,4,.6,16,0],[-1.9,1.1,0,.2,1,16,0],[1.9,1.1,0,.2,1,16,0]]},
+ {n:"Tower",i:"♜",p:[[-2.6,3,-2.6,.8,6,.8,0],[2.6,3,-2.6,.8,6,.8,0],[-2.6,3,2.6,.8,6,.8,0],[2.6,3,2.6,.8,6,.8,0],[0,6.3,0,6.4,.6,6.4,0],[0,7.1,-3,6.4,1,.3,0],[0,7.1,3,6.4,1,.3,0]]},
+ {n:"Neon block",i:"◆",p:[[0,2,0,2,4,.5,1]],col:7}
 ];
+/* what each piece is for (menu sections) */
+const CATS=[["BUILD",[0,1,2,20,21,5,6,19,14,25,8,15,13,26]],["COVER",[3,4,7,11,22,23]],["GAMEPLAY",[16,17,18]],["DECOR",[9,10,24,12,27]]];
 const rot2=(x,z,r)=>r===0?[x,z]:r===1?[z,-x]:r===2?[-x,-z]:[-z,x];
 function foot(k,r){let ex=0,ez=0,H=0;for(const q of PIECES[k].p){const[cx,cz]=rot2(q[0],q[2],r),odd=r&1;const sx=(q[6]&4)?q[3]*2:(odd?q[5]:q[3]),sz=(q[6]&4)?q[3]*2:(odd?q[3]:q[5]);ex=Math.max(ex,Math.abs(cx)+sx/2);ez=Math.max(ez,Math.abs(cz)+sz/2);H=Math.max(H,q[1]+((q[6]&4)?q[3]:q[4]/2));}return{ex,ez,H};}
 const int=(v,lo,hi)=>{v=v|0;return v<lo?lo:v>hi?hi:v;};
@@ -1203,7 +1035,7 @@ function clean(d){
   }
   return out;
 }
-const CM={data:null,pieces:[],cur:4,hot:[4,1,0,8,6,3,5,9,13],hs:0,rot:0,col:3,grid:1,yOff:0,menu:false,undo:[],mat:new Map(),lights:0,ghost:null,ghostKey:"",rayList:[],dirty:0,pose:null};
+const CM={mir:0,redo:[],last:null,data:null,pieces:[],cur:4,hot:[4,1,0,8,6,3,5,9,13],hs:0,rot:0,col:3,grid:1,yOff:0,menu:false,undo:[],mat:new Map(),lights:0,ghost:null,ghostKey:"",rayList:[],dirty:0,pose:null};
 window.__CM=CM;window.__CMempty=()=>!CM.data;
 const LS={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}},del(k){try{localStorage.removeItem(k);}catch(e){}}};
 /* hotbar: 9 slots, each holds a piece; 1-9 / scroll choose a slot, the menu puts any piece into the chosen slot */
@@ -1288,6 +1120,10 @@ const cre=()=>{try{return gameMode==="creative"&&started;}catch(e){return false;
          try{weaponGroup.visible=false;}catch(e){}
          try{banner("CREATIVE - PRESS M FOR THE MENU",2800);}catch(e){}
          updateBar();welcome();
+       }else{
+         /* v286: playing the map: start on the spawn point if there is one */
+         const sp=CM.pieces.find(p=>PIECES[p.k].fx==="spawn");
+         if(sp){const go=()=>{camera.position.set(sp.x,sp.y+PLAYER_HEIGHT+.2,sp.z);yaw=[0,Math.PI/2,Math.PI,-Math.PI/2][sp.r]||0;pitch=0;try{verticalVelocity=0;}catch(e){}};go();setTimeout(go,0);setTimeout(go,120);}
        }
      }
    }catch(e){console.warn("creative build",e);}
@@ -1337,28 +1173,58 @@ function makeGhost(force){
     m.position.set(lx,q[1],lz);g.add(m);
   }
   scene.add(g);CM.ghost=g;CM.ghostKey=key;
+  if(CM.mirG){for(const m of CM.mirG)scene.remove(m);}CM.mirG=[];
+  for(let i=0;i<3;i++){const c=g.clone();c.visible=false;scene.add(c);CM.mirG.push(c);}
 }
-function place(){
+/* v286: mirror building. 1 = left/right (x), 2 = front/back (z), 3 = four ways */
+const MIRN=["OFF","LEFT / RIGHT","FRONT / BACK","FOUR WAYS"];
+function mirrors(x,z,r){const o=[];const m=CM.mir;
+  if(m&1)o.push([-x,z,(4-r)&3]);if(m&2)o.push([x,-z,(6-r)&3]);if(m===3)o.push([-x,-z,(r+2)&3]);
+  return o.filter(q=>Math.abs(q[0]-x)>.4||Math.abs(q[1]-z)>.4);}
+function okAt(x,y,z,k,r){const f=foot(k,r);if(y>60||CM.pieces.length>=MAXP)return false;
+  if(x+f.ex>SPAWN.x0&&x-f.ex<SPAWN.x1&&z+f.ez>SPAWN.z0&&z-f.ez<SPAWN.z1&&y<6)return false;
+  const HX=world.width/2-1,HZ=world.depth/2-1;return Math.abs(x)+f.ex<=HX+.01&&Math.abs(z)+f.ez<=HZ+.01;}
+function put(list){   /* list of [k,x,y,z,r,c]; one undo step for the whole group */
+  const ps=[];for(const d of list){if(!okAt(d[1],d[2],d[3],d[0],d[4]))continue;const pc=spawn(d[0],d[1],d[2],d[3],d[4],d[5]);CM.pieces.push(pc);ps.push(pc);}
+  if(!ps.length)return 0;CM.undo.push({t:"a",ps});if(CM.undo.length>80)CM.undo.shift();CM.redo=[];rays();touch();updateBar();return ps.length;}
+function withMirrors(k,x,y,z,r,c){const L=[[k,x,y,z,r,c]];for(const m of mirrors(x,z,r))L.push([k,half(m[0]),y,half(m[1]),m[2],c]);return L;}
+function place(line){
   if(!cre()||CM.menu)return;
   const a=aim();if(!a.ok){try{banner(CM.pieces.length>=MAXP?"PIECE LIMIT ("+MAXP+")":"CAN'T PLACE HERE",700);}catch(e){}return;}
-  const pc=spawn(CM.cur,a.x,a.y,a.z,CM.rot,CM.col);
-  CM.pieces.push(pc);CM.undo.push({t:"a",p:pc});if(CM.undo.length>60)CM.undo.shift();rays();touch();updateBar();
+  let L=[];
+  if(line&&CM.last&&CM.last.k===CM.cur&&CM.last.r===CM.rot){
+    /* Shift+click: a straight row from the last piece to here, spaced by the piece's own size */
+    const f=foot(CM.cur,CM.rot),dx=a.x-CM.last.x,dz=a.z-CM.last.z,alongX=Math.abs(dx)>=Math.abs(dz),st=alongX?f.ex*2:f.ez*2;
+    const n=Math.min(40,Math.round(Math.abs(alongX?dx:dz)/st));
+    for(let i=1;i<=n;i++){const x=alongX?CM.last.x+Math.sign(dx)*st*i:CM.last.x,z=alongX?CM.last.z:CM.last.z+Math.sign(dz)*st*i;L=L.concat(withMirrors(CM.cur,half(x),CM.last.y,half(z),CM.rot,CM.col));}
+  }else L=withMirrors(CM.cur,a.x,a.y,a.z,CM.rot,CM.col);
+  const n=put(L);
+  if(n){const step=withMirrors(CM.cur,1,0,1,CM.rot,0).length,pr=L[Math.max(0,L.length-step)];CM.last={k:CM.cur,r:CM.rot,x:pr[1],y:pr[2],z:pr[3]};}
 }
 function pieceOf(m){return m&&m.userData&&m.userData.pid;}
 function del(){
   if(!cre()||CM.menu)return;
   const a=aim(),pc=pieceOf(a.mesh);if(!pc)return;
-  const i=CM.pieces.indexOf(pc);if(i<0)return;
-  CM.pieces.splice(i,1);unspawn(pc);CM.undo.push({t:"d",d:[pc.k,pc.x,pc.y,pc.z,pc.r,pc.c]});if(CM.undo.length>60)CM.undo.shift();rays();touch();updateBar();
+  const gone=[pc];
+  for(const m of mirrors(pc.x,pc.z,pc.r)){const q=CM.pieces.find(o=>o!==pc&&o.k===pc.k&&Math.abs(o.x-m[0])<.3&&Math.abs(o.z-m[1])<.3&&Math.abs(o.y-pc.y)<.3);if(q&&gone.indexOf(q)<0)gone.push(q);}
+  const ds=[];for(const g of gone){const i=CM.pieces.indexOf(g);if(i<0)continue;CM.pieces.splice(i,1);unspawn(g);ds.push([g.k,g.x,g.y,g.z,g.r,g.c]);}
+  CM.undo.push({t:"d",ds});if(CM.undo.length>80)CM.undo.shift();CM.redo=[];rays();touch();updateBar();
 }
 function pick(){if(CM.menu)return;const a=aim(),pc=pieceOf(a.mesh);if(pc){CM.cur=pc.k;CM.hot[CM.hs]=pc.k;saveHot();CM.col=pc.c;CM.rot=pc.r;makeGhost();updateBar();}}
 function undo(){
   const u=CM.undo.pop();if(!u)return;
-  if(u.t==="a"){const i=CM.pieces.indexOf(u.p);if(i>-1){CM.pieces.splice(i,1);unspawn(u.p);}}
-  else{CM.pieces.push(spawn(u.d[0],u.d[1],u.d[2],u.d[3],u.d[4],u.d[5]));}
+  if(u.t==="a"){const ds=[];for(const p of (u.ps||[u.p])){const i=CM.pieces.indexOf(p);if(i>-1){CM.pieces.splice(i,1);unspawn(p);ds.push([p.k,p.x,p.y,p.z,p.r,p.c]);}}CM.redo.push({t:"a",ds});}
+  else{const ps=[];for(const d of (u.ds||[u.d])){const p=spawn(d[0],d[1],d[2],d[3],d[4],d[5]);CM.pieces.push(p);ps.push(p);}CM.redo.push({t:"d",ps});}
   rays();touch();updateBar();
 }
-function setPiece(i){CM.cur=((i%PIECES.length)+PIECES.length)%PIECES.length;CM.hot[CM.hs]=CM.cur;saveHot();makeGhost();updateBar();}   /* puts a piece into the chosen hotbar slot */
+function redo(){
+  const r=CM.redo.pop();if(!r)return;
+  if(r.t==="a"){const ps=[];for(const d of r.ds){const p=spawn(d[0],d[1],d[2],d[3],d[4],d[5]);CM.pieces.push(p);ps.push(p);}CM.undo.push({t:"a",ps});}
+  else{const ds=[];for(const p of r.ps){const i=CM.pieces.indexOf(p);if(i>-1){CM.pieces.splice(i,1);unspawn(p);ds.push([p.k,p.x,p.y,p.z,p.r,p.c]);}}CM.undo.push({t:"d",ds});}
+  rays();touch();updateBar();
+}
+function cycleMir(){CM.mir=(CM.mir+1)%4;makeGhost(true);updateBar();try{banner("MIRROR: "+MIRN[CM.mir],900);}catch(e){}}
+function setPiece(i){CM.cur=((i%PIECES.length)+PIECES.length)%PIECES.length;CM.hot[CM.hs]=CM.cur;if(PIECES[CM.cur].col!=null)CM.col=PIECES[CM.cur].col;saveHot();makeGhost();updateBar();}   /* puts a piece into the chosen hotbar slot */
 function selSlot(s){CM.hs=((s%9)+9)%9;CM.cur=CM.hot[CM.hs];saveHot();makeGhost();updateBar();}
 function rotate(){CM.rot=(CM.rot+1)&3;makeGhost();updateBar();}
 function setCol(i){CM.col=i;updateBar();makeGhost(true);}
@@ -1370,8 +1236,9 @@ function setCol(i){CM.col=i;updateBar();makeGhost(true);}
        try{weaponGroup.visible=false;}catch(e){}
        if(CM.ghost&&!CM.menu){
          const a=aim();CM.ghost.visible=true;CM.ghost.position.set(a.x,a.y,a.z);
+         if(CM.mirG){const ms=mirrors(a.x,a.z,CM.rot);CM.mirG.forEach((c,i)=>{const m=ms[i];c.visible=!!m;if(m){c.position.set(m[0],a.y,m[1]);c.rotation.y=-(m[2]-CM.rot)*Math.PI/2;}});}
          CM.ghostMat.color.setHex(a.ok?0x42ff9a:0xff4a4a);hint(a);
-       }else{if(CM.ghost)CM.ghost.visible=false;hint(null);}
+       }else{if(CM.ghost)CM.ghost.visible=false;if(CM.mirG)CM.mirG.forEach(c=>c.visible=false);hint(null);}
        health=100;
      }
    }catch(e){}
@@ -1410,7 +1277,7 @@ for(const n of["startDash","startTimeSlow","startOverdrive"]){const o=window[n];
 {const _ht=hudText;hudText=function(){if(cre())return"CREATIVE · BUILD MODE · "+CM.pieces.length+"/"+MAXP+" pieces · M = menu";return _ht.apply(this,arguments);};}
 addEventListener("mousedown",e=>{
   if(!cre()||CM.menu||!locked())return;
-  if(e.button===0){e.preventDefault();place();}
+  if(e.button===0){e.preventDefault();place(e.shiftKey);}
   else if(e.button===2){e.preventDefault();del();}
   else if(e.button===1){e.preventDefault();pick();}
 },true);
@@ -1430,7 +1297,9 @@ addEventListener("keydown",e=>{
   else if(c==="KeyG"){CM.yOff=Math.max(0,CM.yOff-1);updateBar();}
   else if(c==="KeyV")toggleView();
   else if(c==="KeyN"){CM.grid=CM.grid===1?2:CM.grid===2?4:1;updateBar();}
-  else if(c==="KeyU")undo();
+  else if(c==="KeyU"||(c==="KeyZ"&&(e.ctrlKey||e.metaKey)))undo();
+  else if(c==="KeyY")redo();
+  else if(c==="KeyK")cycleMir();
   else if(c==="KeyX")del();
   else if(c==="KeyP")pick();
   else if(c==="KeyB"){CM.col=(CM.col+1)%COLS.length;updateBar();makeGhost(true);}
@@ -1505,7 +1374,7 @@ function updateBar(){
   const P=PIECES[CM.cur];
   let slots="";
   for(let i=0;i<9;i++){const q=PIECES[CM.hot[i]];slots+='<button class="slot'+(i===CM.hs?" on":"")+'" data-b="s:'+i+'" title="'+q.n+' (key '+(i+1)+')"><span class="k">'+(i+1)+'</span><i>'+q.i+'</i><span class="t">'+q.n+'</span></button>';}
-  bar.innerHTML='<div class="st"><b>'+P.n+'</b><span>'+COLN[CM.col]+' <span class="sw" style="background:'+hex(COLS[CM.col])+'"></span></span><span>turn '+(CM.rot*90)+'&deg;</span><span>grid '+CM.grid+'</span><span>height +'+CM.yOff+'</span><span>'+CM.pieces.length+'/'+MAXP+' placed</span><button data-b="menu">MENU (M)</button></div><div class="hb">'+slots+'</div>';
+  bar.innerHTML='<div class="st"><b>'+P.n+'</b><span>'+COLN[CM.col]+' <span class="sw" style="background:'+hex(COLS[CM.col])+'"></span></span><span>turn '+(CM.rot*90)+'&deg;</span><span>grid '+CM.grid+'</span><span>height +'+CM.yOff+'</span>'+(CM.mir?'<span style="color:#ffd447">mirror '+MIRN[CM.mir].toLowerCase()+'</span>':'')+'<span>'+CM.pieces.length+'/'+MAXP+' placed</span><button data-b="menu">MENU (M)</button></div><div class="hb">'+slots+'</div>';
 }
 bar.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;e.stopPropagation();const a=b.dataset.b;if(a==="menu")toggleMenu();else if(a&&a[0]==="s"&&a[1]===":")selSlot(+a.slice(2));});
 const hintEl=document.createElement("div");hintEl.id="cmAimHint";document.body.appendChild(hintEl);
@@ -1519,7 +1388,7 @@ function hint(a){
 function welcome(){
   if(LS.get("wpCmSeen")||$("cmWelcome"))return;
   const w=document.createElement("div");w.id="cmWelcome";
-  w.innerHTML='<div class="box"><h2>WELCOME TO CREATIVE</h2><div style="font-size:14px">Build your own map. You fly around an empty arena and place blocks, walls and stairs.</div><ol><li><b>Fly</b> with <b>WASD</b>, <b>SPACE</b> to go up, <b>Z</b> to go down.</li><li><b>Pick a piece</b> from the bar at the bottom: press <b>1-9</b> or scroll.</li><li><b>LEFT-CLICK</b> to place it (the green ghost shows where). <b>RIGHT-CLICK</b> removes one. <b>R</b> turns it.</li><li>Press <b>M</b> any time for the menu: more pieces, colours, weather, and <b>FILE &amp; PLAY</b> to test your map against bots.</li></ol><div style="font-size:12px;color:#8fc4d6;margin-bottom:12px">Attacks and abilities are switched off here, but <b>Deflect</b> still works. Press <b>H</b> to hide the help text.</div><button id="cmWelcomeGo">GOT IT - START BUILDING</button></div>';
+  w.innerHTML='<div class="box"><h2>WELCOME TO CREATIVE</h2><div style="font-size:14px">Build your own map. You fly around an empty arena and place blocks, walls and stairs.</div><ol><li><b>Fly</b> with <b>WASD</b>, <b>SPACE</b> to go up, <b>Z</b> to go down.</li><li><b>Pick a piece</b> from the bar at the bottom: press <b>1-9</b> or scroll.</li><li><b>LEFT-CLICK</b> to place it (the green ghost shows where). <b>RIGHT-CLICK</b> removes one. <b>R</b> turns it.</li><li>Press <b>M</b> any time for the menu: more pieces, colours, weather, and <b>TEST PLAY</b> to test your map against bots.</li></ol><div style="font-size:12px;color:#8fc4d6;margin-bottom:12px">Attacks and abilities are switched off here, but <b>Deflect</b> still works. Press <b>H</b> to hide the help text.</div><button id="cmWelcomeGo">GOT IT - START BUILDING</button></div>';
   document.body.appendChild(w);
   w.addEventListener("mousedown",e=>e.stopPropagation(),true);
   w.querySelector("#cmWelcomeGo").addEventListener("click",e=>{e.stopPropagation();LS.set("wpCmSeen","1");w.remove();try{document.body.requestPointerLock();}catch(er){}});
@@ -1554,17 +1423,67 @@ function pose(){const p=camera.position;return{x:p.x,y:p.y,z:p.z,yaw,pitch};}
 function refreshMp(){try{const m=$("mpMode");if(m&&m.onchange)m.onchange();const s=$("mpMap");if(s&&[...s.options].some(o=>+o.value===SLOT)){s.value=String(SLOT);if(s.onchange)s.onchange();}}catch(e){}}
 function toLib(){const d=curData(),a=lib(),i=a.findIndex(x=>x.name===d.name);const c=clean(JSON.parse(JSON.stringify(d)));if(i>-1)a[i]=c;else a.unshift(c);saveLib(a);toast("Saved to your library: "+d.name);}
 function startCreative(d){
-  useData(d,true);CM.undo=[];
+  hideEnd();window.__cmTest=false;
+  useData(d,true);CM.undo=[];CM.redo=[];CM.last=null;
   const ms=$("modeSelect"),o=document.createElement("option");o.value="creative";o.textContent="Creative";ms.appendChild(o);const old=ms.value;ms.value="creative";
   $("startButton").click();
   setTimeout(()=>{ms.value=(old&&old!=="creative")?old:"hunt";o.remove();LS.del("wpLast");},500);
 }
-function testPlay(){syncData();LS.set("wpCmActive",JSON.stringify(CM.data));LS.set("wpCmAuto",JSON.stringify(CM.data));LS.set("wpCmTest","1");location.reload();}
-function exitMenu(){try{syncData();LS.set("wpCmActive",JSON.stringify(CM.data));LS.set("wpCmAuto",JSON.stringify(CM.data));}catch(e){}location.reload();}
+/* v286: TEST PLAY and BACK TO EDITOR switch modes in place: no page reload */
+function hideEnd(){for(const id of["endScr","wpRankScr","wpCont","cmTestCard","cmWelcome"]){const e=$(id);if(e)e.style.display="none";}const c=$("cmTestCard");if(c)c.remove();document.body.classList.remove("aiEnd");}
+function testPlay(){
+  try{syncData();LS.set("wpCmActive",JSON.stringify(CM.data));LS.set("wpCmAuto",JSON.stringify(CM.data));}catch(e){}
+  if(cre())CM.editPose=pose();
+  if(CM.menu){CM.menu=false;menu.style.display="none";}
+  hideEnd();window.__cmTest=true;useData(CM.data,true,true);
+  const ms=$("modeSelect");ms.value="hunt";try{window.__legacy=false;}catch(e){}
+  $("startButton").click();
+  setTimeout(()=>{try{banner("TEST PLAY: "+CM.data.name+"  ·  B = BACK TO EDITOR",2600);}catch(e){}},700);
+}
+function backToEditor(){
+  hideEnd();window.__cmTest=false;
+  const d=CM.data||blank();CM.pose=CM.editPose||null;startCreative(d);
+}
+function exitMenu(){
+  try{syncData();LS.set("wpCmActive",JSON.stringify(CM.data));LS.set("wpCmAuto",JSON.stringify(CM.data));}catch(e){}
+  hideEnd();window.__cmTest=false;
+  if(CM.menu){CM.menu=false;menu.style.display="none";}
+  try{if(window.__wpToMenu&&window.__wpToMenu())return;}catch(e){}
+  try{sessionStorage.setItem("wpCover","menu");}catch(e){}location.reload();
+}
+window.__cmTestCtl={testPlay,backToEditor,exitMenu};
 if(LS.get("wpCmTest")){
   LS.del("wpCmTest");
   const go=()=>{try{if(typeof scene==="undefined"||!scene){setTimeout(go,300);return;}const a=clean(JSON.parse(LS.get("wpCmAuto")||"null"));if(!a)return;useData(a,true);const ms=$("modeSelect");ms.value="hunt";$("startButton").click();setTimeout(()=>{try{banner("TEST PLAY: "+a.name+" (no RP)",2600);}catch(e){}},900);}catch(e){}};
   setTimeout(go,900);
+}
+/* ---------- v286: share codes (a whole map as copy-paste text) ---------- */
+const b64u=u=>{let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");};
+const ub64=t=>{t=t.replace(/-/g,"+").replace(/_/g,"/");while(t.length%4)t+="=";const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;};
+async function zip(u,dir){const S=dir?CompressionStream:DecompressionStream;const st=new Blob([u]).stream().pipeThrough(new S("deflate-raw"));return new Uint8Array(await new Response(st).arrayBuffer());}
+async function shareCode(d){const j=new TextEncoder().encode(JSON.stringify(clean(d)));
+  try{if(window.CompressionStream)return "PSM1z"+b64u(await zip(j,1));}catch(e){}return "PSM1j"+b64u(j);}
+async function readCode(t){t=String(t||"").trim().replace(/\s+/g,"");if(t.length>120000||!/^PSM1[zj]/.test(t))return null;
+  try{let u=ub64(t.slice(5));if(t[4]==="z")u=await zip(u,0);return clean(JSON.parse(new TextDecoder().decode(u)));}catch(e){return null;}}
+function copyText(t){try{navigator.clipboard.writeText(t);}catch(e){}try{const a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;left:-9999px";document.body.appendChild(a);a.select();document.execCommand("copy");a.remove();}catch(e){}}
+window.__cmCode={shareCode,readCode};
+/* ---------- v286: starter templates ---------- */
+function tpl(kind){
+  const d=blank(),o=d.o,P=(k,x,y,z,r,c)=>o.push([k,x,y,z,r||0,c==null?9:c]);
+  if(kind==="arena"){d.name="Arena";d.t=0;d.f=6;
+    for(const sx of[-1,1])for(const sz of[-1,1]){P(5,sx*36,0,sz*60,0,10);P(3,sx*22,0,sz*34,0,4);P(3,sx*22,0,sz*34+6,0,4);P(4,sx*50,0,sz*20,0,11);P(7,sx*12,0,sz*48,0,5);P(26,sx*60,0,sz*80,0,9);P(8,sx*60,0,sz*72,2,9);}
+    for(const sx of[-1,1]){P(13,sx*30,0,0,1,7);P(1,sx*8,0,0,1,9);P(6,sx*44,0,0,0,8);}
+    P(16,0,0,0,0,4);P(5,0,0,-30,0,10);P(5,0,0,30,0,10);P(18,0,0,70,2,3);}
+  else if(kind==="course"){d.name="Obstacle Course";d.t=1;d.f=3;
+    let x=0,z=60,y=0;
+    for(let i=0;i<14;i++){const k=i%4===3?16:19;P(k,x,y,z,0,[3,4,2,7][i%4]);z-=10;x+=(i%2?6:-6);y=Math.min(30,y+(k===19?1.5:0));}
+    P(26,x,0,z-8,0,8);P(18,0,0,72,2,3);
+    for(let i=0;i<8;i++)P(17,(i%2?-14:14),0,40-i*14,0,1);}
+  else if(kind==="fort"){d.name="Fort";d.t=3;d.f=3;
+    for(let i=-2;i<=2;i++){P(2,i*8,0,-40,0,11);P(2,i*8,0,40,0,11);P(2,-44,0,i*8,1,11);P(2,44,0,i*8,1,11);}
+    for(const sx of[-1,1])for(const sz of[-1,1])P(26,sx*44,0,sz*40,0,9);
+    P(21,0,0,40,0,11);P(5,0,0,0,0,10);P(8,0,0,8,2,9);P(19,0,6,0,0,9);P(4,-14,0,-10,0,11);P(4,14,0,10,0,11);P(18,0,0,70,2,3);}
+  return clean(d);
 }
 /* ---------- in-game menu (TAB) ---------- */
 const menu=document.createElement("div");menu.id="cmMenu";menu.innerHTML='<div class="box"></div>';document.body.appendChild(menu);
@@ -1577,12 +1496,18 @@ function toggleMenu(){
 }
 menu.addEventListener("click",e=>{e.stopPropagation();const b=e.target.closest("[data-a]");if(b)act(b.dataset.a);});
 menu.addEventListener("mousedown",e=>e.stopPropagation());
+menu.addEventListener("keydown",e=>{if(e.target&&e.target.tagName==="INPUT")e.stopPropagation();},true);
 menu.addEventListener("input",e=>{if(e.target.id==="cmName"){const n=e.target.value.replace(/[^A-Za-z0-9 _.!'-]/g,"").slice(0,24);if(CM.data){CM.data.name=n||"My Map";touch();}}});
 function rerender(){if(CM.menu)render();}
 function render(){
   const D=CM.data||blank(),T=(k,l)=>'<button data-a="tab:'+k+'" class="'+(tab===k?"on":"")+'">'+l+'</button>';
-  let h='<h2>CREATIVE MENU — '+D.name.toUpperCase()+' · '+CM.pieces.length+'/'+MAXP+'</h2><div class="tabs">'+T("pieces","PIECES")+T("color","COLOUR")+T("world","WORLD")+T("file","FILE &amp; PLAY")+T("help","HELP")+'<button data-a="resume" class="pri">&#9654; BACK TO BUILDING (M)</button></div>';
-  if(tab==="pieces"){h+='<div class="grid">'+PIECES.map((p,i)=>'<button data-a="pc:'+i+'" class="'+(i===CM.cur?"on":"")+'"><i>'+p.i+'</i>'+p.n+(CM.hot.indexOf(i)>=0?'<small style="color:#ffd447">slot '+(CM.hot.indexOf(i)+1)+'</small>':'')+'</button>').join("")+'</div><p style="font-size:12px;color:#8fc4d6">Click a piece to put it in your selected hotbar slot (slot '+(CM.hs+1)+'). Then press <b>M</b> and click BACK TO BUILDING. R turns a piece, T/G raise and lower it, N changes the grid size, right-click (or X) removes the piece you aim at.</p>';}
+  let h='<div class="cmHead"><div><div class="stEye">MAP MAKER · '+CM.pieces.length+' / '+MAXP+' PIECES</div><h2>'+D.name.toUpperCase()+'</h2></div><div class="cmHb"><button data-a="test" class="pri">&#9654; TEST PLAY</button><button data-a="resume">BUILD (M)</button></div></div><div class="tabs">'+T("pieces","BUILD")+T("color","PAINT")+T("world","WORLD")+T("file","MAP")+T("help","HELP")+'</div>';
+  if(tab==="pieces"){
+    h+='<div class="cmTools"><span>MIRROR</span>'+MIRN.map((n,i)=>'<button data-a="mir:'+i+'" class="'+(CM.mir===i?"on":"")+'">'+n+'</button>').join("")+'<span>GRID</span>'+[1,2,4].map(g=>'<button data-a="gr:'+g+'" class="'+(CM.grid===g?"on":"")+'">'+g+'</button>').join("")+'<button data-a="undo">&#8630; UNDO</button><button data-a="redo">&#8631; REDO</button></div>';
+    for(const[cn,ids] of CATS){h+='<div class="cmCat">'+cn+'</div><div class="grid">'+ids.map(i=>{const p=PIECES[i];return '<button data-a="pc:'+i+'" class="'+(i===CM.cur?"on":"")+'"><i>'+p.i+'</i>'+p.n+(p.fx?'<small class="fx">'+({jump:"launches you",lava:"hurts",spawn:"you start here"})[p.fx]+'</small>':'')+(CM.hot.indexOf(i)>=0?'<small>slot '+(CM.hot.indexOf(i)+1)+'</small>':'')+'</button>';}).join("")+'</div>';}
+    h+='<p class="cmNote">Click a piece to put it in the selected hotbar slot. Mirror copies every piece you place to the other side of the map, great for fair arenas. Shift+click places a whole row from your last piece.</p>';
+  }
+  else if(tab==="piecesOld"){h+='<div class="grid">'+PIECES.map((p,i)=>'<button data-a="pc:'+i+'" class="'+(i===CM.cur?"on":"")+'"><i>'+p.i+'</i>'+p.n+(CM.hot.indexOf(i)>=0?'<small style="color:#ffd447">slot '+(CM.hot.indexOf(i)+1)+'</small>':'')+'</button>').join("")+'</div><p style="font-size:12px;color:#8fc4d6">Click a piece to put it in your selected hotbar slot (slot '+(CM.hs+1)+'). Then press <b>M</b> and click BACK TO BUILDING. R turns a piece, T/G raise and lower it, N changes the grid size, right-click (or X) removes the piece you aim at.</p>';}
   else if(tab==="color"){h+='<div class="row">'+COLS.map((c,i)=>'<button class="sw '+(i===CM.col?"on":"")+'" data-a="col:'+i+'" title="'+COLN[i]+'" style="background:'+hex(c)+';'+(i===CM.col?'outline:3px solid #fff':'')+'"></button>').join("")+'</div><p style="font-size:12px;color:#8fc4d6">Colour applies to the next piece you place.</p>';}
   else if(tab==="world"){
     h+='<div class="row"><label>MAP NAME</label><input id="cmName" type="text" maxlength="24" value="'+D.name.replace(/"/g,"")+'"></div>';
@@ -1593,8 +1518,9 @@ function render(){
     h+='<div class="row"><label>WEATHER</label>'+WEA.map((n,i)=>'<button data-a="we:'+i+'" class="'+(D.w===i?"on":"")+'">'+n+'</button>').join("")+'</div>';
     h+='<div class="row"><label>GRID</label>'+[1,2,4].map(g=>'<button data-a="gr:'+g+'" class="'+(CM.grid===g?"on":"")+'">'+g+'</button>').join("")+'<button class="bad" data-a="clear" id="cmClr">CLEAR ALL PIECES</button></div>';
   }else if(tab==="help"){
-    h+='<div style="font-size:13px;line-height:1.7;color:#dffcff"><b style="color:#ffd447">HOW TO BUILD</b><ol style="margin:6px 0 10px 18px;padding:0"><li>Fly around with <b>WASD</b>. <b>SPACE</b> goes up, <b>Z</b> goes down, <b>SHIFT</b> is faster.</li><li>Choose a piece in the <b>hotbar</b> at the bottom (<b>1-9</b> or scroll). To change what a slot holds, open the PIECES tab here and click a piece.</li><li><b>LEFT-CLICK</b> places the piece where the green ghost is. Red means you can\'t place there.</li><li><b>RIGHT-CLICK</b> (or <b>X</b>) removes the piece you aim at. <b>U</b> undoes.</li><li>Use <b>R</b> to turn, <b>B</b> to change colour, <b>T / G</b> to build higher or lower, <b>N</b> to change grid snapping.</li><li>Open <b>FILE &amp; PLAY</b> to test it against bots, save it, or use it in a game. It also autosaves.</li></ol><b style="color:#ffd447">ALL KEYS</b><div style="display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:6px 0 10px"><b>M / TAB</b><span>open or close this menu</span><b>1-9 / scroll / Q / E</b><span>choose a hotbar slot</span><b>P / middle-click</b><span>copy the piece you aim at into the slot</span><b>V</b><span>first or third person</span><b>H</b><span>hide or show the help text</span><b>F</b><span>Deflect (still works here)</span></div><span style="color:#8fc4d6">Attacks, dash, time slow, overdrive, reloading and weapon switching are turned off in Creative.</span></div>';
+    h+='<div style="font-size:13px;line-height:1.7;color:#dffcff"><b style="color:#ffd447">HOW TO BUILD</b><ol style="margin:6px 0 10px 18px;padding:0"><li>Fly around with <b>WASD</b>. <b>SPACE</b> goes up, <b>Z</b> goes down, <b>SHIFT</b> is faster.</li><li>Choose a piece in the <b>hotbar</b> at the bottom (<b>1-9</b> or scroll). To change what a slot holds, open the PIECES tab here and click a piece.</li><li><b>LEFT-CLICK</b> places the piece where the green ghost is. Red means you can\'t place there.</li><li><b>RIGHT-CLICK</b> (or <b>X</b>) removes the piece you aim at. <b>U</b> undoes.</li><li>Use <b>R</b> to turn, <b>B</b> to change colour, <b>T / G</b> to build higher or lower, <b>N</b> to change grid snapping.</li><li>Open <b>TEST PLAY</b> to test it against bots, save it, or use it in a game. It also autosaves.</li></ol><b style="color:#ffd447">ALL KEYS</b><div style="display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:6px 0 10px"><b>M / TAB</b><span>open or close this menu</span><b>1-9 / scroll / Q / E</b><span>choose a hotbar slot</span><b>P / middle-click</b><span>copy the piece you aim at into the slot</span><b>V</b><span>first or third person</span><b>H</b><span>hide or show the help text</span><b>F</b><span>Deflect (still works here)</span></div><span style="color:#8fc4d6">Attacks, dash, time slow, overdrive, reloading and weapon switching are turned off in Creative.</span></div>';
   }else{
+    h+='<div class="row"><button class="pri" data-a="copycode">COPY SHARE CODE</button><button data-a="pastecode">PASTE A CODE</button></div><div class="row" id="cmCodeRow" style="display:none"><input id="cmCode" type="text" placeholder="Paste a PSM1 map code here" style="flex:1;min-width:200px"><button data-a="loadcode">LOAD</button></div>';
     h+='<div class="row"><button class="pri" data-a="test">&#9654; TEST PLAY (vs bots)</button><button data-a="save">SAVE AS FILE (.pewmap)</button><button data-a="import">IMPORT FILE</button><button data-a="tolib">SAVE TO LIBRARY</button><button data-a="use">USE IN GAME (single player + multiplayer)</button><button class="bad" data-a="exit">EXIT TO MENU</button></div>';
     h+='<p style="font-size:12px;color:#8fc4d6;line-height:1.5">Your map autosaves in this browser. “Use in game” puts it in the custom map slot: pick it in single player with the map arrows, or as the host in the multiplayer map list (everyone in the lobby gets the map automatically). Custom maps never give RP or coins.</p>';
     const L=lib();h+='<div class="lib">'+(L.length?L.map((m,i)=>'<div><span>'+m.name+' <small style="color:#8fc4d6">('+m.o.length+' pieces)</small></span><button data-a="lload:'+i+'">OPEN</button><button data-a="luse:'+i+'">USE</button><button class="bad" data-a="ldel:'+i+'">&times;</button></div>').join(""):'<p style="font-size:12px;color:#8fc4d6">Library is empty.</p>')+'</div>';
@@ -1621,6 +1547,12 @@ function act(a){
   else if(k==="tolib"){toLib();render();}
   else if(k==="use"){syncData();useData(CM.data,false);refreshMp();toast("Set as your custom map. Exit to the menu to play it.");}
   else if(k==="test")testPlay();
+  else if(k==="mir"){CM.mir=n;makeGhost(true);updateBar();render();}
+  else if(k==="undo"){undo();render();}
+  else if(k==="redo"){redo();render();}
+  else if(k==="copycode"){shareCode(curData()).then(c=>{copyText(c);toast("Share code copied ("+c.length+" letters). Paste it to a friend.");});}
+  else if(k==="pastecode"){const r=$("cmCodeRow");if(r){r.style.display="flex";const i=$("cmCode");if(i)i.focus();}}
+  else if(k==="loadcode"){const i=$("cmCode");readCode(i?i.value:"").then(d=>{if(d){importData(d);}else toast("That code didn't work. Copy the whole thing, starting with PSM1.");});}
   else if(k==="exit")exitMenu();
   else if(k==="lload"){const d=lib()[n];if(d){CM.pose=pose();CM.undo=[];useData(d,false);rebuildMap();render();}}
   else if(k==="luse"){const d=lib()[n];if(d){useData(d,false);refreshMp();toast("“"+d.name+"” is now your custom map.");}}
@@ -1630,17 +1562,22 @@ function act(a){
 const launch=document.createElement("div");launch.id="cmLaunch";launch.innerHTML='<div class="box"></div>';document.body.appendChild(launch);
 function openLaunch(){
   const L=lib(),auto=clean(JSON.parse(LS.get("wpCmAuto")||"null"));
-  launch.firstChild.innerHTML='<h2>MAP CREATOR</h2><p>CREATIVE MODE: fly around an empty arena and build your own map out of blocks, walls, stairs and more. When you are done, press M, then FILE &amp; PLAY, to test it against bots or use it in a game. Maps save by themselves. You can also import maps from friends. Custom maps give no RP or coins.</p>'
-   +'<div class="row"><button class="pri" data-a="new">&#10010; NEW MAP</button>'+(auto?'<button data-a="cont">CONTINUE: '+auto.name+'</button>':'')+'<button data-a="imp">IMPORT MAP FILE</button>'+(CM.data?'<button data-a="curuse">USE “'+CM.data.name+'”</button>':'')+'</div>'
+  launch.firstChild.innerHTML='<div class="stLine"></div><div class="stEye">CREATE</div><h2>MAP MAKER</h2><p>CREATIVE MODE: fly around an empty arena and build your own map out of blocks, walls, stairs and more. When you are done, press M, then TEST PLAY, to try it against bots or use it in a game. Maps save by themselves. You can also import maps from friends. Custom maps give no RP or coins.</p>'
+   +'<div class="stEye" style="margin-top:4px">START FROM</div><div class="row cmTpl"><button class="pri" data-a="new">&#10010; BLANK</button><button data-a="tpl:arena">ARENA</button><button data-a="tpl:course">OBSTACLE COURSE</button><button data-a="tpl:fort">FORT</button></div>'
+   +'<div class="row"><input id="cmLCode" type="text" placeholder="Paste a friend\'s map code (PSM1...)" style="flex:1;min-width:180px"><button data-a="lcode">OPEN CODE</button></div>'
+   +'<div class="row">'+(auto?'<button data-a="cont">CONTINUE: '+auto.name+'</button>':'')+'<button data-a="imp">IMPORT MAP FILE</button>'+(CM.data?'<button data-a="curuse">USE “'+CM.data.name+'”</button>':'')+'</div>'
    +'<div class="lib">'+(L.length?L.map((m,i)=>'<div><span>'+m.name+' <small style="color:#8fc4d6">('+m.o.length+')</small></span><button data-a="edit:'+i+'">EDIT</button><button data-a="use:'+i+'">USE</button><button class="bad" data-a="del:'+i+'">&times;</button></div>').join(""):'<p>Your saved maps will show up here.</p>')+'</div>'
    +'<div class="row"><button data-a="close">CLOSE</button></div>';
   launch.style.display="grid";
 }
+launch.addEventListener("keydown",e=>{if(e.target&&e.target.tagName==="INPUT")e.stopPropagation();},true);
 launch.addEventListener("click",e=>{
   e.stopPropagation();const b=e.target.closest("[data-a]");if(!b)return;
   const[k,v]=b.dataset.a.split(":"),n=+v;
   if(k==="close"){launch.style.display="none";}
   else if(k==="new"){launch.style.display="none";startCreative(blank());}
+  else if(k==="tpl"){launch.style.display="none";startCreative(tpl(v));}
+  else if(k==="lcode"){const i=$("cmLCode");readCode(i?i.value:"").then(d=>{if(d){launch.style.display="none";startCreative(d);}else toast("That code didn't work. Copy the whole thing, starting with PSM1.");});}
   else if(k==="cont"){launch.style.display="none";startCreative(clean(JSON.parse(LS.get("wpCmAuto"))));}
   else if(k==="imp"){fin.click();launch.style.display="none";}
   else if(k==="curuse"){useData(CM.data,true);refreshMp();toast("Selected: "+CM.data.name);launch.style.display="none";}
@@ -1672,7 +1609,7 @@ launch.addEventListener("click",e=>{
   tb("cmtUndo","&#8630;","UNDO",8,"left:50%;margin-left:23vh;top:calc(6px + "+SA("top")+");",undo);
   setInterval(()=>{const on=cre()&&coarse()&&!CM.menu;root.style.display=on?"block":"none";const j=$("mbJump");if(j){const l=j.querySelector(".l");if(l)l.textContent=cre()?"UP":"JUMP";}},250);
 }
-window.__CMapi={place,del,rotate,setPiece,selSlot,undo,aim,spawn,clean,foot,PIECES,toggleMenu,act,startCreative,saveFile,importData,useData,blank,openLaunch};
+window.__CMapi={place,del,rotate,setPiece,selSlot,undo,redo,cycleMir,aim,spawn,clean,foot,PIECES,toggleMenu,act,startCreative,saveFile,importData,useData,blank,openLaunch,tpl,testPlay,backToEditor,exitMenu,put};
 })();
 
 </script>
@@ -2658,7 +2595,7 @@ function noteDamage(){
 }
 function eligible(won){
   try{
-    if(window.__aiWatchOn)return false;
+    if(window.__aiWatchOn||window.__cmTest)return false;
     if(won||KC.active||!started||health>0)return false;
     if((window.WPMP&&WPMP.on)||(typeof mp!=="undefined"&&mp&&mp.on))return false;
     if(gameMode==="scalper"&&typeof SC!=="undefined"&&SC.cut>0)return false;
@@ -8291,6 +8228,12 @@ animateRig=function(h,dt,S){
   const menu=document.querySelector("#startBox .menuButtons")||document.querySelector(".menuButtons");
   const ov=document.createElement("div");
   ov.id="achOv";
+  {const c=document.createElement("style");c.textContent='#achOv{font-family:var(--ui-font,"Segoe UI",Arial,sans-serif)}#achOv>*{flex-shrink:0}#achOv h1{letter-spacing:.12em;font-size:clamp(22px,4vw,34px)}'
+   +'#achOv .achC{flex-shrink:0;position:relative;width:min(560px,92vw);box-sizing:border-box;margin:6px 0;padding:12px 14px 10px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(13,11,34,.92);overflow:hidden}'
+   +'#achOv .achC.got{border-color:rgba(70,240,160,.45)}#achOv .achC.got::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,#42f5ff,#46f0a0)}'
+   +'#achOv .achT{display:flex;justify-content:space-between;gap:10px;align-items:baseline}#achOv .achT b{letter-spacing:.08em;color:#eef3ff}#achOv .achT span{font-size:11px;letter-spacing:.16em;color:#8f9dc0;white-space:nowrap}#achOv .got .achT span{color:#46f0a0}'
+   +'#achOv .achD{font-size:13px;color:#c8d2ee;margin:3px 0 7px}#achOv .achBar{height:4px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}#achOv .achBar i{display:block;height:100%;background:linear-gradient(90deg,#42f5ff,#ff42e6)}#achOv .got .achBar i{background:#46f0a0}'
+   +'#achOv .achR{font-size:11px;letter-spacing:.1em;color:#ffd447;margin-top:7px}';document.head.appendChild(c);}
   ov.style.cssText="position:fixed;inset:0;z-index:100001;background:rgba(3,8,20,.94);display:none;flex-direction:column;align-items:center;justify-content:flex-start;padding:24px;overflow:auto;color:#dffcff";
   document.body.appendChild(ov);
   function render(){
@@ -8298,10 +8241,11 @@ animateRig=function(h,dt,S){
     let h='<h1 style="color:#ffd447;margin:8px 0">ACHIEVEMENTS</h1><div style="font-size:13px;margin-bottom:6px">'+doneCount(S)+' / '+A.length+' UNLOCKED</div>';
     for(const a of A){
       const got=owned(S,"achdone_"+a.id);
-      h+='<div style="width:min(560px,92vw);margin:6px 0;padding:10px 12px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(10,24,40,.85)">'+
-        '<b style="color:'+(got?"#63ff9b":"#dffcff")+'">'+a.n+'</b> '+(got?'<span style="color:#63ff9b">UNLOCKED</span>':'')+
-        '<div style="font-size:13px;opacity:.85">'+a.d+'</div>'+
-        '<div style="font-size:12px">REWARD: '+GEAR_NAME(a.g).toUpperCase()+' (HEAD GEAR)</div></div>';
+      const P={first:["kills",1],ten:["kills",10],cent:["kills",100],five:["kills",500],knifefan:["knife",25],blade:["kbest",5],ghost:["kbest",10],untouch:["nodbest",10],iron:["nodbest",25],od:["od",10],silent:["cr",10],sharp:["gun",50],laser:["w1",25],auto:["w2",25],long:["w6",25],boom:["w5",25],close:["close",3],curve:["deaths",10],hot:["hot",1],star:[null,19]}[a.id]||[null,1];
+      const have=got?P[1]:Math.min(P[1],P[0]?(ac[P[0]]|0):doneCount(S)),pc=Math.round(have/P[1]*100);
+      h+='<div class="achC'+(got?' got':'')+'"><div class="achT"><b>'+a.n+'</b><span>'+(got?'UNLOCKED':have+' / '+P[1])+'</span></div>'+
+        '<div class="achD">'+(a.d||"")+'</div><div class="achBar"><i style="width:'+pc+'%"></i></div>'+
+        '<div class="achR">REWARD: '+GEAR_NAME(a.g).toUpperCase()+' (HEAD GEAR)</div></div>';
     }
     h+='<button id="achClose" class="secondary" style="margin-top:14px">CLOSE</button>';
     ov.innerHTML=h;
@@ -10097,4 +10041,61 @@ add("pet",[
     const ground=getBotGroundHeight({x:pos.x,z:pos.z});
     const grounded=pos.y<=ground+.01&&bot.aiVy<=0;
     if(grounded&&Math.random()<delta*.35*(d.reaction>1?1:1.4)){bot.aiVy=JUMP;}
-    bot.aiVy
+    bot.aiVy-=GRAV*delta;
+    pos.y+=bot.aiVy*delta;
+    if(pos.y<=ground){pos.y=ground;bot.aiVy=0;}
+    /* fire when facing the player and in range: the shot itself goes through the learner's loadout */
+    if(Math.abs(diff)<.14&&dist<RANGE){enemyShoot(bot);}
+  }
+  updateBots=function(delta){
+    const ai=bots.filter(b=>b.isAI&&b.alive);
+    const slots=ai.map(b=>bots.indexOf(b));
+    for(let i=ai.length-1;i>=0;i--)bots.splice(slots[i],1);
+    try{_ub.call(this,delta);}finally{
+      for(let i=0;i<ai.length;i++)bots.splice(slots[i],0,ai[i]);
+    }
+    for(const b of ai){if(b.alive)(window.__aiTick2||aiTick)(b,delta);}
+  };
+})();
+</script>
+<script id="v269armory">
+/* v269: the AI learns the ARMORY like a player would: weapon, Overdrive, and one mod from each of the 3 slots.
+   Every choice is learned from real 1v1 round results (AI kills player = win). Mod numbers come from the real MODS table. */
+(function(){
+  const WEAPONS=[1,2,3,4,5,6,7];
+  const OD_DAMAGE=1.25, OD_FIRE=.5;
+  const NON1V1=new Set(['drip','quick','scav','pull','chain','pierce','shrap']);
+  const mods=()=>window.__GS_MODS||{};
+  function store(prof){
+    prof.records=prof.records||{};
+    const a=prof.records.armory=prof.records.armory||{};
+    a.weapons=a.weapons||{}; a.mods=a.mods||{};
+    return a;
+  }
+  function stat(obj,key){obj[key]=obj[key]||{plays:0,wins:0,wplays:0,wwins:0};return obj[key];}
+  function ucb(list,total){
+    let pick=list[0].key,best=-Infinity;
+    for(const x of list){
+      const score=x.s.plays===0?Infinity:(x.s.wwins/Math.max(1e-9,x.s.wplays))+Math.sqrt(2*Math.log(total)/x.s.plays);
+      if(score>best){best=score;pick=x.key;}
+    }
+    return pick;
+  }
+  function pickLoadout(prof){
+    const A=store(prof);
+    const arms=[];
+    for(const w of WEAPONS)for(const od of ["off","od"]){
+      const key=w+":"+od;
+      arms.push({key,s:stat(A.weapons,key)});
+    }
+    const total=arms.reduce((n,x)=>n+x.s.plays,0)+1;
+    const armKey=ucb(arms,total);
+    const [w,od]=armKey.split(":");
+    const M=mods()[w];
+    const picks=[];
+    for(let slot=0;M&&slot<3;slot++){
+      const all=M.s[slot].map((o,i)=>({key:w+":"+slot+":"+i,s:stat(A.mods,w+":"+slot+":"+i)}));
+      /* in a 1v1 the AI never picks a perk that needs a kill or a second target */
+      const ok=all.filter(x=>!NON1V1.has(M.s[slot][+x.key.split(":")[2]][5]));
+      const opts=ok.length?ok:all;
+      const t=opts.reduce((n,x)=>n+x.s.plays,
