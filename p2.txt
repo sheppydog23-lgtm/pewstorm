@@ -1,98 +1,4 @@
-teMine(pos,id,from){
-      const own=mines.filter(x=>x.from===from);
-      if(own.length>=M_LIVE){const o=own[0];mines.splice(mines.indexOf(o),1);scene.remove(o.m);}
-      addMine(pos[0],pos[1],pos[2],id,from);
-    },
-    remoteMineGone(id){
-      const i=mines.findIndex(x=>x.id===id);if(i<0)return;
-      scene.remove(mines[i].m);mines.splice(i,1);
-    },
-    remoteMineBoom(id){
-      const i=mines.findIndex(x=>x.id===id);if(i<0)return;
-      const m=mines[i];scene.remove(m.m);mines.splice(i,1);
-      boom(m.m.position.clone().add(new THREE.Vector3(0,.2,0)),0xff8c42,M_DMG,M_RAD,M_SELF,KB_M,m.from||null);
-    }};
-
-  function addMine(x,y,z,id,from){
-    const m=new THREE.Group();
-    m.add(new THREE.Mesh(mBase,baseMat));
-    const led=new THREE.Mesh(mDome,new THREE.MeshBasicMaterial({color:0xffd447,toneMapped:false}));led.position.y=.07;m.add(led);
-    m.position.set(x,y,z);
-    scene.add(m);try{window.__gunSkinWorld&&window.__gunSkinWorld(m,9,from);}catch(e){}
-    window.SFX&&SFX.mine(m.position);
-    mines.push({m,led,t:0,life:M_LIFE,id,from:from||null});
-  }
-
-  function placeMine(){
-    const own=mines.filter(x=>!x.from);
-    if(own.length>=M_LIVE){const o=own[0];mines.splice(mines.indexOf(o),1);scene.remove(o.m);if(GM.onMineGone)GM.onMineGone(o.id);}
-    const f=getShotDirection();f.y=0;if(f.lengthSq()<1e-4)f.set(0,0,-1);f.normalize();
-    const x=camera.position.x+f.x*1.6,z=camera.position.z+f.z*1.6;
-    const gy=getGroundHeight({x,y:camera.position.y,z});
-    const id=Math.random().toString(36).slice(2,9);
-    addMine(x,gy+.08,z,id,null);
-    if(GM.onMine)GM.onMine([x,gy+.08,z],id);
-  }
-
-  addEventListener("keydown",e=>{
-    if(waitingForBind||!started||gameOver||paused||e.repeat)return;
-    if(e.code===settings.keybinds.grenade)switchWeapon(8);
-    if(e.code===settings.keybinds.mine)switchWeapon(9);
-  });
-
-  /* left click with weapon 8 / 9 equipped */
-  const _shootGM=shoot;
-  shoot=function(){
-    if(weaponIndex!==8&&weaponIndex!==9)return _shootGM();
-    if(!started||paused||gameOver||reloading)return;
-    const w=weapons[weaponIndex],now=performance.now();
-    if(now-lastShot<w.fireRate)return;
-    if(w.ammo<=0){mouseDown=false;return;}          /* empty: wait for the recharge, no reload */
-    lastShot=now;w.ammo--;mouseDown=false;      /* one throw / mine per click */
-    if(weaponIndex===8)throwGrenade();else placeMine();
-    updateHUD();
-  };
-
-  /* no reload for these two (R does nothing) */
-  const _reloadGM=reload;
-  reload=function(){if(weaponIndex===8||weaponIndex===9)return;_reloadGM();};
-
-  /* first-person models */
-  const _uwmGM=updateWeaponModel;
-  updateWeaponModel=function(){
-    if(weaponIndex!==8&&weaponIndex!==9)return _uwmGM();
-    if(!weaponGroup)return;
-    while(weaponGroup.children.length)weaponGroup.remove(weaponGroup.children[0]);
-    weaponGroup.position.set(0,0,0);weaponGroup.rotation.set(0,0,0);
-    const dark=new THREE.MeshStandardMaterial({color:0x171a24,roughness:.7,metalness:.4});
-    const hand=new THREE.Mesh(new THREE.BoxGeometry(.2,.16,.42),dark);hand.position.set(.36,-.44,-.62);hand.rotation.x=-.25;
-    weaponGroup.add(hand);
-    if(weaponIndex===8){
-      const body=new THREE.Mesh(new THREE.SphereGeometry(.15,14,12),new THREE.MeshBasicMaterial({color:0x63ff9b,toneMapped:false}));
-      body.position.set(.36,-.27,-.78);
-      const ring=new THREE.Mesh(new THREE.TorusGeometry(.11,.02,6,14),new THREE.MeshBasicMaterial({color:0xcfd8e3,toneMapped:false}));
-      ring.position.set(.36,-.1,-.78);ring.rotation.x=Math.PI/2;
-      const band=new THREE.Mesh(new THREE.TorusGeometry(.152,.018,6,18),dark);band.position.copy(body.position);band.rotation.x=Math.PI/2;
-      weaponGroup.add(body,ring,band);
-    }else{
-      const base=new THREE.Mesh(new THREE.CylinderGeometry(.22,.26,.07,16),new THREE.MeshStandardMaterial({color:0x2b3340,roughness:.6,metalness:.6}));
-      base.position.set(.36,-.3,-.8);base.rotation.x=.45;
-      const led=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8,0,Math.PI*2,0,Math.PI/2),new THREE.MeshBasicMaterial({color:0xffd447,toneMapped:false}));
-      led.position.set(.36,-.265,-.815);led.rotation.x=.45;
-      weaponGroup.add(base,led);
-    }
-  };
-
-  function updateGrenades(d){
-    for(let i=grenades.length-1;i>=0;i--){
-      const g=grenades[i],p=g.m.position,prev=p.clone();
-      g.v.y-=G_GRAV*d;
-      p.addScaledVector(g.v,d);
-      g.m.rotation.x+=g.spin.x*d;g.m.rotation.z+=g.spin.z*d;
-      /* walls / crates: raycast along the move and bounce */
-      const mv=p.clone().sub(prev),dist=mv.length();
-      if(dist>0){
-        raycaster.set(prev,mv.clone().normalize());raycaster.far=dist+.25;
+rev,mv.clone().normalize());raycaster.far=dist+.25;
         const h=raycaster.intersectObjects(blockerMeshes,false)[0];
         if(h&&h.face){
           const n=h.face.normal.clone().transformDirection(h.object.matrixWorld);
@@ -7686,11 +7592,22 @@ function init(bot){
     head:[pick(0,2.85,0),pick(0,3.22,0),pick(0,2.87,-.45),pick(-.18,2.9,-.47),pick(.18,2.9,-.47),bot.headHitbox].filter(Boolean).map(B),
     arms:[B(bot.leftArmPivot),B(bot.rightArmPivot)],gun:B(bot.gunPivot),
     legL:B(bot.leftLeg),legR:B(bot.rightLeg),knL:B(bot.kneeLeft),knR:B(bot.kneeRight),
-    eye:(pick(-.18,2.9,-.47)||{}).material,core:(pick(0,1.82,-.52)||{}).material};
+    eye:(pick(-.18,2.9,-.47)||{}).material,core:(pick(0,1.82,-.52)||{}).material,lowL:[],lowR:[]};
+}
+function initRest(bot,A){
+  const known=new Set([...A.torso,...A.head].map(e=>e.p).concat([bot.leftArmPivot,bot.rightArmPivot,bot.leftLeg,bot.rightLeg,bot.kneeLeft,bot.kneeRight,bot.headHitbox,bot.bodyHitbox,bot.gunPivot]));
+  for(const c of bot.group.children){
+    if(known.has(c)||c.userData.noLean)continue;
+    let r="t";try{r=window.__botRegion?__botRegion(c):"t";}catch(e){}
+    if(c.isGroup&&!c.geometry){const b=new T.Box3().setFromObject(c),v=new T.Vector3();b.getCenter(v);c.parent.worldToLocal(v);r=v.y>=2.5?"h":v.y>=1.05?"t":(v.x<0?"l":"r");}
+    (r==="h"?A.head:r==="t"?A.torso:r==="l"?A.lowL:A.lowR).push(B(c));
+  }
+  A.rest=bot.group.children.length;
 }
 function leg(e,hip,ang,knee){if(!e)return;V.copy(e.pos).sub(hip);E.set(ang,0,0);QL.setFromEuler(E);V.applyQuaternion(QL).add(hip);e.p.position.copy(V);e.p.rotation.x=knee?ang*1.15:ang;}
 function botAnim(bot,dt){
   const A=bot.__an||(bot.__an=init(bot));
+  if(A.rest!==bot.group.children.length)initRest(bot,A);
   dt=cl(dt||.016,.001,.05);A.t+=dt;bot.walkTime+=dt;
   const g=bot.group,pos=g.position,vx=(pos.x-A.px)/dt,vz=(pos.z-A.pz)/dt;A.px=pos.x;A.pz=pos.z;
   const sn=Math.sin(g.rotation.y),cs=Math.cos(g.rotation.y),k=1-Math.exp(-dt*8);
@@ -7717,6 +7634,7 @@ function botAnim(bot,dt){
   if(A.gun){const e=A.gun;e.p.position.copy(e.pos).sub(TP).applyQuaternion(QT).add(TP);e.p.position.y+=dy;e.p.position.z+=A.kick*.28;}
   const amp=.78*Math.min(1,mv*1.1)*(side?.7:1),idle=Math.sin(A.t*1.2)*.04,lm=hp<.35?.5:1;
   leg(A.legL,HL,s*amp*lm+idle,0);leg(A.legR,HR,-s*amp-idle,0);leg(A.knL,HL,s*amp*lm+idle,1);leg(A.knR,HR,-s*amp-idle,1);
+  for(const e of A.lowL)leg(e,HL,s*amp*lm+idle,0);for(const e of A.lowR)leg(e,HR,-s*amp-idle,0);
   if(A.eye)A.eye.emissiveIntensity=hp<.35&&Math.random()<.1?.5:(m==="attack"?5.2:m==="search"?2.4+Math.sin(A.t*13)*1.2:3.8)+A.kick*3;
   if(A.core)A.core.emissiveIntensity=2.5+Math.sin(A.t*(3+(1-hp)*10))*(1.1+(1-hp))+A.kick*3+A.fl*3;
   if(hp<.35){A.spark-=dt;if(A.spark<=0){A.spark=rnd(.25,.7);try{createBurst(new T.Vector3(pos.x,pos.y+2.2,pos.z),0xffd24a,4,.35);}catch(e){}}}
@@ -9088,4 +9006,141 @@ updateProjectiles=function(d){
 /* ===== v129: better scalper/bot model, a boss that looks the part, and 5 new single-player modes ===== */
 (function(){
 /* ---------- A. regular bot model: crest, cheek guards, pauldrons + spikes, abs, belt, jetpack, gauntlets, boots ----------
-   All accessories are baked into 6 SHARED vertex-colour geometries (built once), so 100 bots still cost only 6 extra d
+   All accessories are baked into 6 SHARED vertex-colour geometries (built once), so 100 bots still cost only 6 extra draw calls each. */
+const U={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,10),cone:new THREE.ConeGeometry(1,1,8),sph:new THREE.SphereGeometry(1,8,6)};
+function builder(){
+  const pos=[],nor=[],col=[];
+  return{
+    add(g,x,y,z,sx,sy,sz,rx,ry,rz,c){
+      const q=g.index?g.toNonIndexed():g.clone();
+      q.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),new THREE.Vector3(sx,sy,sz)));
+      const n=q.attributes.position.count,cc=new THREE.Color(c),ca=new Float32Array(n*3);
+      for(let i=0;i<n;i++){ca[i*3]=cc.r;ca[i*3+1]=cc.g;ca[i*3+2]=cc.b;}
+      pos.push(q.attributes.position.array.slice());nor.push(q.attributes.normal.array.slice());col.push(ca);q.dispose();
+    },
+    build(){
+      const cat=a=>{let t=0;for(const e of a)t+=e.length;const o=new Float32Array(t);let k=0;for(const e of a){o.set(e,k);k+=e.length;}return o;};
+      const bg=new THREE.BufferGeometry();
+      bg.setAttribute("position",new THREE.BufferAttribute(cat(pos),3));bg.setAttribute("normal",new THREE.BufferAttribute(cat(nor),3));bg.setAttribute("color",new THREE.BufferAttribute(cat(col),3));
+      bg.computeBoundingSphere();try{keepGeo(bg);}catch(e){}return bg;
+    }
+  };
+}
+let KIT=null;
+function kit(){
+  if(KIT)return KIT;
+  const B=U.box,C=U.cyl,K=U.cone,S=U.sph,navy=0x243b52,dark=0x1a1020,plum=0x301838,pink=0xff4e86,gold=0xffcf4a,steel=0x3b4656;
+  const body=builder(),glow=builder(),arm=builder(),leg=builder();
+  /* head */
+  body.add(B,0,3.45,.04,.12,.4,.74,0,0,0,pink);
+  for(const s of[-1,1])body.add(B,s*.47,2.82,-.04,.1,.36,.52,0,0,0,navy);
+  body.add(B,0,2.58,-.4,.52,.16,.14,0,0,0,dark);
+  body.add(C,0,2.5,0,.17,.3,.17,0,0,0,dark);
+  body.add(C,.32,3.6,.18,.03,.8,.03,0,0,0,0xcfd8e3);
+  /* shoulders: pauldron plates and gold spikes */
+  for(const s of[-1,1]){
+    body.add(B,s*.74,2.45,-.02,.55,.13,.62,0,0,-s*.35,navy);
+    body.add(K,s*.92,2.64,-.02,.1,.34,.1,0,0,-s*.9,gold);
+    body.add(K,s*.8,2.62,.2,.08,.26,.08,.5,0,0,gold);
+    body.add(B,s*.4,.8,0,.4,.3,.5,0,0,s*.15,navy);
+  }
+  /* torso: top trim, abs, belt */
+  body.add(B,0,2.25,-.02,1.12,.06,1.02,0,0,0,gold);
+  for(let i=0;i<3;i++)body.add(B,0,1.45-i*.15,0,.9,.09,.92,0,0,0,plum);
+  body.add(B,0,1,0,1.3,.14,.96,0,0,0,dark);
+  /* jetpack */
+  body.add(B,0,1.9,.64,.9,.9,.34,0,0,0,dark);body.add(B,0,2.4,.66,.7,.08,.3,0,0,0,steel);
+  for(const s of[-1,1])body.add(C,s*.32,1.35,.66,.2,.55,.2,0,0,0,steel);
+  /* glowing bits */
+  for(const s of[-1,1]){glow.add(B,s*.3,1.8,-.53,.05,.55,.04,0,0,0,pink);glow.add(C,s*.32,1.06,.66,.13,.08,.13,0,0,0,0xff9b27);glow.add(B,s*.35,.78,-.47,.12,.06,.04,0,0,0,0xffe95e);}
+  glow.add(B,0,1,-.5,.22,.12,.05,0,0,0,0xffe95e);glow.add(S,.32,4.02,.18,.08,.08,.08,0,0,0,0xff245f);
+  glow.add(B,0,3.5,.04,.04,.3,.6,0,0,0,0xffe95e);
+  /* arms (local to the shoulder pivot; the arm points toward -z) */
+  arm.add(S,0,0,-.55,.2,.2,.2,0,0,0,navy);arm.add(B,0,0,-1.08,.36,.36,.16,0,0,0,navy);arm.add(B,0,.2,-1.08,.38,.06,.2,0,0,0,gold);arm.add(B,0,0,-1.27,.26,.26,.24,0,0,0,dark);
+  /* legs (local to the leg mesh) */
+  leg.add(B,0,-.5,-.12,.5,.24,.72,0,0,0,dark);leg.add(B,0,-.45,-.5,.46,.12,.2,0,0,0,gold);leg.add(B,0,.45,-.01,.46,.4,.5,0,0,0,navy);
+  leg.add(B,.21,0,-.23,.05,.7,.05,0,0,0,pink);leg.add(B,0,-.05,.27,.38,.46,.14,0,0,0,plum);
+  KIT={
+    body:body.build(),glow:glow.build(),arm:arm.build(),leg:leg.build(),
+    solid:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.45,metalness:.6}),
+    limb:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.45,metalness:.55,emissive:0x1a0610,emissiveIntensity:1}),
+    lit:new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false})
+  };
+  return KIT;
+}
+const _cbD=createBot;
+createBot=function(){
+  const b=_cbD.apply(this,arguments);
+  try{
+    const k=kit();
+    b.group.add(new THREE.Mesh(k.body,k.solid),new THREE.Mesh(k.glow,k.lit));
+    b.leftArmPivot.add(new THREE.Mesh(k.arm,k.limb));b.rightArmPivot.add(new THREE.Mesh(k.arm,k.limb));
+    b.leftLeg.add(new THREE.Mesh(k.leg,k.solid));b.rightLeg.add(new THREE.Mesh(k.leg,k.solid));
+  }catch(e){console.warn("bot model",e);}
+  return b;
+};
+
+/* ---------- B. the Head Scalper: crown, gold pauldrons, cape, orbiting card halo, aura rings, burning eyes, own light ---------- */
+window.scBossStyle=function(bo){
+  const g=bo.group,gold=new THREE.MeshStandardMaterial({color:0xffcf4a,roughness:.25,metalness:.95,emissive:0x7a4a00,emissiveIntensity:.9});
+  const fx=SC.bossFx=[];
+  /* crown */
+  for(let i=0;i<9;i++){const a=i/9*Math.PI*2,m=new THREE.Mesh(U.cone,gold);m.scale.set(.09,i%2?.34:.5,.09);m.position.set(Math.cos(a)*.4,3.42+(i%2?.17:.25),Math.sin(a)*.4);g.add(m);}
+  const band=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.12,18,1,true),gold);band.position.set(0,3.3,0);g.add(band);
+  /* pauldrons */
+  for(const s of[-1,1]){
+    const p=new THREE.Mesh(new THREE.SphereGeometry(.5,12,8),gold);p.scale.set(1,.6,1);p.position.set(s*.78,2.38,-.02);g.add(p);
+    for(let i=0;i<4;i++){const a=-.9+i*.6,c=new THREE.Mesh(U.cone,gold);c.scale.set(.08,.36,.08);c.position.set(s*(.82+Math.cos(a)*.18),2.62,Math.sin(a)*.34);c.rotation.z=-s*.5;g.add(c);}
+  }
+  /* chest plate + glowing emblem */
+  const plate=new THREE.Mesh(new THREE.BoxGeometry(1.0,.86,.1),gold);plate.position.set(0,1.8,-.55);g.add(plate);
+  const emb=new THREE.Mesh(new THREE.OctahedronGeometry(.2),new THREE.MeshBasicMaterial({color:0xff42e6,toneMapped:false}));emb.position.set(0,1.8,-.64);g.add(emb);fx.push({m:emb,ry:2.5});
+  /* cape */
+  const cape=new THREE.Mesh(new THREE.BoxGeometry(1.5,2.3,.05),new THREE.MeshStandardMaterial({color:0x5a0f2a,roughness:.7,emissive:0x2a0414,emissiveIntensity:1,side:THREE.DoubleSide}));cape.position.set(0,1.55,.62);cape.rotation.x=.09;g.add(cape);
+  const trim=new THREE.Mesh(new THREE.BoxGeometry(1.56,.1,.09),gold);trim.position.set(0,.43,.66);g.add(trim);
+  /* card halo behind his back */
+  const halo=new THREE.Group();halo.position.set(0,2.5,1.1);g.add(halo);
+  const cm=new THREE.MeshBasicMaterial({map:scCardTex(),toneMapped:false,side:THREE.DoubleSide});
+  for(let i=0;i<9;i++){const a=i/9*Math.PI*2,c=new THREE.Mesh(new THREE.PlaneGeometry(.7,.98),cm);c.position.set(Math.cos(a)*2,Math.sin(a)*2,0);c.rotation.z=a-Math.PI/2;halo.add(c);}
+  fx.push({m:halo,rz:.7});
+  /* aura rings + ground glow */
+  for(const[r,y,c,sp]of[[1.7,.15,0xff42e6,1.6],[2.2,.55,0xffd447,-1.1]]){const t=new THREE.Mesh(new THREE.TorusGeometry(r,.035,6,48),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.85,toneMapped:false,blending:THREE.AdditiveBlending}));t.rotation.x=Math.PI/2;t.position.y=y;g.add(t);fx.push({m:t,ry:sp,tilt:1});}
+  const gd=new THREE.Mesh(new THREE.CircleGeometry(2.6,32),new THREE.MeshBasicMaterial({color:0xff42e6,transparent:true,opacity:.28,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending}));gd.rotation.x=-Math.PI/2;gd.position.y=.05;g.add(gd);fx.push({m:gd,pulse:1});
+  /* burning eyes + his own light */
+  for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.1,8,8),new THREE.MeshBasicMaterial({color:0xff2d4d,toneMapped:false}));e.position.set(s*.2,2.9,-.5);g.add(e);}
+  const L=new THREE.PointLight(0xff42e6,2.4,34);L.position.set(0,3,-1);g.add(L);
+};
+/* animate the boss extras (called every frame by the scalper update) */
+window.scBossFxStep=function(d,t){
+  if(!SC.bossFx)return;
+  for(const f of SC.bossFx){
+    if(f.ry)f.m.rotation.y+=f.ry*d;if(f.rz)f.m.rotation.z+=f.rz*d;
+    if(f.pulse)f.m.material.opacity=.2+.14*Math.sin(t*4);
+    if(f.tilt)f.m.rotation.x=Math.PI/2+.12*Math.sin(t*2+f.ry);
+  }
+};
+
+/* ---------- C. five new single-player modes ---------- */
+Object.assign(MODES,{blood:"BLOOD RUSH",swarm:"SWARM",giants:"GIANT SLAYER",stormhunt:"STORM HUNT",blackout:"BLACKOUT"});
+const CFG={
+  blood:{target:20,hint:"BLOOD RUSH: YOUR HP DRAINS - KILLS HEAL YOU - 20 KILLS"},
+  swarm:{target:40,hint:"SWARM: 40 FRAGILE SCALPERS - THEY KEEP COMING"},
+  giants:{target:3,hint:"GIANT SLAYER: TAKE DOWN 3 GIANTS"},
+  stormhunt:{target:15,hint:"STORM HUNT: BOTS AND METEORS - 15 KILLS"},
+  blackout:{target:20,hint:"BLACKOUT: YOU CAN BARELY SEE - 20 KILLS"}
+};
+function giant(S){
+  const n=S.gk,bo=createBot();bo.health*=6+n*2;bo.maxHealth=bo.health;bo.speed*=.85;
+  const s=randSpot(35);bo.group.position.set(s.x,getBotGroundHeight({x:s.x,z:s.z}),s.z);bo.group.scale.setScalar(2.4);
+  bots.push(bo);scene.add(bo.group);S.cur=bo;banner("GIANT "+(n+1)+" OF 3",1600);
+}
+const INIT={
+  blood(S){spawnExtraBots(7,38);S.last=0;},
+  swarm(S){spawnExtraBots(22,28,.3);},
+  giants(S){S.gk=0;spawnExtraBots(2,34);giant(S);},
+  stormhunt(S){S.meteors=[];S.spawnT=2;S.hits=0;S.mrPh=0;spawnExtraBots(6,38);},
+  blackout(S){S.dk=6;S.off=0;spawnExtraBots(8,38);}
+};
+const UPD={
+  blood(S,d){
+    cleanupDead

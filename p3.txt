@@ -1,141 +1,4 @@
-raw calls each. */
-const U={box:new THREE.BoxGeometry(1,1,1),cyl:new THREE.CylinderGeometry(1,1,1,10),cone:new THREE.ConeGeometry(1,1,8),sph:new THREE.SphereGeometry(1,8,6)};
-function builder(){
-  const pos=[],nor=[],col=[];
-  return{
-    add(g,x,y,z,sx,sy,sz,rx,ry,rz,c){
-      const q=g.index?g.toNonIndexed():g.clone();
-      q.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)),new THREE.Vector3(sx,sy,sz)));
-      const n=q.attributes.position.count,cc=new THREE.Color(c),ca=new Float32Array(n*3);
-      for(let i=0;i<n;i++){ca[i*3]=cc.r;ca[i*3+1]=cc.g;ca[i*3+2]=cc.b;}
-      pos.push(q.attributes.position.array.slice());nor.push(q.attributes.normal.array.slice());col.push(ca);q.dispose();
-    },
-    build(){
-      const cat=a=>{let t=0;for(const e of a)t+=e.length;const o=new Float32Array(t);let k=0;for(const e of a){o.set(e,k);k+=e.length;}return o;};
-      const bg=new THREE.BufferGeometry();
-      bg.setAttribute("position",new THREE.BufferAttribute(cat(pos),3));bg.setAttribute("normal",new THREE.BufferAttribute(cat(nor),3));bg.setAttribute("color",new THREE.BufferAttribute(cat(col),3));
-      bg.computeBoundingSphere();try{keepGeo(bg);}catch(e){}return bg;
-    }
-  };
-}
-let KIT=null;
-function kit(){
-  if(KIT)return KIT;
-  const B=U.box,C=U.cyl,K=U.cone,S=U.sph,navy=0x243b52,dark=0x1a1020,plum=0x301838,pink=0xff4e86,gold=0xffcf4a,steel=0x3b4656;
-  const body=builder(),glow=builder(),arm=builder(),leg=builder();
-  /* head */
-  body.add(B,0,3.45,.04,.12,.4,.74,0,0,0,pink);
-  for(const s of[-1,1])body.add(B,s*.47,2.82,-.04,.1,.36,.52,0,0,0,navy);
-  body.add(B,0,2.58,-.4,.52,.16,.14,0,0,0,dark);
-  body.add(C,0,2.5,0,.17,.3,.17,0,0,0,dark);
-  body.add(C,.32,3.6,.18,.03,.8,.03,0,0,0,0xcfd8e3);
-  /* shoulders: pauldron plates and gold spikes */
-  for(const s of[-1,1]){
-    body.add(B,s*.74,2.45,-.02,.55,.13,.62,0,0,-s*.35,navy);
-    body.add(K,s*.92,2.64,-.02,.1,.34,.1,0,0,-s*.9,gold);
-    body.add(K,s*.8,2.62,.2,.08,.26,.08,.5,0,0,gold);
-    body.add(B,s*.4,.8,0,.4,.3,.5,0,0,s*.15,navy);
-  }
-  /* torso: top trim, abs, belt */
-  body.add(B,0,2.25,-.02,1.12,.06,1.02,0,0,0,gold);
-  for(let i=0;i<3;i++)body.add(B,0,1.45-i*.15,0,.9,.09,.92,0,0,0,plum);
-  body.add(B,0,1,0,1.3,.14,.96,0,0,0,dark);
-  /* jetpack */
-  body.add(B,0,1.9,.64,.9,.9,.34,0,0,0,dark);body.add(B,0,2.4,.66,.7,.08,.3,0,0,0,steel);
-  for(const s of[-1,1])body.add(C,s*.32,1.35,.66,.2,.55,.2,0,0,0,steel);
-  /* glowing bits */
-  for(const s of[-1,1]){glow.add(B,s*.3,1.8,-.53,.05,.55,.04,0,0,0,pink);glow.add(C,s*.32,1.06,.66,.13,.08,.13,0,0,0,0xff9b27);glow.add(B,s*.35,.78,-.47,.12,.06,.04,0,0,0,0xffe95e);}
-  glow.add(B,0,1,-.5,.22,.12,.05,0,0,0,0xffe95e);glow.add(S,.32,4.02,.18,.08,.08,.08,0,0,0,0xff245f);
-  glow.add(B,0,3.5,.04,.04,.3,.6,0,0,0,0xffe95e);
-  /* arms (local to the shoulder pivot; the arm points toward -z) */
-  arm.add(S,0,0,-.55,.2,.2,.2,0,0,0,navy);arm.add(B,0,0,-1.08,.36,.36,.16,0,0,0,navy);arm.add(B,0,.2,-1.08,.38,.06,.2,0,0,0,gold);arm.add(B,0,0,-1.27,.26,.26,.24,0,0,0,dark);
-  /* legs (local to the leg mesh) */
-  leg.add(B,0,-.5,-.12,.5,.24,.72,0,0,0,dark);leg.add(B,0,-.45,-.5,.46,.12,.2,0,0,0,gold);leg.add(B,0,.45,-.01,.46,.4,.5,0,0,0,navy);
-  leg.add(B,.21,0,-.23,.05,.7,.05,0,0,0,pink);leg.add(B,0,-.05,.27,.38,.46,.14,0,0,0,plum);
-  KIT={
-    body:body.build(),glow:glow.build(),arm:arm.build(),leg:leg.build(),
-    solid:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.45,metalness:.6}),
-    limb:new THREE.MeshStandardMaterial({vertexColors:true,roughness:.45,metalness:.55,emissive:0x1a0610,emissiveIntensity:1}),
-    lit:new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false})
-  };
-  return KIT;
-}
-const _cbD=createBot;
-createBot=function(){
-  const b=_cbD.apply(this,arguments);
-  try{
-    const k=kit();
-    b.group.add(new THREE.Mesh(k.body,k.solid),new THREE.Mesh(k.glow,k.lit));
-    b.leftArmPivot.add(new THREE.Mesh(k.arm,k.limb));b.rightArmPivot.add(new THREE.Mesh(k.arm,k.limb));
-    b.leftLeg.add(new THREE.Mesh(k.leg,k.solid));b.rightLeg.add(new THREE.Mesh(k.leg,k.solid));
-  }catch(e){console.warn("bot model",e);}
-  return b;
-};
-
-/* ---------- B. the Head Scalper: crown, gold pauldrons, cape, orbiting card halo, aura rings, burning eyes, own light ---------- */
-window.scBossStyle=function(bo){
-  const g=bo.group,gold=new THREE.MeshStandardMaterial({color:0xffcf4a,roughness:.25,metalness:.95,emissive:0x7a4a00,emissiveIntensity:.9});
-  const fx=SC.bossFx=[];
-  /* crown */
-  for(let i=0;i<9;i++){const a=i/9*Math.PI*2,m=new THREE.Mesh(U.cone,gold);m.scale.set(.09,i%2?.34:.5,.09);m.position.set(Math.cos(a)*.4,3.42+(i%2?.17:.25),Math.sin(a)*.4);g.add(m);}
-  const band=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.12,18,1,true),gold);band.position.set(0,3.3,0);g.add(band);
-  /* pauldrons */
-  for(const s of[-1,1]){
-    const p=new THREE.Mesh(new THREE.SphereGeometry(.5,12,8),gold);p.scale.set(1,.6,1);p.position.set(s*.78,2.38,-.02);g.add(p);
-    for(let i=0;i<4;i++){const a=-.9+i*.6,c=new THREE.Mesh(U.cone,gold);c.scale.set(.08,.36,.08);c.position.set(s*(.82+Math.cos(a)*.18),2.62,Math.sin(a)*.34);c.rotation.z=-s*.5;g.add(c);}
-  }
-  /* chest plate + glowing emblem */
-  const plate=new THREE.Mesh(new THREE.BoxGeometry(1.0,.86,.1),gold);plate.position.set(0,1.8,-.55);g.add(plate);
-  const emb=new THREE.Mesh(new THREE.OctahedronGeometry(.2),new THREE.MeshBasicMaterial({color:0xff42e6,toneMapped:false}));emb.position.set(0,1.8,-.64);g.add(emb);fx.push({m:emb,ry:2.5});
-  /* cape */
-  const cape=new THREE.Mesh(new THREE.BoxGeometry(1.5,2.3,.05),new THREE.MeshStandardMaterial({color:0x5a0f2a,roughness:.7,emissive:0x2a0414,emissiveIntensity:1,side:THREE.DoubleSide}));cape.position.set(0,1.55,.62);cape.rotation.x=.09;g.add(cape);
-  const trim=new THREE.Mesh(new THREE.BoxGeometry(1.56,.1,.09),gold);trim.position.set(0,.43,.66);g.add(trim);
-  /* card halo behind his back */
-  const halo=new THREE.Group();halo.position.set(0,2.5,1.1);g.add(halo);
-  const cm=new THREE.MeshBasicMaterial({map:scCardTex(),toneMapped:false,side:THREE.DoubleSide});
-  for(let i=0;i<9;i++){const a=i/9*Math.PI*2,c=new THREE.Mesh(new THREE.PlaneGeometry(.7,.98),cm);c.position.set(Math.cos(a)*2,Math.sin(a)*2,0);c.rotation.z=a-Math.PI/2;halo.add(c);}
-  fx.push({m:halo,rz:.7});
-  /* aura rings + ground glow */
-  for(const[r,y,c,sp]of[[1.7,.15,0xff42e6,1.6],[2.2,.55,0xffd447,-1.1]]){const t=new THREE.Mesh(new THREE.TorusGeometry(r,.035,6,48),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.85,toneMapped:false,blending:THREE.AdditiveBlending}));t.rotation.x=Math.PI/2;t.position.y=y;g.add(t);fx.push({m:t,ry:sp,tilt:1});}
-  const gd=new THREE.Mesh(new THREE.CircleGeometry(2.6,32),new THREE.MeshBasicMaterial({color:0xff42e6,transparent:true,opacity:.28,depthWrite:false,toneMapped:false,blending:THREE.AdditiveBlending}));gd.rotation.x=-Math.PI/2;gd.position.y=.05;g.add(gd);fx.push({m:gd,pulse:1});
-  /* burning eyes + his own light */
-  for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.1,8,8),new THREE.MeshBasicMaterial({color:0xff2d4d,toneMapped:false}));e.position.set(s*.2,2.9,-.5);g.add(e);}
-  const L=new THREE.PointLight(0xff42e6,2.4,34);L.position.set(0,3,-1);g.add(L);
-};
-/* animate the boss extras (called every frame by the scalper update) */
-window.scBossFxStep=function(d,t){
-  if(!SC.bossFx)return;
-  for(const f of SC.bossFx){
-    if(f.ry)f.m.rotation.y+=f.ry*d;if(f.rz)f.m.rotation.z+=f.rz*d;
-    if(f.pulse)f.m.material.opacity=.2+.14*Math.sin(t*4);
-    if(f.tilt)f.m.rotation.x=Math.PI/2+.12*Math.sin(t*2+f.ry);
-  }
-};
-
-/* ---------- C. five new single-player modes ---------- */
-Object.assign(MODES,{blood:"BLOOD RUSH",swarm:"SWARM",giants:"GIANT SLAYER",stormhunt:"STORM HUNT",blackout:"BLACKOUT"});
-const CFG={
-  blood:{target:20,hint:"BLOOD RUSH: YOUR HP DRAINS - KILLS HEAL YOU - 20 KILLS"},
-  swarm:{target:40,hint:"SWARM: 40 FRAGILE SCALPERS - THEY KEEP COMING"},
-  giants:{target:3,hint:"GIANT SLAYER: TAKE DOWN 3 GIANTS"},
-  stormhunt:{target:15,hint:"STORM HUNT: BOTS AND METEORS - 15 KILLS"},
-  blackout:{target:20,hint:"BLACKOUT: YOU CAN BARELY SEE - 20 KILLS"}
-};
-function giant(S){
-  const n=S.gk,bo=createBot();bo.health*=6+n*2;bo.maxHealth=bo.health;bo.speed*=.85;
-  const s=randSpot(35);bo.group.position.set(s.x,getBotGroundHeight({x:s.x,z:s.z}),s.z);bo.group.scale.setScalar(2.4);
-  bots.push(bo);scene.add(bo.group);S.cur=bo;banner("GIANT "+(n+1)+" OF 3",1600);
-}
-const INIT={
-  blood(S){spawnExtraBots(7,38);S.last=0;},
-  swarm(S){spawnExtraBots(22,28,.3);},
-  giants(S){S.gk=0;spawnExtraBots(2,34);giant(S);},
-  stormhunt(S){S.meteors=[];S.spawnT=2;S.hits=0;S.mrPh=0;spawnExtraBots(6,38);},
-  blackout(S){S.dk=6;S.off=0;spawnExtraBots(8,38);}
-};
-const UPD={
-  blood(S,d){
-    cleanupDead();if(bots.length<6)spawnExtraBots(3,38);
+();if(bots.length<6)spawnExtraBots(3,38);
     const k=score-S.last;if(k>0){health=Math.min(hpMax,health+15*k);S.last=score;}
     health-=3.2*d;
     if(health<=0){health=0;updateHUD();endGame(false);}
@@ -1377,6 +1240,17 @@ function hint(a){
 function welcome(){
   if(LS.get("wpCmSeen")||$("cmWelcome"))return;
   const w=document.createElement("div");w.id="cmWelcome";
+  if(window.__wpMobile){
+    w.innerHTML='<div class="box"><h2>WELCOME TO THE MAP MAKER</h2><div style="font-size:13px">Build your own map. You fly around an empty arena and place pieces.</div><ol>'
+      +'<li><b>Left stick</b> flies you around. <b>Drag</b> anywhere else to look.</li><li><b>&#9650; UP</b> and <b>&#9660; DOWN</b> change your height.</li>'
+      +'<li><b>Tap a slot</b> in the bar to pick a piece, then <b>&#10010; PLACE</b>. The green ghost shows where it goes.</li>'
+      +'<li><b>&#10006; DELETE</b> removes what you aim at, <b>&#10227; ROTATE</b> turns it, <b>&#8644; MIRROR</b> copies to the other side.</li>'
+      +'<li><b>&#9776; MENU</b> has every piece, paint, weather and saving. <b>&#9654; TEST</b> plays your map.</li></ol>'
+      +'<button id="cmWelcomeGo">GOT IT - START BUILDING</button></div>';
+    document.body.appendChild(w);
+    w.querySelector("#cmWelcomeGo").addEventListener("click",e=>{e.stopPropagation();LS.set("wpCmSeen","1");w.remove();});
+    return;
+  }
   w.innerHTML='<div class="box"><h2>WELCOME TO CREATIVE</h2><div style="font-size:14px">Build your own map. You fly around an empty arena and place blocks, walls and stairs.</div><ol><li><b>Fly</b> with <b>WASD</b>, <b>SPACE</b> to go up, <b>Z</b> to go down.</li><li><b>Pick a piece</b> from the bar at the bottom: press <b>1-9</b> or scroll.</li><li><b>LEFT-CLICK</b> to place it (the green ghost shows where). <b>RIGHT-CLICK</b> removes one. <b>R</b> turns it.</li><li>Press <b>M</b> any time for the menu: more pieces, colours, weather, and <b>TEST PLAY</b> to test your map against bots.</li></ol><div style="font-size:12px;color:#8fc4d6;margin-bottom:12px">Attacks and abilities are switched off here, but <b>Deflect</b> still works. Press <b>H</b> to hide the help text.</div><button id="cmWelcomeGo">GOT IT - START BUILDING</button></div>';
   document.body.appendChild(w);
   w.addEventListener("mousedown",e=>e.stopPropagation(),true);
@@ -1596,6 +1470,9 @@ launch.addEventListener("click",e=>{
   tb("cmtMenu","&#9776;","MENU",8,"left:50%;margin-left:5vh;top:calc(6px + "+SA("top")+");",toggleMenu);
   tb("cmtView","&#128065;","VIEW",8,"left:50%;margin-left:14vh;top:calc(6px + "+SA("top")+");",toggleView);
   tb("cmtUndo","&#8630;","UNDO",8,"left:50%;margin-left:23vh;top:calc(6px + "+SA("top")+");",undo);
+  tb("cmtRedo","&#8631;","REDO",8,"left:50%;margin-left:32vh;top:calc(6px + "+SA("top")+");",redo);
+  tb("cmtMir","&#8644;","MIRROR",9.5,RT(2),cycleMir);
+  tb("cmtTest","&#9654;","TEST",8,"left:50%;margin-left:41vh;top:calc(6px + "+SA("top")+");",()=>{try{testPlay();}catch(e){}});
   setInterval(()=>{const on=cre()&&coarse()&&!CM.menu;root.style.display=on?"block":"none";const j=$("mbJump");if(j){const l=j.querySelector(".l");if(l)l.textContent=cre()?"UP":"JUMP";}},250);
 }
 window.__CMapi={place,del,rotate,setPiece,selSlot,undo,redo,cycleMir,aim,spawn,clean,foot,PIECES,toggleMenu,act,startCreative,saveFile,importData,useData,blank,openLaunch,tpl,testPlay,backToEditor,exitMenu,put};
@@ -10123,4 +10000,229 @@ add("pet",[
     let out;
     try{out=es.apply(this,args);}finally{Object.assign(dd,saved);}
     if(projectiles.length>before){
-      const pj=projectiles[projectiles.leng
+      const pj=projectiles[projectiles.length-1];
+      pj.damage*=(wp.damage/weapons[1].damage)*(L.od?OD_DAMAGE:1)*bot.aiMul.dmg;
+    }
+    return out;
+  };
+  window.__aiRoundResult=function(aiWon){
+    const prof=window.__aiProfile?window.__aiProfile():null;
+    const bot=window.__aiBot;
+    window.__aiCurrentArm=null;
+    if(!prof||!bot||!bot.aiLoadout)return;
+    const L=bot.aiLoadout;
+    const A=store(prof);
+    const wgt=1+((difficultyIndex|0)*0.5);
+    const upd=(s)=>{s.plays++;s.wplays+=wgt;if(aiWon){s.wins++;s.wwins+=wgt;}};
+    upd(stat(A.weapons,L.w+":"+(L.od?"od":"off")));
+    const M=mods()[L.w];
+    L.mods.forEach((i,slot)=>upd(stat(A.mods,L.w+":"+slot+":"+i)));
+    try{localStorage.setItem("wpAIStudio",JSON.stringify(prof));}catch(e){}
+  };
+})();
+</script>
+<script id="v270perks">
+/* v270: every Armory perk that can act on a 1v1 opponent now applies to the AI's shots.
+   Kill perks (Drip, Quick Reload, Scavenger, Pull) and bot-only splash (Chain, Pierce, Shrapnel) have no
+   effect in a 1v1, because a kill ends the round and there is no second target. */
+(function(){
+  const hasPerk=(L,id)=>L.perks.indexOf(id)>=0;
+  function perksOf(L){
+    const M=(window.__GS_MODS||{})[L.w];
+    if(!M)return [];
+    const out=[];
+    L.mods.forEach((i,slot)=>{const o=M.s[slot][i];if(o&&o[5])out.push(o[5]);});
+    return out;
+  }
+  function magOf(L){
+    const M=(window.__GS_MODS||{})[L.w];
+    let m=weapons[L.w].magazine;
+    if(M)L.mods.forEach((i,slot)=>{m+=M.s[slot][i][3]||0;});
+    return Math.max(1,m);
+  }
+  window.__aiShoot=function(bot,es,args){
+    const L=bot.aiLoadout;
+    if(!L)return;
+    if(!L.perks)L.perks=perksOf(L);
+    const wp=weapons[L.w];
+    const now=performance.now();
+    if(bot.aiMag===undefined){bot.aiMag=magOf(L);bot.aiShots=0;bot.aiOC={n:0,t:0};}
+    if(bot.aiReloadUntil&&now<bot.aiReloadUntil)return;
+    if(bot.aiReloadUntil&&now>=bot.aiReloadUntil){bot.aiReloadUntil=0;bot.aiMag=magOf(L);}
+    if(bot.aiLockUntil&&now<bot.aiLockUntil)return;
+    if(bot.aiMag<=0){bot.aiReloadUntil=now+1500;return;}
+    /* Overclock: +2% fire rate per shot, up to +30%, resets after 1 idle second */
+    let ocMul=1;
+    if(hasPerk(L,"overclock")){
+      if(now-bot.aiOC.t>1000)bot.aiOC.n=0;
+      ocMul=1+Math.min(.3,.02*bot.aiOC.n);
+    }
+    const gap=wp.fireRate*(L.od?.5:1)/bot.aiMul.fire/ocMul*1.6;
+    if(bot.aiLastShot&&now-bot.aiLastShot<gap)return;
+    const idle=bot.aiLastShot?now-bot.aiLastShot:1e9;
+    bot.aiLastShot=now;
+    const dd=getDifficulty();
+    const saved={accuracy:dd.accuracy,damage:dd.damage,projectileSpeed:dd.projectileSpeed};
+    dd.accuracy=1;dd.damage=1;dd.projectileSpeed=1;
+    const before=projectiles.length;
+    let out;
+    try{out=es.apply(this,args);}finally{Object.assign(dd,saved);}
+    if(projectiles.length<=before)return out;
+    const pj=projectiles[projectiles.length-1];
+    /* weapon, Overdrive and mod damage */
+    let mul=(wp.damage/weapons[1].damage)*(L.od?1.25:1)*bot.aiMul.dmg;
+    /* Last Round Surge, Glass, Cold, Tracer */
+    bot.aiMag--;
+    if(hasPerk(L,"surge")&&bot.aiMag===0)mul*=2;
+    if(hasPerk(L,"glass")&&idle>2000)mul*=1.4;
+    const dist=Math.hypot(camera.position.x-bot.group.position.x,camera.position.z-bot.group.position.z);
+    if(hasPerk(L,"cold")&&dist>25)mul*=1.2;
+    if(hasPerk(L,"tracer")&&bot.aiMarkUntil&&now<bot.aiMarkUntil)mul*=1.15;
+    pj.damage*=mul;
+    /* Overclock counts; Overheat Vent: every 8th shot is free; Overcharge: lock for 2 s */
+    if(hasPerk(L,"overclock")){bot.aiOC.n++;bot.aiOC.t=now;}
+    bot.aiShots++;
+    if(hasPerk(L,"vent")&&bot.aiShots%8===0&&bot.aiMag<magOf(L))bot.aiMag++;
+    if(hasPerk(L,"over"))bot.aiLockUntil=now+2000;
+    /* on-hit effects against the player */
+    pj.onHit=function(){
+      const t=performance.now();
+      if(hasPerk(L,"life"))bot.health=Math.min(bot.maxHealth||100,(bot.health||0)+2);
+      if(hasPerk(L,"tracer"))bot.aiMarkUntil=t+4000;
+      if(hasPerk(L,"burn")){for(let k=1;k<=4;k++)setTimeout(()=>{if(health>0&&!gameOver)hurtPlayer(3);},k*500);}
+      if(hasPerk(L,"gas")){for(let k=1;k<=6;k++)setTimeout(()=>{if(health>0&&!gameOver)hurtPlayer(4);},k*500);}
+      if(hasPerk(L,"fuse")){const half=Math.ceil(pj.damage*.5);setTimeout(()=>{if(health>0&&!gameOver)hurtPlayer(half);},800);}
+    };
+    if(bot.aiMag<=0)bot.aiReloadUntil=now+1500;
+    return out;
+  };
+})();
+</script>
+<script id="v273floor">
+/* v273: the AI learns by accident. Sometimes a Kaboom is fired at the floor under its own feet, the way a
+   rocket jump would happen by chance. The AI measures how far it moved and how high it went. If that pays
+   off, the chance of trying it again rises. The win is still the main reward, and movement is a side reward. */
+(function(){
+  const _prev=window.__aiShoot;
+  function floorStats(prof){
+    const A=(prof.records=prof.records||{}).armory=prof.records.armory||{};
+    A.floor=A.floor||{};
+    return A.floor;
+  }
+  function chance(prof,arm){
+    const f=floorStats(prof)[arm];
+    const avg=f&&f.n>=3?f.sum/f.n:0;
+    return Math.min(.5,.1+Math.max(0,avg)/10);
+  }
+  window.__aiShoot=function(bot,es,args){
+    const L=bot.aiLoadout;
+    const prof=window.__aiProfile?window.__aiProfile():null;
+    if(!L||L.w!==5||!prof||bot.aiProbe||Math.random()>=chance(prof,bot.aiArm)){return _prev.apply(this,arguments);}
+    /* the experiment: aim the rocket at the floor just under the AI's feet */
+    const cam=camera.position.clone();
+    const pos=bot.group.position;
+    camera.position.set(pos.x+(Math.random()-.5)*1.2,getBotGroundHeight({x:pos.x,z:pos.z}),pos.z+(Math.random()-.5)*1.2);
+    let out;
+    try{out=_prev.apply(this,arguments);}finally{camera.position.copy(cam);}
+    if(bot.aiLastShot&&performance.now()-bot.aiLastShot<1){
+      const arm=bot.aiArm;
+      bot.aiProbe={arm,y0:pos.y,x0:pos.x,z0:pos.z,maxY:pos.y,t:performance.now()};
+      const watch=setInterval(()=>{
+        const pr=bot.aiProbe;
+        if(!pr){clearInterval(watch);return;}
+        pr.maxY=Math.max(pr.maxY,pos.y);
+        if(performance.now()-pr.t<1500||!bot.alive)return;
+        clearInterval(watch);
+        const height=Math.max(0,pr.maxY-pr.y0);
+        const move=Math.hypot(pos.x-pr.x0,pos.z-pr.z0);
+        const gain=height+.5*move;
+        const f=floorStats(prof);
+        const e=f[pr.arm]=f[pr.arm]||{n:0,sum:0};
+        e.n++;e.sum+=gain;
+        bot.aiProbe=null;
+        try{localStorage.setItem("wpAIStudio",JSON.stringify(prof));}catch(e){}
+      },100);
+    }
+    return out;
+  };
+})();
+</script>
+<script id="v274possess">
+/* v274: the AI plays with the PLAYER's own controls. For its turn, the game's real updatePlayer() runs on the
+   AI's body: same movement, jumps, collisions, dash, sprint, crouch and knockback. The AI's inputs are fed in
+   as key presses. Every player-side value is saved before and restored after, so the human player is untouched.
+   Time slow stays off for the AI. */
+(function(){
+  const TURN=7.5, PREFER=14, RANGE=70;
+  const SNAP=["verticalVelocity","playerGrounded","coyoteTimer","jumpBuffer","dashTimer","dashCooldown","reloading","mouseDown","timeSlowTimer","timeSlowCooldown","timeSlowFactor"];
+  window.__aiTick2=function(bot,delta){
+    const pos=bot.group.position;
+    if(!bot.aiBody){
+      bot.aiBody={pos:new THREE.Vector3(pos.x,getGroundHeight(pos)+PLAYER_HEIGHT,pos.z),yaw:bot.group.rotation.y,pitch:0,
+        vv:0,grounded:true,coyote:0,jb:0,dashT:0,dashC:0,dashDir:new THREE.Vector3(),kbX:0,kbZ:0,strafe:Math.random()<.5?1:-1,strafeT:0,crAmt:0};
+    }
+    const B=bot.aiBody;
+    const dx=camera.position.x-B.pos.x, dz=camera.position.z-B.pos.z;
+    const dist=Math.hypot(dx,dz)||1;
+    /* the AI's own decisions, as key presses */
+    const want=Math.atan2(dx,dz);
+    let diff=want-B.yaw; diff=Math.atan2(Math.sin(diff),Math.cos(diff));
+    B.yaw+=diff*Math.min(1,delta*TURN);
+    B.strafeT-=delta; if(B.strafeT<=0){B.strafe*=-1;B.strafeT=.8+Math.random()*1.2;}
+    const K={};
+    const kb=settings.keybinds;
+    if(dist>PREFER+4)K[kb.forward]=true;
+    if(dist<PREFER-4)K[kb.backward]=true;
+    if(B.strafe>0)K[kb.right]=true;else K[kb.left]=true;
+    if(dist>25)K[kb.sprint]=true;
+    if(B.grounded&&Math.random()<delta*.35)B.jb=.12;
+    if(B.dashC<=0&&Math.random()<delta*.12){B.wantDash=true;}
+    /* knockback from explosions (the same blast the player would get) */
+    if(bot._kb){const k=bot._kb;B.kbX+=k.vx;B.kbZ+=k.vz;B.vv=Math.max(B.vv,k.vy);bot._kb=null;}
+    /* save every player-side value */
+    const P={cam:camera.position.clone(),rx:camera.rotation.x,ry:camera.rotation.y,rz:camera.rotation.z,yaw:yaw,pitch:pitch,keys:keys,
+      crAmt:window.__crAmt,dashDir:dashDirection.clone()};
+    const S={};for(const k of SNAP)S[k]=eval(k);
+    /* load the AI's body */
+    camera.position.copy(B.pos);
+    yaw=B.yaw;pitch=0;keys=K;window.__crAmt=B.crAmt;
+    verticalVelocity=B.vv;playerGrounded=B.grounded;coyoteTimer=B.coyote;jumpBuffer=B.jb;
+    dashTimer=B.dashT;dashCooldown=B.dashC;dashDirection.copy(B.dashDir);
+    reloading=false;mouseDown=false;timeSlowTimer=0;timeSlowCooldown=0;timeSlowFactor=1;
+    try{
+      if(B.wantDash){B.wantDash=false;try{startDash();}catch(e){}}
+      if(Math.abs(B.kbX)+Math.abs(B.kbZ)>.05)tryMove(B.kbX*delta,B.kbZ*delta);
+      B.kbX*=Math.exp(-(B.grounded?5.5:1.1)*delta);B.kbZ*=Math.exp(-(B.grounded?5.5:1.1)*delta);
+      updatePlayer(delta,delta);
+      /* write the AI's state back */
+      B.pos.copy(camera.position);B.yaw=yaw;B.vv=verticalVelocity;B.grounded=playerGrounded;B.coyote=coyoteTimer;B.jb=jumpBuffer;
+      B.dashT=dashTimer;B.dashC=dashCooldown;B.dashDir.copy(dashDirection);
+    }finally{
+      camera.position.copy(P.cam);camera.rotation.set(P.rx,P.ry,P.rz);yaw=P.yaw;pitch=P.pitch;keys=P.keys;window.__crAmt=P.crAmt;
+      dashDirection.copy(P.dashDir);
+      for(const k of SNAP){ if(k==="verticalVelocity")verticalVelocity=S[k]; else if(k==="playerGrounded")playerGrounded=S[k]; else if(k==="coyoteTimer")coyoteTimer=S[k]; else if(k==="jumpBuffer")jumpBuffer=S[k]; else if(k==="dashTimer")dashTimer=S[k]; else if(k==="dashCooldown")dashCooldown=S[k]; else if(k==="reloading")reloading=S[k]; else if(k==="mouseDown")mouseDown=S[k]; else if(k==="timeSlowTimer")timeSlowTimer=S[k]; else if(k==="timeSlowCooldown")timeSlowCooldown=S[k]; else if(k==="timeSlowFactor")timeSlowFactor=S[k]; }
+    }
+    /* the body in the world follows the AI's eye position */
+    pos.set(B.pos.x,B.pos.y-PLAYER_HEIGHT,B.pos.z);
+    bot.group.rotation.y=B.yaw;
+    /* shoot at the player when facing and in range (outside the swap, so the shot aims at the real player) */
+    if(Math.abs(diff)<.14&&dist<RANGE)enemyShoot(bot);
+  };
+})();
+</script><script id="v275pirelay">
+/* v275: Settings > DEBUG > RELAY ORDER. Which backup relay is tried first (Pi or Firebase), the Pi's address, a test button and live status. */
+(()=>{
+  let tries=0;
+  const poll=setInterval(()=>{
+    tries++;
+    const sec=document.getElementById("dbgSec"),A=window.__wpPi;
+    if(!sec||!A){if(tries>120)clearInterval(poll);return;}
+    clearInterval(poll);
+    if(document.getElementById("piRelayBox"))return;
+    const inp="width:100%;box-sizing:border-box;margin-top:3px;padding:6px 8px;border-radius:8px;border:1px solid rgba(66,245,255,.35);background:rgba(4,12,24,.8);color:#dffcff;font:12px monospace";
+    const box=document.createElement("div");box.id="piRelayBox";
+    box.innerHTML='<div class="settingRow"><label for="relayOrder">Backup relay tried first</label><select id="relayOrder"><option value="pi">Pi relay (then Firebase)</option><option value="fb">Firebase (then Pi relay)</option></select></div>'
+      +'<label style="display:block;font:12px system-ui,sans-serif;margin:4px 0 6px">Pi relay address<input id="piRelayUrl" style="'+inp+'" placeholder="wss://relay.example.com" autocomplete="off" spellcheck="false"></label>'
+      +'<div style="display:flex;gap:8px;align-items:center;margin:0 0 6px"><button type="button" id="piRelayTest" style="padding:6px 12px;border-radius:8px;border:1px solid rgba(66,245,255,.5);background:rgba(66,245,255,.12);color:#dffcff;font:700 11px system-ui,sans-serif;letter-spacing:.08em;cursor:pointer">TEST PI RELAY</button><span id="piRelayOut" style="font:12px system-ui,sans-serif;color:#7fb7cc;min-height:16px"></span></div>'
+      +'<div id="piRelayState" style="font:12px monospace;color:#7fb7cc;margin:0 0 6px;min-height:16px"></div>'
+      +'<div style="font:11px system-ui,sans-serif;color:#7fb7cc;margin:0 0 10px;line-height:1.4">Only used when a direct connection to a player fails. The first choice gets 5 seconds, then the game switches to the other one. If one drops in the middle of a game, packets move to th

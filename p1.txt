@@ -8861,13 +8861,20 @@ function mergeStatic(){
 }
 
 /* Bots: ~25 separate meshes each. Merge their rigid parts (animated limbs, body and hitboxes stay separate). */
-function mergeLocal(parent,protect){
+/* v287: which part of a bot a piece belongs to (by the centre of the piece): h head, t torso, l/r left/right leg */
+window.__botRegion=function(c){
+  const v=new THREE.Vector3();
+  try{if(c.geometry){if(!c.geometry.boundingBox)c.geometry.computeBoundingBox();c.geometry.boundingBox.getCenter(v);}c.updateMatrix();v.applyMatrix4(c.matrix);}catch(e){v.copy(c.position);}
+  return v.y>=2.5?"h":v.y>=1.05?"t":(v.x<0?"l":"r");
+};
+function mergeLocal(parent,protect,keyFn){
   const groups=new Map();
   for(const c of parent.children){
     if(!c.isMesh||protect.has(c)||!c.visible||c.children.length||Array.isArray(c.material)||c.material.transparent)continue;
     const g=c.geometry;
     if(!g||!g.index||!g.attributes.uv||!g.attributes.normal)continue;
-    let e=groups.get(c.material);if(!e){e={m:c.material,list:[]};groups.set(c.material,e);}
+    const key=keyFn?c.material.uuid+"|"+keyFn(c):c.material;
+    let e=groups.get(key);if(!e){e={m:c.material,list:[]};groups.set(key,e);}
     e.list.push(c);
   }
   for(const e of groups.values()){
@@ -8905,7 +8912,7 @@ createBot=function(){
   for(const v of Object.values(bot))if(v&&v.isObject3D)protect.add(v);
   /* hitboxes are invisible (opacity 0) but were still being drawn; raycasts ignore visibility */
   bot.headHitbox.visible=false;bot.bodyHitbox.visible=false;
-  mergeLocal(bot.group,protect);
+  mergeLocal(bot.group,protect,window.__botRegion);
   return bot;
 };
 
@@ -14606,4 +14613,98 @@ function lightBudgetTick(now){
       window.SFX&&SFX.throwG();
       grenades.push({m,v:new THREE.Vector3(vel[0],vel[1],vel[2]),fuse:G_FUSE,from,spin:new THREE.Vector3(Math.random()*8-4,Math.random()*8-4,Math.random()*8-4)});
     },
-    remo
+    remoteMine(pos,id,from){
+      const own=mines.filter(x=>x.from===from);
+      if(own.length>=M_LIVE){const o=own[0];mines.splice(mines.indexOf(o),1);scene.remove(o.m);}
+      addMine(pos[0],pos[1],pos[2],id,from);
+    },
+    remoteMineGone(id){
+      const i=mines.findIndex(x=>x.id===id);if(i<0)return;
+      scene.remove(mines[i].m);mines.splice(i,1);
+    },
+    remoteMineBoom(id){
+      const i=mines.findIndex(x=>x.id===id);if(i<0)return;
+      const m=mines[i];scene.remove(m.m);mines.splice(i,1);
+      boom(m.m.position.clone().add(new THREE.Vector3(0,.2,0)),0xff8c42,M_DMG,M_RAD,M_SELF,KB_M,m.from||null);
+    }};
+
+  function addMine(x,y,z,id,from){
+    const m=new THREE.Group();
+    m.add(new THREE.Mesh(mBase,baseMat));
+    const led=new THREE.Mesh(mDome,new THREE.MeshBasicMaterial({color:0xffd447,toneMapped:false}));led.position.y=.07;m.add(led);
+    m.position.set(x,y,z);
+    scene.add(m);try{window.__gunSkinWorld&&window.__gunSkinWorld(m,9,from);}catch(e){}
+    window.SFX&&SFX.mine(m.position);
+    mines.push({m,led,t:0,life:M_LIFE,id,from:from||null});
+  }
+
+  function placeMine(){
+    const own=mines.filter(x=>!x.from);
+    if(own.length>=M_LIVE){const o=own[0];mines.splice(mines.indexOf(o),1);scene.remove(o.m);if(GM.onMineGone)GM.onMineGone(o.id);}
+    const f=getShotDirection();f.y=0;if(f.lengthSq()<1e-4)f.set(0,0,-1);f.normalize();
+    const x=camera.position.x+f.x*1.6,z=camera.position.z+f.z*1.6;
+    const gy=getGroundHeight({x,y:camera.position.y,z});
+    const id=Math.random().toString(36).slice(2,9);
+    addMine(x,gy+.08,z,id,null);
+    if(GM.onMine)GM.onMine([x,gy+.08,z],id);
+  }
+
+  addEventListener("keydown",e=>{
+    if(waitingForBind||!started||gameOver||paused||e.repeat)return;
+    if(e.code===settings.keybinds.grenade)switchWeapon(8);
+    if(e.code===settings.keybinds.mine)switchWeapon(9);
+  });
+
+  /* left click with weapon 8 / 9 equipped */
+  const _shootGM=shoot;
+  shoot=function(){
+    if(weaponIndex!==8&&weaponIndex!==9)return _shootGM();
+    if(!started||paused||gameOver||reloading)return;
+    const w=weapons[weaponIndex],now=performance.now();
+    if(now-lastShot<w.fireRate)return;
+    if(w.ammo<=0){mouseDown=false;return;}          /* empty: wait for the recharge, no reload */
+    lastShot=now;w.ammo--;mouseDown=false;      /* one throw / mine per click */
+    if(weaponIndex===8)throwGrenade();else placeMine();
+    updateHUD();
+  };
+
+  /* no reload for these two (R does nothing) */
+  const _reloadGM=reload;
+  reload=function(){if(weaponIndex===8||weaponIndex===9)return;_reloadGM();};
+
+  /* first-person models */
+  const _uwmGM=updateWeaponModel;
+  updateWeaponModel=function(){
+    if(weaponIndex!==8&&weaponIndex!==9)return _uwmGM();
+    if(!weaponGroup)return;
+    while(weaponGroup.children.length)weaponGroup.remove(weaponGroup.children[0]);
+    weaponGroup.position.set(0,0,0);weaponGroup.rotation.set(0,0,0);
+    const dark=new THREE.MeshStandardMaterial({color:0x171a24,roughness:.7,metalness:.4});
+    const hand=new THREE.Mesh(new THREE.BoxGeometry(.2,.16,.42),dark);hand.position.set(.36,-.44,-.62);hand.rotation.x=-.25;
+    weaponGroup.add(hand);
+    if(weaponIndex===8){
+      const body=new THREE.Mesh(new THREE.SphereGeometry(.15,14,12),new THREE.MeshBasicMaterial({color:0x63ff9b,toneMapped:false}));
+      body.position.set(.36,-.27,-.78);
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(.11,.02,6,14),new THREE.MeshBasicMaterial({color:0xcfd8e3,toneMapped:false}));
+      ring.position.set(.36,-.1,-.78);ring.rotation.x=Math.PI/2;
+      const band=new THREE.Mesh(new THREE.TorusGeometry(.152,.018,6,18),dark);band.position.copy(body.position);band.rotation.x=Math.PI/2;
+      weaponGroup.add(body,ring,band);
+    }else{
+      const base=new THREE.Mesh(new THREE.CylinderGeometry(.22,.26,.07,16),new THREE.MeshStandardMaterial({color:0x2b3340,roughness:.6,metalness:.6}));
+      base.position.set(.36,-.3,-.8);base.rotation.x=.45;
+      const led=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8,0,Math.PI*2,0,Math.PI/2),new THREE.MeshBasicMaterial({color:0xffd447,toneMapped:false}));
+      led.position.set(.36,-.265,-.815);led.rotation.x=.45;
+      weaponGroup.add(base,led);
+    }
+  };
+
+  function updateGrenades(d){
+    for(let i=grenades.length-1;i>=0;i--){
+      const g=grenades[i],p=g.m.position,prev=p.clone();
+      g.v.y-=G_GRAV*d;
+      p.addScaledVector(g.v,d);
+      g.m.rotation.x+=g.spin.x*d;g.m.rotation.z+=g.spin.z*d;
+      /* walls / crates: raycast along the move and bounce */
+      const mv=p.clone().sub(prev),dist=mv.length();
+      if(dist>0){
+        raycaster.set(p
