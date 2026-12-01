@@ -1,19 +1,4 @@
-s){
-      if(!gate("kill",90))return;
-      const s=spatial(pos,90);
-      tone({f:900,f2:1800,d:.12,v:.14,type:"triangle"});
-      tone({f:220,f2:55,d:.3,v:.2*Math.max(.35,s.g),type:"sawtooth",pan:s.pan,sp:s});
-      noise({type:"bandpass",f:1800,f2:400,q:.8,d:.2,v:.2*Math.max(.35,s.g),pan:s.pan,sp:s});
-    },
-    hurt(dmg){
-      const k=clamp(dmg/40,.2,1);
-      tone({f:190,f2:55,d:.28,v:.34*k+.08,type:"sawtooth"});
-      noise({type:"lowpass",f:900,f2:200,d:.22,v:.3*k+.05});
-      if(dmg>=22)tone({f:1100,d:.55,v:.05,at:.03});   /* faint ear ring on big hits */
-    },
-    heart(){tone({f:62,f2:40,d:.14,v:.45});tone({f:56,f2:38,d:.16,v:.32,at:.17});},
-    dash(){noise({type:"bandpass",f:420,f2:2800,q:1.1,d:.3,v:.3});tone({f:220,f2:950,d:.22,v:.07});},
-    jump(){tone({f:230,f2:470,d:.12,v:.09});noise({type:"lowpass",f:700,d:.06,v:.05});},
+(){tone({f:230,f2:470,d:.12,v:.09});noise({type:"lowpass",f:700,d:.06,v:.05});},
     land(k){noise({type:"lowpass",f:500,f2:90,d:.13,v:.16*k});tone({f:95,f2:48,d:.13,v:.22*k});},
     step(){noise({type:"lowpass",f:700+Math.random()*350,f2:260,d:.05,v:.05+Math.random()*.02});},
     reload(){noise({type:"highpass",f:2500,d:.025,v:.2});tone({f:300,f2:200,d:.05,v:.1,type:"square"});noise({type:"highpass",f:2000,d:.03,v:.18,at:.55});tone({f:520,f2:380,d:.05,v:.1,type:"square",at:.55});},
@@ -9534,4 +9519,38 @@ const cre=()=>{try{return gameMode==="creative"&&started;}catch(e){return false;
          if(keep){camera.position.set(keep.x,keep.y,keep.z);yaw=keep.yaw;pitch=keep.pitch;}
          else{camera.position.set(0,6,95);yaw=0;pitch=-.25;}
          try{weaponGroup.visible=false;}catch(e){}
-         try{banner("CREATIVE - 
+         try{banner("CREATIVE - PRESS M FOR THE MENU",2800);}catch(e){}
+         updateBar();welcome();
+       }else{
+         /* v286: playing the map: start on the spawn point if there is one */
+         const sp=CM.pieces.find(p=>PIECES[p.k].fx==="spawn");
+         if(sp){const go=()=>{camera.position.set(sp.x,sp.y+PLAYER_HEIGHT+.2,sp.z);yaw=[0,Math.PI/2,Math.PI,-Math.PI/2][sp.r]||0;pitch=0;try{verticalVelocity=0;}catch(e){}};go();setTimeout(go,0);setTimeout(go,120);}
+       }
+     }
+   }catch(e){console.warn("creative build",e);}
+   return r;
+ };}
+/* ---------- aiming + ghost ---------- */
+let rc=null;
+function aim(){
+  if(!rc)rc=new THREE.Raycaster();
+  const cam=(typeof renderCam!=="undefined"&&renderCam)||camera;
+  try{cam.updateMatrixWorld(true);}catch(e){}
+  rc.setFromCamera(new THREE.Vector2(0,0),cam);rc.far=70;
+  const o=rc.ray.origin,d=rc.ray.direction;
+  const hits=CM.rayList.length?rc.intersectObjects(CM.rayList,false):[];
+  const h=hits[0];
+  const tg=d.y<-1e-4?(-o.y)/d.y:Infinity;
+  const f=foot(CM.cur,CM.rot),G=CM.grid,sn=v=>Math.round(v/G)*G;
+  let x,z,base,hitMesh=null,ok=true;
+  if(h&&h.distance<=Math.min(tg,70)){
+    hitMesh=h.object;
+    const n=(h.face&&h.face.normal)?h.face.normal:{x:0,y:1,z:0},p=h.point;
+    const isBox=hitMesh.geometry&&hitMesh.geometry.type==="BoxGeometry";
+    if(!isBox||Math.abs(n.y)>.5){x=sn(p.x);z=sn(p.z);base=n.y<0?p.y-f.H:p.y;}
+    else{
+      x=sn(p.x+n.x*f.ex);z=sn(p.z+n.z*f.ez);
+      const gp=hitMesh.geometry.parameters;
+      base=gp?hitMesh.position.y-gp.height/2:p.y;
+    }
+  }else if(tg<=70){x=

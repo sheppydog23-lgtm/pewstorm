@@ -15408,4 +15408,19 @@ function lightBudgetTick(now){
     enemy(pos){const s=spatial(pos,80);if(s.g<.02||!gate("enemy",45))return;const r=.9+Math.random()*.2;tone({f:760*r,f2:190,d:.17,v:.13*s.g,type:"sawtooth",pan:s.pan,sp:s});noise({type:"highpass",f:3000,d:.03,v:.06*s.g,pan:s.pan,sp:s});},
     impact(pos){const s=spatial(pos,50);if(s.g<.03||!gate("imp",40))return;noise({type:"bandpass",f:2600+Math.random()*1200,q:1.5,d:.05,v:.09*s.g,pan:s.pan,sp:s});},
     hit(){if(!gate("hit",45))return;tone({f:1900,d:.05,v:.09,type:"triangle"});tone({f:2800,d:.04,v:.05,at:.012});},
-    kill(po
+    kill(pos){
+      if(!gate("kill",90))return;
+      const s=spatial(pos,90);
+      tone({f:900,f2:1800,d:.12,v:.14,type:"triangle"});
+      tone({f:220,f2:55,d:.3,v:.2*Math.max(.35,s.g),type:"sawtooth",pan:s.pan,sp:s});
+      noise({type:"bandpass",f:1800,f2:400,q:.8,d:.2,v:.2*Math.max(.35,s.g),pan:s.pan,sp:s});
+    },
+    hurt(dmg){
+      const k=clamp(dmg/40,.2,1);
+      tone({f:190,f2:55,d:.28,v:.34*k+.08,type:"sawtooth"});
+      noise({type:"lowpass",f:900,f2:200,d:.22,v:.3*k+.05});
+      if(dmg>=22)tone({f:1100,d:.55,v:.05,at:.03});   /* faint ear ring on big hits */
+    },
+    heart(){tone({f:62,f2:40,d:.14,v:.45});tone({f:56,f2:38,d:.16,v:.32,at:.17});},
+    dash(){noise({type:"bandpass",f:420,f2:2800,q:1.1,d:.3,v:.3});tone({f:220,f2:950,d:.22,v:.07});},
+    jump

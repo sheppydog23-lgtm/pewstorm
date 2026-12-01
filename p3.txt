@@ -1,38 +1,4 @@
-PRESS M FOR THE MENU",2800);}catch(e){}
-         updateBar();welcome();
-       }else{
-         /* v286: playing the map: start on the spawn point if there is one */
-         const sp=CM.pieces.find(p=>PIECES[p.k].fx==="spawn");
-         if(sp){const go=()=>{camera.position.set(sp.x,sp.y+PLAYER_HEIGHT+.2,sp.z);yaw=[0,Math.PI/2,Math.PI,-Math.PI/2][sp.r]||0;pitch=0;try{verticalVelocity=0;}catch(e){}};go();setTimeout(go,0);setTimeout(go,120);}
-       }
-     }
-   }catch(e){console.warn("creative build",e);}
-   return r;
- };}
-/* ---------- aiming + ghost ---------- */
-let rc=null;
-function aim(){
-  if(!rc)rc=new THREE.Raycaster();
-  const cam=(typeof renderCam!=="undefined"&&renderCam)||camera;
-  try{cam.updateMatrixWorld(true);}catch(e){}
-  rc.setFromCamera(new THREE.Vector2(0,0),cam);rc.far=70;
-  const o=rc.ray.origin,d=rc.ray.direction;
-  const hits=CM.rayList.length?rc.intersectObjects(CM.rayList,false):[];
-  const h=hits[0];
-  const tg=d.y<-1e-4?(-o.y)/d.y:Infinity;
-  const f=foot(CM.cur,CM.rot),G=CM.grid,sn=v=>Math.round(v/G)*G;
-  let x,z,base,hitMesh=null,ok=true;
-  if(h&&h.distance<=Math.min(tg,70)){
-    hitMesh=h.object;
-    const n=(h.face&&h.face.normal)?h.face.normal:{x:0,y:1,z:0},p=h.point;
-    const isBox=hitMesh.geometry&&hitMesh.geometry.type==="BoxGeometry";
-    if(!isBox||Math.abs(n.y)>.5){x=sn(p.x);z=sn(p.z);base=n.y<0?p.y-f.H:p.y;}
-    else{
-      x=sn(p.x+n.x*f.ex);z=sn(p.z+n.z*f.ez);
-      const gp=hitMesh.geometry.parameters;
-      base=gp?hitMesh.position.y-gp.height/2:p.y;
-    }
-  }else if(tg<=70){x=sn(o.x+d.x*tg);z=sn(o.z+d.z*tg);base=0;}
+sn(o.x+d.x*tg);z=sn(o.z+d.z*tg);base=0;}
   else{const t=18;x=sn(o.x+d.x*t);z=sn(o.z+d.z*t);base=0;}
   base=Math.max(0,half(base))+CM.yOff*G;if(base<0)base=0;
   const HXw=world.width/2-1,HZw=world.depth/2-1;x=Math.max(-HXw+f.ex,Math.min(HXw-f.ex,x));z=Math.max(-HZw+f.ez,Math.min(HZw-f.ez,z));
@@ -10349,4 +10315,36 @@ body.mbOn #aiChip{top:auto;bottom:calc(60px + env(safe-area-inset-bottom,0px))}
   function wpn(w){const W=(typeof weapons!=="undefined"&&weapons[w])||{damage:45,fireRate:420,magazine:8};
     return{w,dmg:(W.damage||10)*(W.pellets||W.count||1),gap:Math.max(.08,(W.fireRate||400)/1000*1.6),mag:Math.max(1,W.magazine||6),splash:W.splashRadius||0};}
   function favWeapon(){try{const A=P().records.armory.weapons;let best=1,br=-1;for(const k in A){const x=A[k];if(x.plays>=3){const r=x.wwins/Math.max(1e-9,x.wplays);if(r>br){br=r;best=+k.split(":")[0];}}}return best;}catch(e){return 1;}}
-  function agent(g,x,z,w){return{g,x,z,vx:0,vz:0,yaw:0,hp:100,air:0,dashT:0,dashC:1,sd:Math.random()<.5?1:-1,st:0,W:wpn(w),mag:wpn(w).mag,rel:0,
+  function agent(g,x,z,w){return{g,x,z,vx:0,vz:0,yaw:0,hp:100,air:0,dashT:0,dashC:1,sd:Math.random()<.5?1:-1,st:0,W:wpn(w),mag:wpn(w).mag,rel:0,shot:.3+Math.random()*.3,sp:1};}
+  function stepAgent(a,b,pr){
+    const g=a.g,dx=b.x-a.x,dz=b.z-a.z,dist=Math.hypot(dx,dz)||1,nx=dx/dist,nz=dz/dist;
+    const R=g.range+(a.hp<g.retreat*100?10:0),rad=dist>R+3?1:dist<R-3?-1:0;
+    a.st-=DT;if(a.st<=0){a.sd*=-1;a.st=g.strafe*(.7+Math.random()*.6);}
+    let mx=-nz*a.sd*.9+nx*rad*.8,mz=nx*a.sd*.9+nz*rad*.8;const ml=Math.hypot(mx,mz)||1;mx/=ml;mz/=ml;
+    const was=a.air>0;a.air=Math.max(0,a.air-DT);a.dashT=Math.max(0,a.dashT-DT);a.dashC-=DT;
+    if(a.air<=0){
+      if(was){a.sp=1;if(Math.random()<g.bhop){a.air=.62;a.sp=1.12;}}                               /* bunny hop: jump again on landing, keep a little speed */
+      if(a.dashC<=0&&Math.random()<g.dash*DT*8){a.dashT=.18;a.dashC=2.2;if(Math.random()<g.dj){a.air=.62;a.sp=1.6;}}   /* dash, or dash-jump to carry the burst */
+      if(a.air<=0&&Math.random()<g.jump*DT)a.air=.62;
+      if(a.W.w===5&&a.air<=0&&Math.random()<g.rj*DT){a.hp-=12;a.air=1.0;a.sp=2.2;}                 /* rocket jump: costs health, big reposition */
+      const v=WALK*(dist>g.sprint?1.625:1)*(a.dashT>0?3.2:1)*(a.air>0?a.sp:1);a.vx=mx*v;a.vz=mz*v;
+    }
+    a.x=cl(a.x+a.vx*DT,-AR,AR);a.z=cl(a.z+a.vz*DT,-AR,AR);
+    /* aim where the target will be, turning no faster than a player's hand */
+    const t=dist/PS*g.lead,want=Math.atan2(b.x+b.vx*t-a.x,b.z+b.vz*t-a.z);
+    let d=want-a.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));a.yaw+=d*Math.min(1,DT*TURN);
+    a.shot-=DT;a.rel-=DT;
+    if(Math.abs(d)<.14&&dist<70&&a.shot<=0&&a.rel<=0){
+      const ang=a.yaw+gauss()*(.04+(a.air>0?.03:0));
+      pr.push({x:a.x,z:a.z,vx:Math.sin(ang)*PS,vz:Math.cos(ang)*PS,o:a,t:1.8,dmg:a.W.dmg,sp:a.W.splash});
+      a.shot=a.W.gap;if(--a.mag<=0){a.rel=1.5;a.mag=a.W.mag;}
+    }
+  }
+  function match(gA,gB,wA,wB){return{a:agent(gA,-12,-10+Math.random()*20,wA),b:agent(gB,12,-10+Math.random()*20,wB),pr:[],t:0,done:false,win:0};}
+  function tick(m){
+    if(m.done)return;m.t+=DT;
+    stepAgent(m.a,m.b,m.pr);stepAgent(m.b,m.a,m.pr);
+    for(let i=m.pr.length-1;i>=0;i--){const p=m.pr[i];p.x+=p.vx*DT;p.z+=p.vz*DT;p.t-=DT;
+      const tg=p.o===m.a?m.b:m.a,dd=Math.hypot(p.x-tg.x,p.z-tg.z);
+      if(dd<(tg.air>0?.6:.9)){tg.hp-=p.dmg;m.pr.splice(i,1);}
+      else if(p.t<=0||Math.abs(p.x)>AR+2||Math.abs(p.z)>AR+2){if(p.sp&&dd<p.sp)tg.hp-=p.dmg*.5;m
