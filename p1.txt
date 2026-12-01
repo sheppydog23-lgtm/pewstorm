@@ -15212,4 +15212,13 @@ function lightBudgetTick(now){
       try{ctx=new AC();}catch(e){return null;}
       master=ctx.createGain();master.gain.value=vol;
       const comp=ctx.createDynamicsCompressor();
-      comp.threshold.value=-16;comp.knee.value=18;comp.ratio.value=6;comp.attack.value=.003;comp.release.valu
+      comp.threshold.value=-16;comp.knee.value=18;comp.ratio.value=6;comp.attack.value=.003;comp.release.value=.2;
+      master.connect(comp);comp.connect(ctx.destination);
+      noiseBuf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
+      const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    }
+    if(ctx.state==="suspended")ctx.resume();
+    return ctx;
+  }
+  /* browsers only allow audio after a user gesture */
+  for(const ev of["pointerdown","keydown","mousedown"])
