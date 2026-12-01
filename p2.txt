@@ -1,14 +1,4 @@
-er.value=Math.round(vol*100);
-  slider.addEventListener("input",()=>{
-    vol=slider.value/100;
-    try{localStorage.setItem("warehousePewSfx",String(vol));}catch(e){}
-    if(master)master.gain.value=vol;
-    if(vol>0)SFX.click();
-  });
-
-  function ensure(){
-    if(!ctx){
-      const AC=window.AudioContext||window.webkitAudioContext;
+.AudioContext||window.webkitAudioContext;
       if(!AC)return null;
       try{ctx=new AC();}catch(e){return null;}
       master=ctx.createGain();master.gain.value=vol;
@@ -9436,4 +9426,8 @@ const SPECS=[
 {pat:"village",name:"SNOWY VILLAGE",desc:"Cosy cabins, glowing windows and lamp posts in falling snow.",acc:0xffc860,sec:0xeaf2f8,sky:0x8fa3bd,n:10,f:120,rig:[0xdce8f5,0x7a8aa0,1.5,0xf0e8ff,.8,[-25,40,20]],
  floor:["#eef3f8",["#ffffff","#d8e4f0","#c8d8e8"],33],wall:[0x6a7a8c,13],bands:[0x8a9aac,0x7a8a9c],
  props:[["cabin",11,6.6,{}],["pine",24,3.4,{snow:1,leaf:[0x2a5a40,0x1f4a34]}],["lamp",12,1.6,{}],["crate",8,2.4,{}],["rock",8,3,{cols:[0xbcd0e0,0xa8bccc],moss:0xffffff}]],
- weather:{n:1700,box:[60,26,60],vy:-3.2,wx:2,wz:1,sway:1.4
+ weather:{n:1700,box:[60,26,60],vy:-3.2,wx:2,wz:1,sway:1.4,size:.2,color:0xffffff,opacity:.85}},
+{pat:"graveyard",name:"MOONLIT GRAVEYARD",desc:"Crooked tombstones, crypts and dead trees under a violet moon.",acc:0x9b6bff,sec:0x63ff9b,sky:0x1a1230,n:6,f:90,rig:[0x7a6ac0,0x201838,1.1,0xb4a8ff,.7,[20,40,-15]],
+ floor:["#2a2a32",["#34343e","#1e1e26","#40404c"],34],wall:[0x2a2438,16],bands:[0x3a3050,0x2a2440],
+ props:[["tomb",44,1.6,{}],["dead",14,2.4,{}],["crypt",5,7,{}],["pillar",8,2.4,{cols:[0x6a7078],cap:0x8a8f94,glow:0x9b6bff}],["rock",8,3,{cols:[0x4a4a56,0x3a3a46]}]],
+ weather:{n:600,box:[60,14,60],vy:.15,wx:.6,wz:.5,sway:2.6,size:.26,c

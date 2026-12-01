@@ -1,8 +1,4 @@
-,size:.2,color:0xffffff,opacity:.85}},
-{pat:"graveyard",name:"MOONLIT GRAVEYARD",desc:"Crooked tombstones, crypts and dead trees under a violet moon.",acc:0x9b6bff,sec:0x63ff9b,sky:0x1a1230,n:6,f:90,rig:[0x7a6ac0,0x201838,1.1,0xb4a8ff,.7,[20,40,-15]],
- floor:["#2a2a32",["#34343e","#1e1e26","#40404c"],34],wall:[0x2a2438,16],bands:[0x3a3050,0x2a2440],
- props:[["tomb",44,1.6,{}],["dead",14,2.4,{}],["crypt",5,7,{}],["pillar",8,2.4,{cols:[0x6a7078],cap:0x8a8f94,glow:0x9b6bff}],["rock",8,3,{cols:[0x4a4a56,0x3a3a46]}]],
- weather:{n:600,box:[60,14,60],vy:.15,wx:.6,wz:.5,sway:2.6,size:.26,color:0xa6ffb8,opacity:.55,add:true}},
+olor:0xa6ffb8,opacity:.55,add:true}},
 {pat:"asteroid",name:"ASTEROID FIELD",desc:"A drifting rock platform under a black sky. Climb the boulders, mind the crystals.",acc:0xff8a3a,sec:0x42f5ff,sky:0x04050c,n:4,f:140,rig:[0x6a78a8,0x14161e,1.0,0xfff0d8,1.1,[40,50,20]],
  floor:["#2a2a30",["#3a3a44","#1e1e24","#4a4a54","#ffffff"],35],wall:[0x14161e,18],bands:[0x2a2c3a,0x1e202c],
  props:[["rock",34,3.4,{r:[2.4,5],cols:[0x5a5a64,0x4a4a54,0x6a6a74],moss:0x8a8a94,p:[1.9,2.8],T:[.3,.5],cap:1.4}],["crystal",14,2.4,{cols:[0xff8a3a,0x42f5ff,0xff42e6]}],["container",4,6,{cols:[0x5a6a7a,0x6a5a4a]}]],
@@ -2845,7 +2841,7 @@ let acc=0,n=0,last=performance.now(),warm=performance.now()+4000;
   }
 })();
 try{const _rbF=rebuildMap;rebuildMap=function(){const r=_rbF.apply(this,arguments);try{findSun();}catch(e){}return r;};}catch(e){}
-window.__wpFx={tier,get level(){return level;},set level(v){level=v;},get autoCap(){return autoCap;},halfOK,GL2,RT};
+window.__wpFx={M,tier,get level(){return level;},set level(v){level=v;},get autoCap(){return autoCap;},halfOK,GL2,RT};
 }catch(e){console.warn("v155 fx",e);}
 })();
 
@@ -10267,4 +10263,8 @@ body #pauseMenu h2,body #settingsMenu h2,body #aboutBox h2{margin:0!important;te
 /* buttons */
 body #pauseMenu .menuButtons button,body #settingsMenu .menuButtons button,body #aboutClose,body #wpAgain,#wpMenu2,body.esSolo #esBtn,#esMenu{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;
   min-height:48px;padding:0 22px;border-radius:12px;font:800 13px var(--ui-disp,"Segoe UI",Arial,sans-serif);letter-spacing:.2em;color:var(--st-txt);border:1px solid var(--st-line);background:rgba(255,255,255,.04);
-  transition:background .14s,border-color .14s,transform .14s;-webkit-tap-high
+  transition:background .14s,border-color .14s,transform .14s;-webkit-tap-highlight-color:transparent;text-shadow:none;box-shadow:none;animation:none}
+body #pauseMenu .menuButtons button:hover,body #settingsMenu .menuButtons button:hover,body #aboutClose:hover,#wpMenu2:hover,#esMenu:hover,
+body #pauseMenu .menuButtons button:focus-visible,body #settingsMenu .menuButtons button:focus-visible,body #aboutClose:focus-visible,#wpMenu2:focus-visible,#esMenu:focus-visible{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.34)}
+body #pauseMenu #resumeButton,body #settingsMenu #closeSettingsButton,body #aboutClose,body #wpAgain,body.esSolo #esBtn,body #wpCont{background:var(--st-acc)!important;border-color:transparent!important;color:#0a0620!important;font-size:14px}
+body #pauseMenu #resumeButton:hover,body #settingsMenu #closeSettingsButton:hover,body #aboutClose:hover,body #wpAgain:hover,body.esSolo #esBtn:hover,body #wpCont:hover{transfor

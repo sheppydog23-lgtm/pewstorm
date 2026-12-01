@@ -15215,4 +15215,14 @@ function lightBudgetTick(now){
   let ctx=null,master=null,noiseBuf=null,voices=0;
   let vol=parseFloat(localStorage.getItem("warehousePewSfx"));if(!(vol>=0&&vol<=1))vol=.7;
   const slider=document.getElementById("sfxVolume");
-  slid
+  slider.value=Math.round(vol*100);
+  slider.addEventListener("input",()=>{
+    vol=slider.value/100;
+    try{localStorage.setItem("warehousePewSfx",String(vol));}catch(e){}
+    if(master)master.gain.value=vol;
+    if(vol>0)SFX.click();
+  });
+
+  function ensure(){
+    if(!ctx){
+      const AC=window
