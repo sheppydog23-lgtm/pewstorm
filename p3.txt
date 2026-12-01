@@ -1,132 +1,4 @@
- block",i:"⬛",p:[[0,3,0,6,6,6,0]]},
- {n:"Pillar",i:"❙",p:[[0,4,0,1.6,8,1.6,0]]},
- {n:"Container",i:"▭",p:[[0,1.5,0,3,3,8,0]]},
- {n:"Stairs",i:"↗",p:stairs},
- {n:"Light post",i:"☀",p:[[0,2.2,0,.3,4.4,.3,0],[0,4.6,0,.8,.8,.8,1|2|8]]},
- {n:"Tree",i:"♣",p:[[0,3,0,1,6,1,0],[0,7,0,2.4,0,0,4|2]]},
- {n:"Barrel",i:"◉",p:[[0,1,0,1.5,2,1.5,0]]},
- {n:"Glow strip",i:"═",p:[[0,.05,0,8,.1,1.2,1|2]]},
- {n:"Arch",i:"∩",p:[[-3.4,4,0,1.6,8,1.6,0],[3.4,4,0,1.6,8,1.6,0],[0,8.5,0,8.4,1,1.6,0]]},
- {n:"Walkway",i:"▬",p:[[0,.3,0,3,.6,16,0]]},
- /* v286 */
- {n:"Ramp",i:"◢",p:RAMP},
- {n:"Jump pad",i:"⇧",p:[[0,.12,0,4,.24,4,1],[0,.3,0,2.4,.12,2.4,1|2]],fx:"jump"},
- {n:"Lava pool",i:"♨",p:[[0,.07,0,8,.14,8,1|2]],fx:"lava",col:1},
- {n:"Spawn point",i:"⚑",p:[[0,.08,0,3,.16,3,1|2],[0,1.6,0,.22,3.2,.22,2],[0,2.75,.55,.1,.8,1.1,1|2]],fx:"spawn",col:3},
- {n:"Platform",i:"▔",p:[[0,4.3,0,8,.6,8,0]]},
- {n:"Half wall",i:"▁",p:[[0,1.1,0,8,2.2,.8,0]]},
- {n:"Window wall",i:"⊡",p:[[-3,2,0,2,4,.8,0],[3,2,0,2,4,.8,0],[0,.6,0,4,1.2,.8,0],[0,3.6,0,4,.8,.8,0]]},
- {n:"Fence",i:"╫",p:[[-3.7,.8,0,.3,1.6,.3,0],[3.7,.8,0,.3,1.6,.3,0],[0,.6,0,8,.14,.2,0],[0,1.25,0,8,.14,.2,0]]},
- {n:"Rock",i:"●",p:[[0,1,0,2.2,2,2.2,0],[0,1.2,0,1.75,0,0,4]],col:9},
- {n:"Bush",i:"✿",p:[[0,.9,0,1.4,0,0,4|2]],col:3},
- {n:"Bridge",i:"⊓",p:[[0,.3,0,4,.6,16,0],[-1.9,1.1,0,.2,1,16,0],[1.9,1.1,0,.2,1,16,0]]},
- {n:"Tower",i:"♜",p:[[-2.6,3,-2.6,.8,6,.8,0],[2.6,3,-2.6,.8,6,.8,0],[-2.6,3,2.6,.8,6,.8,0],[2.6,3,2.6,.8,6,.8,0],[0,6.3,0,6.4,.6,6.4,0],[0,7.1,-3,6.4,1,.3,0],[0,7.1,3,6.4,1,.3,0]]},
- {n:"Neon block",i:"◆",p:[[0,2,0,2,4,.5,1]],col:7}
-];
-/* what each piece is for (menu sections) */
-const CATS=[["BUILD",[0,1,2,20,21,5,6,19,14,25,8,15,13,26]],["COVER",[3,4,7,11,22,23]],["GAMEPLAY",[16,17,18]],["DECOR",[9,10,24,12,27]]];
-const rot2=(x,z,r)=>r===0?[x,z]:r===1?[z,-x]:r===2?[-x,-z]:[-z,x];
-function foot(k,r){let ex=0,ez=0,H=0;for(const q of PIECES[k].p){const[cx,cz]=rot2(q[0],q[2],r),odd=r&1;const sx=(q[6]&4)?q[3]*2:(odd?q[5]:q[3]),sz=(q[6]&4)?q[3]*2:(odd?q[3]:q[5]);ex=Math.max(ex,Math.abs(cx)+sx/2);ez=Math.max(ez,Math.abs(cz)+sz/2);H=Math.max(H,q[1]+((q[6]&4)?q[3]:q[4]/2));}return{ex,ez,H};}
-const int=(v,lo,hi)=>{v=v|0;return v<lo?lo:v>hi?hi:v;};
-const num=(v,lo,hi)=>{v=+v;if(!isFinite(v))v=0;return v<lo?lo:v>hi?hi:v;};
-const half=v=>Math.round(v*2)/2;
-const CSIZE=[[200,280],[300,420],[420,560]],CSIZE_N=["SMALL","MEDIUM","LARGE"];
-function blank(){return{v:2,name:"My Map",t:0,f:0,h:1,w:0,s:1,o:[]};}
-function clean(d){
-  if(!d||typeof d!=="object")return null;
-  const out={v:2,name:(String(d.name||"Custom map").replace(/[^A-Za-z0-9 _.!'-]/g,"").slice(0,24).trim())||"Custom map",t:int(d.t,0,PRE.length-1),f:int(d.f,0,FLOORS.length-1),h:int(d.h,0,2),w:int(d.w,0,4),s:d.s===undefined?1:int(d.s,0,2),o:[]};
-  if(Array.isArray(d.o))for(const a of d.o){
-    if(out.o.length>=MAXP)break;
-    if(!Array.isArray(a)||a.length<6)continue;
-    const k=a[0]|0;if(k<0||k>=PIECES.length)continue;
-    out.o.push([k,half(num(a[1],-210,210)),half(num(a[2],0,80)),half(num(a[3],-280,280)),(a[4]|0)&3,int(a[5],0,COLS.length-1)]);
-  }
-  return out;
-}
-const CM={mir:0,redo:[],last:null,data:null,pieces:[],cur:4,hot:[4,1,0,8,6,3,5,9,13],hs:0,rot:0,col:3,grid:1,yOff:0,menu:false,undo:[],mat:new Map(),lights:0,ghost:null,ghostKey:"",rayList:[],dirty:0,pose:null};
-window.__CM=CM;window.__CMempty=()=>!CM.data;
-const LS={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}},del(k){try{localStorage.removeItem(k);}catch(e){}}};
-/* hotbar: 9 slots, each holds a piece; 1-9 / scroll choose a slot, the menu puts any piece into the chosen slot */
-function saveHot(){LS.set("wpCmHot",JSON.stringify({hot:CM.hot,hs:CM.hs}));}
-try{const j=JSON.parse(LS.get("wpCmHot")||"null");if(j&&Array.isArray(j.hot)&&j.hot.length===9&&j.hot.every(v=>Number.isInteger(v)&&v>=0&&v<PIECES.length)){CM.hot=j.hot;CM.hs=Math.max(0,Math.min(8,j.hs|0));}}catch(e){}
-CM.cur=CM.hot[CM.hs];
-const lib=()=>{try{const a=JSON.parse(LS.get("wpCmLib")||"[]");return Array.isArray(a)?a.map(clean).filter(Boolean):[];}catch(e){return[];}};
-const saveLib=a=>LS.set("wpCmLib",JSON.stringify(a.slice(0,30)));
-/* ---------- the reserved map slot ---------- */
-const slot={name:"CUSTOM MAP",description:"Your imported / created map.",accent:0x42f5ff,secondary:0xff42e6,pattern:"customslot",custom:true,big:[300,420]};
-maps.push(slot);
-const SLOT=maps.length-1;
-const th=()=>PRE[(CM.data&&CM.data.t)||0];
-THEMES.customslot={get sky(){return th().sky;},n:50,f:360,
-  build(){
-    const D=CM.data||blank(),K=mkKit(777);
-    const fl=FLOORS[D.f]||FLOORS[0];
-    K.floor(new THREE.MeshStandardMaterial({map:cvTex(256,[K.W/8,K.D/8],(g,n)=>{g.fillStyle=fl;g.fillRect(0,0,n,n);g.strokeStyle="rgba(0,0,0,.2)";g.lineWidth=3;g.strokeRect(0,0,n,n);}),roughness:.95,metalness:0}));
-    K.walls(new THREE.MeshStandardMaterial({color:th().wall,roughness:.95}),WALLH[D.h]||14);
-    deco(box(0,.05,88,14,.1,14,0,glowMaterial(0x63ff9b,1.2),false));
-    if(WSPEC[D.w])scene.add(WSPEC[D.w].vy<-6?makeRainWx():makeWeather(WSPEC[D.w]));
-  },
-  lights(){const r=th().rig;lightRig(r[0],r[1],r[2],r[3],r[4],r[5]);}};
-function useData(d,select,noPersist){
-  CM.data=d;slot.name="★ "+d.name.toUpperCase();slot.description="Custom map · "+d.o.length+" pieces · no RP or coins.";
-  slot.accent=COLS[(d.o[0]&&d.o[0][5])||5];slot.secondary=PRE[d.t].sky;
-  if(!noPersist)LS.set("wpCmActive",JSON.stringify(d));
-  if(select){mapIndex=SLOT;try{updateMapDisplay();}catch(e){}}
-}
-{const a=LS.get("wpCmActive");if(a){try{const d=clean(JSON.parse(a));if(d)useData(d,false,true);}catch(e){}}}
-window.wpNoRP=()=>{try{return gameMode==="creative"||!!(maps[mapIndex]&&maps[mapIndex].custom)||!!(window.WPMP&&WPMP.on&&WPMP.unranked);}catch(e){return false;}};
-window.__CMsend=()=>{try{if(mapIndex!==SLOT||!CM.data)return 0;return JSON.stringify(CM.data);}catch(e){return 0;}};
-window.__wpCfgIn=(m,isHost)=>{
-  if(isHost)return;
-  try{if(m.ur!==undefined&&window.WPMP)WPMP.unranked=!!m.ur;}catch(e){}
-  if(typeof m.cm==="string"&&m.cm.length<60000){try{const d=clean(JSON.parse(m.cm));if(d&&JSON.stringify(d)!==JSON.stringify(CM.data))useData(d,false,true);}catch(e){}}
-};
-{const _r=window.wpMpRound;if(_r)window.wpMpRound=function(){if(window.wpNoRP&&wpNoRP()){try{banner("UNRANKED - NO RP OR COINS",2600);}catch(e){}return;}return _r.apply(this,arguments);};}
-/* ---------- pieces ---------- */
-function matFor(c,glow){const key=c+(glow?"g":"s");let m=CM.mat.get(key);if(!m){m=glow?glowMaterial(COLS[c],1.4):new THREE.MeshStandardMaterial({color:COLS[c],roughness:.7,metalness:.1});CM.mat.set(key,m);}return m;}
-function spawn(k,x,y,z,r,c){
-  const pc={k,x,y,z,r,c,meshes:[],lights:[]},odd=r&1;
-  for(const q of PIECES[k].p){
-    const[lx,lz]=rot2(q[0],q[2],r),fl=q[6]|0;let m;
-    if(fl&4){m=new THREE.Mesh(new THREE.IcosahedronGeometry(q[3],1),matFor(c,0));m.position.set(x+lx,y+q[1],z+lz);scene.add(m);}
-    else m=box(x+lx,y+q[1],z+lz,odd?q[5]:q[3],q[4],odd?q[3]:q[5],0,matFor(c,fl&1),!(fl&2));
-    m.userData.pid=pc;pc.meshes.push(m);
-    if((fl&8)&&CM.lights<10){const L=glowLight(x+lx,y+q[1]+.4,z+lz,COLS[c],1.6,22);pc.lights.push(L);CM.lights++;}
-  }
-  return pc;
-}
-function unspawn(pc){
-  for(const m of pc.meshes){scene.remove(m);let i=collisionObjects.indexOf(m);if(i>-1)collisionObjects.splice(i,1);i=blockerMeshes.indexOf(m);if(i>-1)blockerMeshes.splice(i,1);try{m.geometry.dispose();}catch(e){}}
-  for(const L of pc.lights){scene.remove(L);CM.lights--;}
-  pc.meshes.length=0;pc.lights.length=0;
-}
-function rays(){CM.rayList=[];for(const p of CM.pieces)for(const m of p.meshes)CM.rayList.push(m);try{buildColliders();}catch(e){console.warn("cm colliders",e);}}
-function syncData(){CM.data.o=CM.pieces.map(p=>[p.k,p.x,p.y,p.z,p.r,p.c]);}
-function touch(){CM.dirty=performance.now();clearTimeout(touch.t);touch.t=setTimeout(()=>{try{syncData();LS.set("wpCmActive",JSON.stringify(CM.data));LS.set("wpCmAuto",JSON.stringify(CM.data));}catch(e){}},700);}
-function buildAll(creative){
-  CM.pieces=[];CM.lights=0;
-  const D=CM.data||blank();
-  for(const a of D.o)CM.pieces.push(spawn(a[0],a[1],a[2],a[3],a[4],a[5]));
-  rays();
-  if(!creative){try{mergeStatic();}catch(e){}}
-}
-const cre=()=>{try{return gameMode==="creative"&&started;}catch(e){return false;}};
-/* rebuild wrapper: after the map is built, put the pieces in (live-editable in creative, static when playing) */
-{const _rb=rebuildMap;
- rebuildMap=function(){
-   const keep=CM.pose;CM.pose=null;
-   const r=_rb.apply(this,arguments);
-   try{
-     if(mapIndex===SLOT){
-       if(!CM.data)useData(blank(),false,true);
-       const c=cre();
-       buildAll(c);
-       if(c){
-         makeGhost(true);
-         if(keep){camera.position.set(keep.x,keep.y,keep.z);yaw=keep.yaw;pitch=keep.pitch;}
-         else{camera.position.set(0,6,95);yaw=0;pitch=-.25;}
-         try{weaponGroup.visible=false;}catch(e){}
-         try{banner("CREATIVE - PRESS M FOR THE MENU",2800);}catch(e){}
+PRESS M FOR THE MENU",2800);}catch(e){}
          updateBar();welcome();
        }else{
          /* v286: playing the map: start on the spawn point if there is one */
@@ -10333,4 +10205,148 @@ body.mbOn #nhLeft{top:calc(48px + env(safe-area-inset-top,0px))!important}
         st.appendChild(c);}
     }
     for(const p of document.querySelectorAll("#aboutList .abCard p:not([data-c])")){p.dataset.c="1";
-      if(p.firstChild&&p.firstChild.nodeType===3)p.firstChild.nodeValue=p.firstChild.nodeValue.replace(/^What it does:\s*/i,"").replace(/^./,c=>c.toUpperCa
+      if(p.firstChild&&p.firstChild.nodeType===3)p.firstChild.nodeValue=p.firstChild.nodeValue.replace(/^What it does:\s*/i,"").replace(/^./,c=>c.toUpperCase());}
+  }
+  const al=$("aboutList");if(al){chips();new MutationObserver(chips).observe(al,{childList:true});}
+  /* ---------- RESULTS then RANK (solo): one button on each ----------
+     step 1: results + CONTINUE.   step 2: rank change + PLAY AGAIN and MAIN MENU. */
+  const mpOn=()=>{try{return !!(window.WPMP&&WPMP.on);}catch(e){return false;}};
+  const flag=v=>{try{if(v)sessionStorage.setItem("wpAgain","1");else sessionStorage.removeItem("wpAgain");}catch(e){}};
+  setInterval(()=>{
+    const cont=$("wpCont"),wait=document.body.classList.contains("esSolo")&&!!cont&&cont.style.display==="block";
+    document.body.classList.toggle("esWait",wait);
+    const es0=$("endScr");if(cont&&es0&&document.body.classList.contains("esSolo")&&cont.parentNode!==es0)es0.appendChild(cont);   /* in the layout, under the results, not floating over them */
+    if(cont&&!cont.dataset.v279){cont.dataset.v279="1";cont.innerHTML='CONTINUE<small>'+(touch?"TAP":"ENTER")+'</small>';}
+    const scr=$("wpRankScr"),card=$("wpRankCard"),again=$("wpAgain");
+    if(scr&&card&&again&&!$("wpRankBtns")){
+      const row=document.createElement("div");row.id="wpRankBtns";scr.appendChild(row);row.appendChild(again);
+      again.textContent="PLAY AGAIN";if(!touch)again.appendChild(kbd("ENTER"));
+      again.addEventListener("click",()=>flag(true),true);
+      const m=document.createElement("button");m.type="button";m.id="wpMenu2";m.textContent="MAIN MENU";m.addEventListener("click",()=>{flag(false);location.reload();});row.appendChild(m);
+    }
+    if(card&&card.firstChild&&!card.querySelector(".stEye"))card.insertBefore(eye("RANK UPDATE"),card.firstChild);
+    const m2=$("wpMenu2");if(m2)m2.style.display=mpOn()?"none":"";
+    /* Enter on the rank screen = PLAY AGAIN */
+    document.body.classList.toggle("rkUp",!!scr&&scr.style.display==="flex"&&!mpOn());
+  },200);
+  addEventListener("keydown",e=>{if((e.code==="Enter"||e.code==="NumpadEnter")&&document.body.classList.contains("rkUp")){flag(true);if(!document.body.classList.contains("esSolo"))return;e.preventDefault();e.stopImmediatePropagation();location.reload();}},true);
+  /* ---------- touch HUD sizes: rewrite "N vh" as N units, so one rule can stop them growing on tablets ---------- */
+  let tr=0;const tiv=setInterval(()=>{tr++;const root=$("mbRoot");if(!root){if(tr>60)clearInterval(tiv);return;}clearInterval(tiv);
+    for(const e of root.querySelectorAll(".mbb")){const st=e.getAttribute("style")||"",m=/--s:\s*([\d.]+)vh/.exec(st);if(!m)continue;
+      e.setAttribute("style",st.replace(/(-?[\d.]+)vh/g,"calc($1 * var(--u))"));e.style.setProperty("--n",m[1]);}
+  },300);
+}catch(e){console.warn("v279ui",e);}})();
+</script>
+<style id="v280aiCss">
+#ai2{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(5,4,16,.78);backdrop-filter:blur(10px);font-family:var(--ui-font,"Segoe UI",Arial,sans-serif);color:#e9eeff;padding:12px;box-sizing:border-box}
+#ai2.on{display:flex}
+#ai2 .box{position:relative;width:min(1120px,100%);height:min(700px,100%);display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:rgba(13,11,34,.96);border:1px solid rgba(255,255,255,.1);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.55);overflow:hidden}
+#ai2 .box::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#42f5ff,#ff42e6)}
+#ai2 header{display:flex;align-items:flex-end;gap:14px;padding:22px 26px 14px;border-bottom:1px solid rgba(255,255,255,.1)}
+#ai2 header .t{flex:1;min-width:0}
+#ai2 h2{margin:0;font:800 clamp(18px,2.4vw,26px)/1.1 var(--ui-disp,"Segoe UI",Arial,sans-serif);letter-spacing:.14em;color:#fff}
+#ai2 .b{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);
+  font:800 12px var(--ui-disp,"Segoe UI",Arial,sans-serif);letter-spacing:.18em;color:#e9eeff;white-space:nowrap;transition:background .14s,border-color .14s;-webkit-tap-highlight-color:transparent}
+#ai2 .b:hover,#ai2 .b:focus-visible{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.34)}
+#ai2 .b.pri{background:linear-gradient(90deg,#42f5ff,#ff42e6);border-color:transparent;color:#0a0620}
+#ai2 .b.gold{background:#ffd447;border-color:transparent;color:#1a1204}
+#ai2 .b.on{border-color:#42f5ff;background:rgba(66,245,255,.12)}
+#ai2 .b[disabled]{opacity:.4;pointer-events:none}
+#ai2 .body{display:grid;grid-template-columns:250px minmax(0,1fr) 290px;gap:0;min-height:0}
+#ai2 .col{padding:16px 20px;overflow-y:auto;min-height:0;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+#ai2 .col+.col{border-left:1px solid rgba(255,255,255,.1)}
+#ai2 .lab{margin:0 0 8px;font:700 10.5px var(--ui-disp,"Segoe UI",Arial,sans-serif);letter-spacing:.28em;color:#8f9dc0;text-transform:uppercase}
+#ai2 .lab:not(:first-child){margin-top:18px}
+#ai2 input.nm{all:unset;box-sizing:border-box;width:100%;padding:9px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:#15133a;font:800 15px var(--ui-disp,"Segoe UI",Arial,sans-serif);letter-spacing:.08em;color:#fff}
+#ai2 .facts{display:grid;grid-template-columns:1fr 1fr;gap:1px;border:1px solid rgba(255,255,255,.1);border-radius:12px;overflow:hidden;background:rgba(255,255,255,.1)}
+#ai2 .facts div{background:#100e2a;padding:9px 11px}
+#ai2 .facts span{display:block;font:700 9px var(--ui-disp,"Segoe UI",Arial,sans-serif);letter-spacing:.22em;color:#8f9dc0}
+#ai2 .facts b{display:block;margin-top:4px;font:800 16px var(--ui-disp,"Segoe UI",Arial,sans-serif);color:#fff}
+#ai2 .styles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#ai2 .styles .b{min-height:38px;padding:0 8px;font-size:10.5px;letter-spacing:.12em}
+#ai2 .arena{position:relative;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.1);background:#0a0822;aspect-ratio:1.25/1;max-height:calc(100% - 128px)}
+#ai2 .arena canvas{display:block;width:100%;height:100%}
+#ai2 .arena .cap{position:absolute;left:10px;top:8px;font:800 10.5px var(--ui-disp,"Segoe UI",Arial,sans-serif);letter-spacing:.2em;color:#cfd8f5;text-shadow:0 1px 4px #000}
+#ai2 .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+#ai2 .ctl .sp{margin-left:auto;display:flex;gap:6px}
+#ai2 .ctl .sp .b{min-height:36px;padding:0 12px;font-size:10.5px}
+#ai2 canvas.chart{display:block;width:100%;height:54px;margin-top:8px;border-radius:10px;background:#100e2a;border:1px solid rgba(255,255,255,.1)}
+#ai2 .gene{margin:0 0 9px}
+#ai2 .gene .r{display:flex;justify-content:space-between;gap:8px;font:600 12.5px/1.25 var(--ui-font,"Segoe UI",Arial,sans-serif);color:#dfe6ff}
+#ai2 .gene .r b{font-weight:700;color:#fff;white-space:nowrap}
+#ai2 .gene i{display:block;height:5px;margin-top:5px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+#ai2 .gene i u{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#42f5ff,#ff42e6)}
+#ai2 .trick{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;margin-bottom:6px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:#100e2a;font:600 12px var(--ui-font,"Segoe UI",Arial,sans-serif)}
+#ai2 .trick b{color:#ffd447;font-weight:800}
+#ai2 .trick.off{opacity:.55}#ai2 .trick.off b{color:#8f9dc0}
+#ai2 .note{font:500 12px/1.45 var(--ui-font,"Segoe UI",Arial,sans-serif);color:#aab4d8}
+#ai2 footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 26px 16px;border-top:1px solid rgba(255,255,255,.1)}
+#ai2 footer .msg{flex:1;min-width:120px;font:600 12px var(--ui-font,"Segoe UI",Arial,sans-serif);color:#aab4d8}
+@media (max-width:900px){
+  #ai2 .body{grid-template-columns:minmax(0,1fr);overflow-y:auto}
+  #ai2 .col{overflow:visible;padding:12px 16px}
+  #ai2 .col+.col{border-left:0;border-top:1px solid rgba(255,255,255,.1)}
+  #ai2 .col.mid{order:-1}
+  #ai2 .arena{max-height:none;aspect-ratio:1.7/1}
+  #ai2 header{padding:14px 16px 10px}#ai2 footer{padding:10px 16px 12px}
+}
+@media (max-height:520px) and (min-width:620px){
+  #ai2{padding:6px}
+  #ai2 .body{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-auto-rows:min-content;overflow-y:auto;overflow-x:hidden;align-items:start}
+  #ai2 .col{overflow:visible;padding:10px 14px}
+  #ai2 .col.mid{order:0;grid-column:1;grid-row:1/span 2;position:sticky;top:0}
+  #ai2 .col:not(.mid){grid-column:2;border-left:1px solid rgba(255,255,255,.1);border-top:0}
+  #ai2 .arena{aspect-ratio:auto;height:calc(100vh - 236px);min-height:110px;max-height:none}
+  #ai2 canvas.chart,#ai2 .col.mid .note{display:none}
+  #ai2 header{padding:10px 14px 8px}#ai2 footer{padding:8px 14px 8px}#ai2 .b{min-height:36px;padding:0 13px;font-size:11px}
+  #ai2 footer .msg{display:none}
+  #ai2 .ctl{margin-top:8px}
+}
+body.aiOpen #gcBtn,body.aiOpen #npTag{display:none!important}
+#aiChip{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:60;display:none;align-items:center;gap:10px;max-width:min(94vw,980px);padding:7px 8px 7px 14px;border-radius:999px;background:rgba(13,11,34,.92);border:1px solid rgba(255,255,255,.16);font:800 11px var(--ui-disp,"Segoe UI",Arial,sans-serif);letter-spacing:.12em;color:#e9eeff;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#aiChip i{flex:none;width:8px;height:8px;border-radius:50%;background:#63ff9b;box-shadow:0 0 10px #63ff9b;animation:stDot 1.2s ease-in-out infinite}
+#aiChip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#aiChip button{all:unset;cursor:pointer;flex:none;padding:6px 12px;border-radius:999px;background:rgba(255,93,122,.16);border:1px solid rgba(255,93,122,.5);color:#ffb3c0;font:800 10.5px var(--ui-disp,"Segoe UI",Arial,sans-serif);letter-spacing:.14em}
+body.mbOn #aiChip{top:auto;bottom:calc(60px + env(safe-area-inset-bottom,0px))}
+</style>
+<script id="v280aistudio">
+/* v280 AI STUDIO.
+   THE BRAIN is a short list of habits with plain meanings (how far away it likes to fight, how often it changes direction,
+   jumps, dashes, how far ahead of a moving target it aims, when it backs off, how often it tries each trick).
+   TRAINING is evolution you can watch: 16 copies of the brain with small random changes fight in a top-down PRACTICE ARENA
+   (a simplified 2D version of a duel that uses the game's real weapon numbers). The best ones are kept and bred. Opponents are
+   earlier champions, four stock fighters, and a ghost built from how YOU moved in your real duels.
+   THE REAL DUEL is unchanged in its rules: the AI's body is driven through the game's own updatePlayer() with key presses
+   (v274), it uses the armory, perks and mods (v269/v270), and time slow stays off as in multiplayer. This script only replaces
+   the fixed habits with the learned ones, adds aim lead and human-sized aim error, and adds two more tricks to discover. */
+(function(){try{
+  const $=id=>document.getElementById(id);
+  const P=()=>window.__aiProfile?window.__aiProfile():null;
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const LIM={range:[4,40],strafe:[.3,2.5],jump:[0,1.5],dash:[0,.6],sprint:[8,50],lead:[0,1.3],retreat:[0,.8],rj:[0,.6],dj:[0,.8],bhop:[0,.8]};
+  const KEYS=Object.keys(LIM);
+  const SEED={
+    balanced:{range:14,strafe:1.0,jump:.35,dash:.12,sprint:25,lead:.5,retreat:.25,rj:.1,dj:.1,bhop:.1},
+    aggressive:{range:8,strafe:.7,jump:.5,dash:.3,sprint:15,lead:.5,retreat:.1,rj:.1,dj:.15,bhop:.15},
+    defensive:{range:22,strafe:1.2,jump:.2,dash:.08,sprint:35,lead:.6,retreat:.5,rj:.05,dj:.05,bhop:.05},
+    sniper:{range:32,strafe:1.5,jump:.1,dash:.05,sprint:45,lead:.9,retreat:.4,rj:.05,dj:.05,bhop:.05}
+  };
+  const fix=g=>{const o={};for(const k of KEYS){const v=Number(g&&g[k]);o[k]=cl(isFinite(v)?v:SEED.balanced[k],LIM[k][0],LIM[k][1]);}return o;};
+  function brain(){
+    const p=P();if(!p)return null;
+    if(!p.genome||typeof p.genome!=="object")p.genome=fix(SEED[p.style]||SEED.balanced);else p.genome=fix(p.genome);
+    p.gen=p.gen|0;if(!Array.isArray(p.hist))p.hist=[];if(!Array.isArray(p.hof))p.hof=[];
+    p.duels=p.duels&&typeof p.duels==="object"?p.duels:{w:0,l:0};
+    p.tricks=p.tricks&&typeof p.tricks==="object"?p.tricks:{};
+    if(typeof p.name!=="string"||!p.name)p.name="STORM AI";
+    return p;
+  }
+  const keep=()=>{const p=P();if(!p)return;p.hist=p.hist.slice(-80);p.hof=p.hof.slice(-4);try{localStorage.setItem("wpAIStudio",JSON.stringify(p));}catch(e){}};
+
+  /* ================= the practice arena (2D) ================= */
+  const AR=30,PS=43,TURN=7.5,WALK=8,DT=1/30;   /* walk 8 m/s and sprint 13 m/s are the player's real speeds */
+  const gauss=()=>{let u=0;for(let i=0;i<4;i++)u+=Math.random();return (u-2)*.87;};
+  function wpn(w){const W=(typeof weapons!=="undefined"&&weapons[w])||{damage:45,fireRate:420,magazine:8};
+    return{w,dmg:(W.damage||10)*(W.pellets||W.count||1),gap:Math.max(.08,(W.fireRate||400)/1000*1.6),mag:Math.max(1,W.magazine||6),splash:W.splashRadius||0};}
+  function favWeapon(){try{const A=P().records.armory.weapons;let best=1,br=-1;for(const k in A){const x=A[k];if(x.plays>=3){const r=x.wwins/Math.max(1e-9,x.wplays);if(r>br){br=r;best=+k.split(":")[0];}}}return best;}catch(e){return 1;}}
+  function agent(g,x,z,w){return{g,x,z,vx:0,vz:0,yaw:0,hp:100,air:0,dashT:0,dashC:1,sd:Math.random()<.5?1:-1,st:0,W:wpn(w),mag:wpn(w).mag,rel:0,

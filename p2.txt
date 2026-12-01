@@ -1,61 +1,4 @@
-ap();
-  function occlusion(pos,c,d){
-    if(d<2.5||typeof blockerMeshes==="undefined")return 0;
-    const key=Math.round(pos.x*2)+","+Math.round(pos.z*2),n=performance.now(),e=occC.get(key);
-    if(e&&n-e.t<120)return e.v;
-    let v=0;
-    try{
-      occRay=occRay||new THREE.Raycaster();
-      const o=new THREE.Vector3(c.x,c.y,c.z),dir=new THREE.Vector3(pos.x-c.x,(pos.y||c.y)-c.y,pos.z-c.z);const L=dir.length();
-      if(L>.01){dir.multiplyScalar(1/L);occRay.set(o,dir);occRay.far=Math.max(0,L-.6);const hits=occRay.intersectObjects(blockerMeshes,false);
-        v=hits.length?Math.min(1,.65+.18*(hits.length-1)):0;}
-    }catch(err){v=0;}
-    if(occC.size>256)occC.clear();
-    occC.set(key,{t:n,v});return v;
-  }
-  const last={};
-  function gate(k,ms){const n=performance.now();if(last[k]&&n-last[k]<ms)return false;last[k]=n;return true;}
-
-  const SFX=window.SFX={
-    ctxRunning(){return ctx&&ctx.state==="running"?ctx:null;},
-    click(){tone({f:900,f2:700,d:.04,v:.07});},
-    hzSiren(pos){const s=pos?spatial(pos,160):{g:1,pan:0};if(s.g<.02)return;for(let i=0;i<4;i++)tone({f:520,f2:940,d:.3,v:.11*s.g,type:"sawtooth",at:i*.32,pan:s.pan,sp:s});tone({f:80,f2:40,d:1.3,v:.1*s.g,pan:s.pan,sp:s});},
-    hzCough(){tone({f:220,f2:90,d:.12,v:.1,type:"sawtooth",fm:[40,60]});noise({type:"bandpass",f:1200,f2:500,q:1.5,d:.1,v:.1});},
-    start(){[330,440,554,740].forEach((f,i)=>tone({f,d:.16,v:.12,type:"triangle",at:i*.07}));},
-    equip(){noise({type:"bandpass",f:2200,q:2,d:.05,v:.1});tone({f:420,f2:640,d:.07,v:.08,type:"square",at:.02});},
-    fire(w){
-      const r=.94+Math.random()*.12;
-      if(w===1){tone({f:1500*r,f2:260,d:.15,v:.14,type:"sawtooth"});tone({f:760*r,f2:150,d:.1,v:.07,type:"square"});noise({type:"highpass",f:3500,d:.03,v:.08});}
-      else if(w===2){tone({f:1150*r,f2:520,d:.06,v:.07,type:"square"});noise({type:"highpass",f:4000,d:.02,v:.05});}
-      else if(w===3){tone({f:300*r,f2:1100,d:.24,v:.13,fm:[34,70]});tone({f:900*r,f2:300,d:.12,v:.05,type:"triangle"});}
-      else if(w===4){noise({type:"bandpass",f:2000,f2:300,q:.7,d:.22,v:.3});tone({f:170,f2:48,d:.22,v:.28,type:"sawtooth"});}
-      else if(w===7){   /* KNIFE: quick metallic swish */
-        tone({f:1500*r,f2:500,d:.12,v:.1,type:"triangle"});
-        tone({f:2400*r,f2:900,d:.05,v:.05,at:.01,type:"square"});
-        tone({f:1250*r,f2:420,d:.07,v:.05,type:"square",at:.01});
-        noise({type:"bandpass",f:2100,f2:520,q:2.2,d:.14,v:.11});
-        noise({type:"highpass",f:4200,d:.16,v:.05,at:.02});
-      }
-      else if(w===5){tone({f:95,f2:38,d:.45,v:.3,type:"sawtooth"});noise({type:"lowpass",f:1400,f2:180,d:.38,v:.3});tone({f:700,f2:180,d:.25,v:.06,type:"square"});}
-    },
-    throwG(){noise({type:"bandpass",f:350,f2:1600,q:1,d:.2,v:.14});tone({f:200,f2:420,d:.12,v:.07});},
-    mine(pos){tone({f:900,d:.05,v:.12,type:"square"});tone({f:1300,d:.07,v:.1,type:"square",at:.08});noise({type:"lowpass",f:600,d:.06,v:.12});},
-    bounce(pos){const s=spatial(pos,60);tone({f:520,f2:300,d:.07,v:.12*s.g,type:"triangle",pan:s.pan,sp:s});noise({type:"bandpass",f:3000,q:2,d:.03,v:.08*s.g,pan:s.pan,sp:s});},
-    beep(pos,pm,vm){const s=spatial(pos,55);tone({f:1700*(pm||1),d:.06,v:.11*s.g*(vm||1),pan:s.pan,sp:s});},
-    arm(pos){const s=spatial(pos,45);tone({f:1300,d:.07,v:.11*s.g,type:"square",pan:s.pan,sp:s});tone({f:1900,d:.1,v:.11*s.g,type:"square",at:.09,pan:s.pan,sp:s});},
-    boom(pos,big){
-      if(!gate("boom",70))return;
-      const s=spatial(pos,140),k=(big?1:.8)*s.g;if(k<=.01)return;
-      noise({type:"lowpass",f:3000,f2:70,q:.6,d:1.15,v:.75*k,pan:s.pan,sp:s});
-      tone({f:120,f2:26,d:.95,v:.8*k,pan:s.pan,sp:s});
-      noise({type:"highpass",f:2500,f2:900,d:.35,v:.22*k,pan:s.pan,sp:s,at:.02});
-      tone({f:60,f2:30,d:1.2,v:.35*k,pan:s.pan,sp:s,at:.05});
-    },
-    boing(pos){const s=spatial(pos,70);if(s.g<.02||!gate("boing",35))return;tone({f:480,f2:1250,d:.15,v:.13*s.g,pan:s.pan,sp:s,fm:[42,90]});},
-    enemy(pos){const s=spatial(pos,80);if(s.g<.02||!gate("enemy",45))return;const r=.9+Math.random()*.2;tone({f:760*r,f2:190,d:.17,v:.13*s.g,type:"sawtooth",pan:s.pan,sp:s});noise({type:"highpass",f:3000,d:.03,v:.06*s.g,pan:s.pan,sp:s});},
-    impact(pos){const s=spatial(pos,50);if(s.g<.03||!gate("imp",40))return;noise({type:"bandpass",f:2600+Math.random()*1200,q:1.5,d:.05,v:.09*s.g,pan:s.pan,sp:s});},
-    hit(){if(!gate("hit",45))return;tone({f:1900,d:.05,v:.09,type:"triangle"});tone({f:2800,d:.04,v:.05,at:.012});},
-    kill(pos){
+s){
       if(!gate("kill",90))return;
       const s=spatial(pos,90);
       tone({f:900,f2:1800,d:.12,v:.14,type:"triangle"});
@@ -9463,4 +9406,132 @@ const PIECES=[
  {n:"Tall wall",i:"█",p:[[0,4,0,8,8,.8,0]]},
  {n:"Low cover",i:"▄",p:[[0,.7,0,4,1.4,.8,0]]},
  {n:"Crate",i:"▣",p:[[0,1.5,0,3,3,3,0]]},
- {n:"Big
+ {n:"Big block",i:"⬛",p:[[0,3,0,6,6,6,0]]},
+ {n:"Pillar",i:"❙",p:[[0,4,0,1.6,8,1.6,0]]},
+ {n:"Container",i:"▭",p:[[0,1.5,0,3,3,8,0]]},
+ {n:"Stairs",i:"↗",p:stairs},
+ {n:"Light post",i:"☀",p:[[0,2.2,0,.3,4.4,.3,0],[0,4.6,0,.8,.8,.8,1|2|8]]},
+ {n:"Tree",i:"♣",p:[[0,3,0,1,6,1,0],[0,7,0,2.4,0,0,4|2]]},
+ {n:"Barrel",i:"◉",p:[[0,1,0,1.5,2,1.5,0]]},
+ {n:"Glow strip",i:"═",p:[[0,.05,0,8,.1,1.2,1|2]]},
+ {n:"Arch",i:"∩",p:[[-3.4,4,0,1.6,8,1.6,0],[3.4,4,0,1.6,8,1.6,0],[0,8.5,0,8.4,1,1.6,0]]},
+ {n:"Walkway",i:"▬",p:[[0,.3,0,3,.6,16,0]]},
+ /* v286 */
+ {n:"Ramp",i:"◢",p:RAMP},
+ {n:"Jump pad",i:"⇧",p:[[0,.12,0,4,.24,4,1],[0,.3,0,2.4,.12,2.4,1|2]],fx:"jump"},
+ {n:"Lava pool",i:"♨",p:[[0,.07,0,8,.14,8,1|2]],fx:"lava",col:1},
+ {n:"Spawn point",i:"⚑",p:[[0,.08,0,3,.16,3,1|2],[0,1.6,0,.22,3.2,.22,2],[0,2.75,.55,.1,.8,1.1,1|2]],fx:"spawn",col:3},
+ {n:"Platform",i:"▔",p:[[0,4.3,0,8,.6,8,0]]},
+ {n:"Half wall",i:"▁",p:[[0,1.1,0,8,2.2,.8,0]]},
+ {n:"Window wall",i:"⊡",p:[[-3,2,0,2,4,.8,0],[3,2,0,2,4,.8,0],[0,.6,0,4,1.2,.8,0],[0,3.6,0,4,.8,.8,0]]},
+ {n:"Fence",i:"╫",p:[[-3.7,.8,0,.3,1.6,.3,0],[3.7,.8,0,.3,1.6,.3,0],[0,.6,0,8,.14,.2,0],[0,1.25,0,8,.14,.2,0]]},
+ {n:"Rock",i:"●",p:[[0,1,0,2.2,2,2.2,0],[0,1.2,0,1.75,0,0,4]],col:9},
+ {n:"Bush",i:"✿",p:[[0,.9,0,1.4,0,0,4|2]],col:3},
+ {n:"Bridge",i:"⊓",p:[[0,.3,0,4,.6,16,0],[-1.9,1.1,0,.2,1,16,0],[1.9,1.1,0,.2,1,16,0]]},
+ {n:"Tower",i:"♜",p:[[-2.6,3,-2.6,.8,6,.8,0],[2.6,3,-2.6,.8,6,.8,0],[-2.6,3,2.6,.8,6,.8,0],[2.6,3,2.6,.8,6,.8,0],[0,6.3,0,6.4,.6,6.4,0],[0,7.1,-3,6.4,1,.3,0],[0,7.1,3,6.4,1,.3,0]]},
+ {n:"Neon block",i:"◆",p:[[0,2,0,2,4,.5,1]],col:7}
+];
+/* what each piece is for (menu sections) */
+const CATS=[["BUILD",[0,1,2,20,21,5,6,19,14,25,8,15,13,26]],["COVER",[3,4,7,11,22,23]],["GAMEPLAY",[16,17,18]],["DECOR",[9,10,24,12,27]]];
+const rot2=(x,z,r)=>r===0?[x,z]:r===1?[z,-x]:r===2?[-x,-z]:[-z,x];
+function foot(k,r){let ex=0,ez=0,H=0;for(const q of PIECES[k].p){const[cx,cz]=rot2(q[0],q[2],r),odd=r&1;const sx=(q[6]&4)?q[3]*2:(odd?q[5]:q[3]),sz=(q[6]&4)?q[3]*2:(odd?q[3]:q[5]);ex=Math.max(ex,Math.abs(cx)+sx/2);ez=Math.max(ez,Math.abs(cz)+sz/2);H=Math.max(H,q[1]+((q[6]&4)?q[3]:q[4]/2));}return{ex,ez,H};}
+const int=(v,lo,hi)=>{v=v|0;return v<lo?lo:v>hi?hi:v;};
+const num=(v,lo,hi)=>{v=+v;if(!isFinite(v))v=0;return v<lo?lo:v>hi?hi:v;};
+const half=v=>Math.round(v*2)/2;
+const CSIZE=[[200,280],[300,420],[420,560]],CSIZE_N=["SMALL","MEDIUM","LARGE"];
+function blank(){return{v:2,name:"My Map",t:0,f:0,h:1,w:0,s:1,o:[]};}
+function clean(d){
+  if(!d||typeof d!=="object")return null;
+  const out={v:2,name:(String(d.name||"Custom map").replace(/[^A-Za-z0-9 _.!'-]/g,"").slice(0,24).trim())||"Custom map",t:int(d.t,0,PRE.length-1),f:int(d.f,0,FLOORS.length-1),h:int(d.h,0,2),w:int(d.w,0,4),s:d.s===undefined?1:int(d.s,0,2),o:[]};
+  if(Array.isArray(d.o))for(const a of d.o){
+    if(out.o.length>=MAXP)break;
+    if(!Array.isArray(a)||a.length<6)continue;
+    const k=a[0]|0;if(k<0||k>=PIECES.length)continue;
+    out.o.push([k,half(num(a[1],-210,210)),half(num(a[2],0,80)),half(num(a[3],-280,280)),(a[4]|0)&3,int(a[5],0,COLS.length-1)]);
+  }
+  return out;
+}
+const CM={mir:0,redo:[],last:null,data:null,pieces:[],cur:4,hot:[4,1,0,8,6,3,5,9,13],hs:0,rot:0,col:3,grid:1,yOff:0,menu:false,undo:[],mat:new Map(),lights:0,ghost:null,ghostKey:"",rayList:[],dirty:0,pose:null};
+window.__CM=CM;window.__CMempty=()=>!CM.data;
+const LS={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}},del(k){try{localStorage.removeItem(k);}catch(e){}}};
+/* hotbar: 9 slots, each holds a piece; 1-9 / scroll choose a slot, the menu puts any piece into the chosen slot */
+function saveHot(){LS.set("wpCmHot",JSON.stringify({hot:CM.hot,hs:CM.hs}));}
+try{const j=JSON.parse(LS.get("wpCmHot")||"null");if(j&&Array.isArray(j.hot)&&j.hot.length===9&&j.hot.every(v=>Number.isInteger(v)&&v>=0&&v<PIECES.length)){CM.hot=j.hot;CM.hs=Math.max(0,Math.min(8,j.hs|0));}}catch(e){}
+CM.cur=CM.hot[CM.hs];
+const lib=()=>{try{const a=JSON.parse(LS.get("wpCmLib")||"[]");return Array.isArray(a)?a.map(clean).filter(Boolean):[];}catch(e){return[];}};
+const saveLib=a=>LS.set("wpCmLib",JSON.stringify(a.slice(0,30)));
+/* ---------- the reserved map slot ---------- */
+const slot={name:"CUSTOM MAP",description:"Your imported / created map.",accent:0x42f5ff,secondary:0xff42e6,pattern:"customslot",custom:true,big:[300,420]};
+maps.push(slot);
+const SLOT=maps.length-1;
+const th=()=>PRE[(CM.data&&CM.data.t)||0];
+THEMES.customslot={get sky(){return th().sky;},n:50,f:360,
+  build(){
+    const D=CM.data||blank(),K=mkKit(777);
+    const fl=FLOORS[D.f]||FLOORS[0];
+    K.floor(new THREE.MeshStandardMaterial({map:cvTex(256,[K.W/8,K.D/8],(g,n)=>{g.fillStyle=fl;g.fillRect(0,0,n,n);g.strokeStyle="rgba(0,0,0,.2)";g.lineWidth=3;g.strokeRect(0,0,n,n);}),roughness:.95,metalness:0}));
+    K.walls(new THREE.MeshStandardMaterial({color:th().wall,roughness:.95}),WALLH[D.h]||14);
+    deco(box(0,.05,88,14,.1,14,0,glowMaterial(0x63ff9b,1.2),false));
+    if(WSPEC[D.w])scene.add(WSPEC[D.w].vy<-6?makeRainWx():makeWeather(WSPEC[D.w]));
+  },
+  lights(){const r=th().rig;lightRig(r[0],r[1],r[2],r[3],r[4],r[5]);}};
+function useData(d,select,noPersist){
+  CM.data=d;slot.name="★ "+d.name.toUpperCase();slot.description="Custom map · "+d.o.length+" pieces · no RP or coins.";
+  slot.accent=COLS[(d.o[0]&&d.o[0][5])||5];slot.secondary=PRE[d.t].sky;
+  if(!noPersist)LS.set("wpCmActive",JSON.stringify(d));
+  if(select){mapIndex=SLOT;try{updateMapDisplay();}catch(e){}}
+}
+{const a=LS.get("wpCmActive");if(a){try{const d=clean(JSON.parse(a));if(d)useData(d,false,true);}catch(e){}}}
+window.wpNoRP=()=>{try{return gameMode==="creative"||!!(maps[mapIndex]&&maps[mapIndex].custom)||!!(window.WPMP&&WPMP.on&&WPMP.unranked);}catch(e){return false;}};
+window.__CMsend=()=>{try{if(mapIndex!==SLOT||!CM.data)return 0;return JSON.stringify(CM.data);}catch(e){return 0;}};
+window.__wpCfgIn=(m,isHost)=>{
+  if(isHost)return;
+  try{if(m.ur!==undefined&&window.WPMP)WPMP.unranked=!!m.ur;}catch(e){}
+  if(typeof m.cm==="string"&&m.cm.length<60000){try{const d=clean(JSON.parse(m.cm));if(d&&JSON.stringify(d)!==JSON.stringify(CM.data))useData(d,false,true);}catch(e){}}
+};
+{const _r=window.wpMpRound;if(_r)window.wpMpRound=function(){if(window.wpNoRP&&wpNoRP()){try{banner("UNRANKED - NO RP OR COINS",2600);}catch(e){}return;}return _r.apply(this,arguments);};}
+/* ---------- pieces ---------- */
+function matFor(c,glow){const key=c+(glow?"g":"s");let m=CM.mat.get(key);if(!m){m=glow?glowMaterial(COLS[c],1.4):new THREE.MeshStandardMaterial({color:COLS[c],roughness:.7,metalness:.1});CM.mat.set(key,m);}return m;}
+function spawn(k,x,y,z,r,c){
+  const pc={k,x,y,z,r,c,meshes:[],lights:[]},odd=r&1;
+  for(const q of PIECES[k].p){
+    const[lx,lz]=rot2(q[0],q[2],r),fl=q[6]|0;let m;
+    if(fl&4){m=new THREE.Mesh(new THREE.IcosahedronGeometry(q[3],1),matFor(c,0));m.position.set(x+lx,y+q[1],z+lz);scene.add(m);}
+    else m=box(x+lx,y+q[1],z+lz,odd?q[5]:q[3],q[4],odd?q[3]:q[5],0,matFor(c,fl&1),!(fl&2));
+    m.userData.pid=pc;pc.meshes.push(m);
+    if((fl&8)&&CM.lights<10){const L=glowLight(x+lx,y+q[1]+.4,z+lz,COLS[c],1.6,22);pc.lights.push(L);CM.lights++;}
+  }
+  return pc;
+}
+function unspawn(pc){
+  for(const m of pc.meshes){scene.remove(m);let i=collisionObjects.indexOf(m);if(i>-1)collisionObjects.splice(i,1);i=blockerMeshes.indexOf(m);if(i>-1)blockerMeshes.splice(i,1);try{m.geometry.dispose();}catch(e){}}
+  for(const L of pc.lights){scene.remove(L);CM.lights--;}
+  pc.meshes.length=0;pc.lights.length=0;
+}
+function rays(){CM.rayList=[];for(const p of CM.pieces)for(const m of p.meshes)CM.rayList.push(m);try{buildColliders();}catch(e){console.warn("cm colliders",e);}}
+function syncData(){CM.data.o=CM.pieces.map(p=>[p.k,p.x,p.y,p.z,p.r,p.c]);}
+function touch(){CM.dirty=performance.now();clearTimeout(touch.t);touch.t=setTimeout(()=>{try{syncData();LS.set("wpCmActive",JSON.stringify(CM.data));LS.set("wpCmAuto",JSON.stringify(CM.data));}catch(e){}},700);}
+function buildAll(creative){
+  CM.pieces=[];CM.lights=0;
+  const D=CM.data||blank();
+  for(const a of D.o)CM.pieces.push(spawn(a[0],a[1],a[2],a[3],a[4],a[5]));
+  rays();
+  if(!creative){try{mergeStatic();}catch(e){}}
+}
+const cre=()=>{try{return gameMode==="creative"&&started;}catch(e){return false;}};
+/* rebuild wrapper: after the map is built, put the pieces in (live-editable in creative, static when playing) */
+{const _rb=rebuildMap;
+ rebuildMap=function(){
+   const keep=CM.pose;CM.pose=null;
+   const r=_rb.apply(this,arguments);
+   try{
+     if(mapIndex===SLOT){
+       if(!CM.data)useData(blank(),false,true);
+       const c=cre();
+       buildAll(c);
+       if(c){
+         makeGhost(true);
+         if(keep){camera.position.set(keep.x,keep.y,keep.z);yaw=keep.yaw;pitch=keep.pitch;}
+         else{camera.position.set(0,6,95);yaw=0;pitch=-.25;}
+         try{weaponGroup.visible=false;}catch(e){}
+         try{banner("CREATIVE - 
