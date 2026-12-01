@@ -10821,14 +10821,32 @@ document.addEventListener("keydown",e=>{
   if(e.code==="ArrowLeft"){PV.yaw-=.16;PV.idle=0;PV.tYaw=null;}
   if(e.code==="ArrowRight"){PV.yaw+=.16;PV.idle=0;PV.tYaw=null;}
 });
+/* v295: the preview no longer makes its own WebGL canvas (creating a second one froze Windows PCs for seconds).
+   It is drawn by the game's renderer and copied onto the preview canvas, with the preview's own settings. */
 function pvEnsure(){
   if(pvR)return;
-  pvR=new THREE.WebGLRenderer({canvas:$("pvCanvas"),antialias:true,alpha:true});
-  try{pvR.debug.checkShaderErrors=false;}catch(e){}
-  pvR.outputColorSpace=THREE.SRGBColorSpace;
+  const cv=$("pvCanvas"),g2=cv.getContext("2d"),R=renderer;
+  const P={shadowMap:{enabled:false,type:THREE.PCFShadowMap},debug:{},outputColorSpace:THREE.SRGBColorSpace,toneMapping:THREE.NoToneMapping,toneMappingExposure:1,pr:1,
+    setPixelRatio(v){this.pr=v;},setSize(){},
+    _on(){const o={tm:R.toneMapping,te:R.toneMappingExposure,cs:R.outputColorSpace,se:R.shadowMap.enabled,st:R.shadowMap.type,ac:R.autoClear,rt:R.getRenderTarget()};
+      R.setRenderTarget(null);R.toneMapping=this.toneMapping;R.toneMappingExposure=this.toneMappingExposure;R.outputColorSpace=this.outputColorSpace;
+      R.shadowMap.enabled=this.shadowMap.enabled;R.shadowMap.type=this.shadowMap.type;R.autoClear=true;return o;},
+    _off(o){R.toneMapping=o.tm;R.toneMappingExposure=o.te;R.outputColorSpace=o.cs;R.shadowMap.enabled=o.se;R.shadowMap.type=o.st;R.autoClear=o.ac;R.setRenderTarget(o.rt);},
+    render(s,c){
+      const o=this._on();
+      try{window.__pvDraw=1;R.render(s,c);const src=R.domElement;
+        if(cv.width!==src.width||cv.height!==src.height){cv.width=src.width;cv.height=src.height;}
+        g2.clearRect(0,0,cv.width,cv.height);g2.drawImage(src,0,0);}
+      finally{window.__pvDraw=0;this._off(o);}
+    },
+    compileAsync(s,c){const o=this._on();let p;try{p=R.compileAsync(s,c);}finally{this._off(o);}return p;}
+  };
+  pvR=P;
   pvS=new THREE.Scene();
   pvC=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.1,120);
   pvBuildStage();
+  /* while the studio is open on the menu, don't also draw the menu world underneath it */
+  const _r=R.render;R.render=function(s,c){if(pvOpen&&!window.__pvDraw&&s===scene&&!(typeof started!=="undefined"&&started))return;return _r.apply(this,arguments);};
 }
 $("customButton").addEventListener("click",()=>{
   startEl.style.display="none";$("customMenu").style.display="block";
@@ -15191,34 +15209,4 @@ function lightBudgetTick(now){
   };
 })();
 
-/* ===== SOUND: everything is synthesised live with the Web Audio API (no audio files) ===== */
-(function(){
-  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  let ctx=null,master=null,noiseBuf=null,voices=0;
-  let vol=parseFloat(localStorage.getItem("warehousePewSfx"));if(!(vol>=0&&vol<=1))vol=.7;
-  const slider=document.getElementById("sfxVolume");
-  slider.value=Math.round(vol*100);
-  slider.addEventListener("input",()=>{
-    vol=slider.value/100;
-    try{localStorage.setItem("warehousePewSfx",String(vol));}catch(e){}
-    if(master)master.gain.value=vol;
-    if(vol>0)SFX.click();
-  });
-
-  function ensure(){
-    if(!ctx){
-      const AC=window.AudioContext||window.webkitAudioContext;
-      if(!AC)return null;
-      try{ctx=new AC();}catch(e){return null;}
-      master=ctx.createGain();master.gain.value=vol;
-      const comp=ctx.createDynamicsCompressor();
-      comp.threshold.value=-16;comp.knee.value=18;comp.ratio.value=6;comp.attack.value=.003;comp.release.value=.2;
-      master.connect(comp);comp.connect(ctx.destination);
-      noiseBuf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
-      const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-    }
-    if(ctx.state==="suspended")ctx.resume();
-    return ctx;
-  }
-  /* browsers only allow audio after a user gesture */
-  for(const ev of["pointerdown","keydown","mousedown"])
+/* ===== SOUND: everything is synthesised live with the Web Audio API (no audio

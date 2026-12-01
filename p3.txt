@@ -1,4 +1,11 @@
-illar",8,2.4,{cols:[0x6a7078],cap:0x8a8f94,glow:0x9b6bff}],["rock",8,3,{cols:[0x4a4a56,0x3a3a46]}]],
+r:0xf0d8a0,opacity:.4}},
+{pat:"village",name:"SNOWY VILLAGE",desc:"Cosy cabins, glowing windows and lamp posts in falling snow.",acc:0xffc860,sec:0xeaf2f8,sky:0x8fa3bd,n:10,f:120,rig:[0xdce8f5,0x7a8aa0,1.5,0xf0e8ff,.8,[-25,40,20]],
+ floor:["#eef3f8",["#ffffff","#d8e4f0","#c8d8e8"],33],wall:[0x6a7a8c,13],bands:[0x8a9aac,0x7a8a9c],
+ props:[["cabin",11,6.6,{}],["pine",24,3.4,{snow:1,leaf:[0x2a5a40,0x1f4a34]}],["lamp",12,1.6,{}],["crate",8,2.4,{}],["rock",8,3,{cols:[0xbcd0e0,0xa8bccc],moss:0xffffff}]],
+ weather:{n:1700,box:[60,26,60],vy:-3.2,wx:2,wz:1,sway:1.4,size:.2,color:0xffffff,opacity:.85}},
+{pat:"graveyard",name:"MOONLIT GRAVEYARD",desc:"Crooked tombstones, crypts and dead trees under a violet moon.",acc:0x9b6bff,sec:0x63ff9b,sky:0x1a1230,n:6,f:90,rig:[0x7a6ac0,0x201838,1.1,0xb4a8ff,.7,[20,40,-15]],
+ floor:["#2a2a32",["#34343e","#1e1e26","#40404c"],34],wall:[0x2a2438,16],bands:[0x3a3050,0x2a2440],
+ props:[["tomb",44,1.6,{}],["dead",14,2.4,{}],["crypt",5,7,{}],["pillar",8,2.4,{cols:[0x6a7078],cap:0x8a8f94,glow:0x9b6bff}],["rock",8,3,{cols:[0x4a4a56,0x3a3a46]}]],
  weather:{n:600,box:[60,14,60],vy:.15,wx:.6,wz:.5,sway:2.6,size:.26,color:0xa6ffb8,opacity:.55,add:true}},
 {pat:"asteroid",name:"ASTEROID FIELD",desc:"A drifting rock platform under a black sky. Climb the boulders, mind the crystals.",acc:0xff8a3a,sec:0x42f5ff,sky:0x04050c,n:4,f:140,rig:[0x6a78a8,0x14161e,1.0,0xfff0d8,1.1,[40,50,20]],
  floor:["#2a2a30",["#3a3a44","#1e1e24","#4a4a54","#ffffff"],35],wall:[0x14161e,18],bands:[0x2a2c3a,0x1e202c],
@@ -10258,9 +10265,4 @@ body #pauseMenu .menuBox,body #settingsMenu .menuBox,body #aboutBox,body #wpRank
   box-shadow:0 30px 80px rgba(0,0,0,.55)!important;backdrop-filter:none!important;animation:none;color:var(--st-txt);overflow:hidden}
 body #pauseMenu .menuBox::before,body #settingsMenu .menuBox::before,body #aboutBox::before,body #wpRankCard::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--st-acc)}
 body #pauseMenu h2,body #settingsMenu h2,body #aboutBox h2{margin:0!important;text-align:left!important;font:800 clamp(20px,2.4vw,26px)/1.1 var(--ui-disp,"Segoe UI",Arial,sans-serif)!important;letter-spacing:.14em!important;color:#fff!important;text-shadow:none!important;animation:none!important;background:none!important;-webkit-text-fill-color:currentColor!important}
-.stEye{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:700 11px var(--ui-disp,"Segoe UI",Arial,sans-serif);letter-spacing:.32em;color:var(--st-dim);text-transform:uppercase}
-.stEye i{width:7px;height:7px;border-radius:50%;background:#ffd447;box-shadow:0 0 10px #ffd447;animation:stDot 1.6s ease-in-out infinite}
-@keyframes stDot{50%{opacity:.25}}
-/* buttons */
-body #pauseMenu .menuButtons button,body #settingsMenu .menuButtons button,body #aboutClose,body #wpAgain,#wpMenu2,body.esSolo #esBtn,#esMenu{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;
-  min-height:48px;padding:0 22px;border-radius:12px;font:800 13px var(--ui-disp,"Segoe UI",Arial,sans-serif);letter-spacin
+.stEye{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:700 11px var(--ui-disp,"Sego
