@@ -1,31 +1,4 @@
-g on the first-person arms */
-    if(arms&&weaponGroup&&weaponGroup.visible&&ANIM_SKINS.has(look.skin|0))animateHero(arms.g,performance.now()/1000);
-    _lbHP();
-  };
-})();
-
-/* ===== SOUND: everything is synthesised live with the Web Audio API (no audio files) ===== */
-(function(){
-  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  let ctx=null,master=null,noiseBuf=null,voices=0;
-  let vol=parseFloat(localStorage.getItem("warehousePewSfx"));if(!(vol>=0&&vol<=1))vol=.7;
-  const slider=document.getElementById("sfxVolume");
-  slider.value=Math.round(vol*100);
-  slider.addEventListener("input",()=>{
-    vol=slider.value/100;
-    try{localStorage.setItem("warehousePewSfx",String(vol));}catch(e){}
-    if(master)master.gain.value=vol;
-    if(vol>0)SFX.click();
-  });
-
-  function ensure(){
-    if(!ctx){
-      const AC=window.AudioContext||window.webkitAudioContext;
-      if(!AC)return null;
-      try{ctx=new AC();}catch(e){return null;}
-      master=ctx.createGain();master.gain.value=vol;
-      const comp=ctx.createDynamicsCompressor();
-      comp.threshold.value=-16;comp.knee.value=18;comp.ratio.value=6;comp.attack.value=.003;comp.release.value=.2;
+e=.2;
       master.connect(comp);comp.connect(ctx.destination);
       noiseBuf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
       const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
@@ -9425,4 +9398,24 @@ const P={
  cloudpillar(K,x,z,o){const h=K.R(4,9),c=K.pick(o.cols||[0xffd1e8,0xcfe8ff,0xd8ffd8,0xfff2c0]);box(x,h/2,z,2,h,2,0,Mt(c,.6),true);K.part(K.GEO.blob,x,h+1,z,2.4,1.6,2.4,0,0xffffff);},
  arch(K,x,z,o){const h=K.R(6,8),g=K.R(5,7),ry=K.rnd()<.5?0:Math.PI/2,c=Mt(K.pick(o.cols||[0xcfc6b4]),.8);
    const a=box(x-Math.cos(ry)*g/2,h/2,z+Math.sin(ry)*g/2,1.6,h,1.6,0,c,true),b=box(x+Math.cos(ry)*g/2,h/2,z-Math.sin(ry)*g/2,1.6,h,1.6,0,c,true);
-   const t=box(x,h+.5,z,g+2.4,1,1.8,0,o.glow?GL(o.glow,1.2):c,t
+   const t=box(x,h+.5,z,g+2.4,1,1.8,0,o.glow?GL(o.glow,1.2):c,true);t.rotation.y=ry;},
+ hay(K,x,z,o){rotY(box(x,.9,z,2.2,1.8,1.4,0,Mt(0xd8b45a,.95),true),K.rnd()*3);},
+ pyramid(K,x,z,o){const n=13,base=K.R(15,19),m=Mt(o.col||0xd2b07a,.95),h=.55;
+   for(let i=0;i<n;i++){const sz=base*(1-i/(n+1));box(x,i*h+h/2,z,sz,h,sz,0,m,true);}
+   deco(box(x,n*h+.9,z,1.4,1.8,1.4,0,GL(0xffd447,1.6),false));},
+ tank(K,x,z,o){box(x,5,z,.5,10,.5,0,Mt(0x5a4a3a,.9),true);box(x+2.2,5,z+2.2,.5,10,.5,0,Mt(0x5a4a3a,.9),true);box(x-2.2,5,z+2.2,.5,10,.5,0,Mt(0x5a4a3a,.9),true);box(x,11.4,z+1.4,6.4,3.6,6.4,0,Mt(0x8a5a3a,.9),true);},
+ container(K,x,z,o){const c=K.pick(o.cols||[0xc0502a,0x2a6ac0,0x3a8a4a,0xd8d8e0]);rotY(box(x,1.5,z,3,3,8,0,Mt(c,.5,.4),true),K.rnd()<.5?0:1.57);},
+ dish(K,x,z,o){box(x,2,z,1.2,4,1.2,0,Mt(0xd8d8e0,.5,.3),true);K.part(K.GEO.cone,x,5,z+.8,3.6,1.4,3.6,0,0xe8e8f0);},
+};
+/* ---------- the 16 map specs ---------- */
+const SPECS=[
+{pat:"bamboo",name:"BAMBOO GROVE",desc:"Dense bamboo, stone lanterns and a shrine gate in the morning mist.",acc:0x8bc34a,sec:0xffc860,sky:0xa9c9a0,n:10,f:120,rig:[0xd8f0d0,0x3a5a2a,1.5,0xfff4d8,.9,[-20,40,20]],
+ floor:["#4a6a38",["#5a7a42","#3a5a2a","#6a8a4a","#2f4a22"],31],wall:[0x2f4a2a,16],bands:[0x3a5a30,0x2a4624],
+ props:[["bamboo",34,3.2,{}],["lantern",16,1.6,{}],["rock",10,3,{cols:[0x7a8a7a,0x6a7a6a],moss:0x4a8a3a}],["arch",3,6,{cols:[0xb83a2a],glow:0xffc860}],["tree",6,4,{leaf:[0x6aaa4a,0x5a9a3a]}]],
+ weather:{n:700,box:[60,18,60],vy:.25,wx:.4,wz:.3,sway:2,size:.2,color:0xffffc0,opacity:.7,add:true}},
+{pat:"oasis",name:"DESERT OASIS",desc:"A glittering pond ringed by palms, tents and sandstone ruins.",acc:0x2ff3d0,sec:0xf2c98a,sky:0xf3cf94,n:20,f:200,rig:[0xfff0d0,0xb08a58,1.7,0xffe2a8,1.25,[30,45,-10]],
+ floor:["#dcb97a",["#e8c98a","#c9a468","#f0d8a0"],32],wall:[0xb08a58,14],bands:[0xc9a468,0xb08a58],
+ props:[["palm",18,3,{}],["tent",6,6,{}],["pillar",8,3,{cols:[0xd8c49a],cap:0xe8d8b0}],["rock",10,3.4,{cols:[0xc9a468,0xb89458]}],["crate",8,2.4,{}]],
+ extra(K){const w=Mt(0x2a9ad8,.1,.3),w2=GL(0x2ff3d0,.7);flat(0,.06,-4,34,24,w);flat(0,.07,-4,28,18,w2);K.hold(0,-4,22);for(const[x,z]of[[-18,6],[18,6],[-18,-14],[18,-14],[0,-20]])P.palm(K,x,z,{});},
+ weather:{n:900,box:[70,22,70],vy:-.3,wx:6,wz:2,sway:1,size:.18,color:0xf0d8a0,opacity:.4}},
+{pat:"village",name:"SNOWY VILLAGE",desc:"Cosy cabins, glowing windows and lamp posts in falling snow.",acc:0xffc860,sec:0xeaf2f8,sky:0x8fa3bd,n:

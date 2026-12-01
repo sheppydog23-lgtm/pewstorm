@@ -10821,15 +10821,18 @@ document.addEventListener("keydown",e=>{
   if(e.code==="ArrowLeft"){PV.yaw-=.16;PV.idle=0;PV.tYaw=null;}
   if(e.code==="ArrowRight"){PV.yaw+=.16;PV.idle=0;PV.tYaw=null;}
 });
+function pvEnsure(){
+  if(pvR)return;
+  pvR=new THREE.WebGLRenderer({canvas:$("pvCanvas"),antialias:true,alpha:true});
+  try{pvR.debug.checkShaderErrors=false;}catch(e){}
+  pvR.outputColorSpace=THREE.SRGBColorSpace;
+  pvS=new THREE.Scene();
+  pvC=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.1,120);
+  pvBuildStage();
+}
 $("customButton").addEventListener("click",()=>{
   startEl.style.display="none";$("customMenu").style.display="block";
-  if(!pvR){
-    pvR=new THREE.WebGLRenderer({canvas:$("pvCanvas"),antialias:true,alpha:true});
-    pvR.outputColorSpace=THREE.SRGBColorSpace;
-    pvS=new THREE.Scene();
-    pvC=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.1,120);
-    pvBuildStage();
-  }
+  pvEnsure();
   pvResize();
   PV.yaw=Math.PI+.5;PV.vel=0;PV.tYaw=null;PV.pitch=PV.pitchT=.14;PV.dist=PV.distT=6.2;PV.idle=9;PV.drag=false;PV.ptr.clear();
   syncLookInputs();refreshPreview();
@@ -15182,4 +15185,31 @@ function lightBudgetTick(now){
       const a=hitAmt*9;
       canvasEl.style.transform="translate("+((Math.random()-.5)*a).toFixed(1)+"px,"+((Math.random()-.5)*a).toFixed(1)+"px) scale(1.012)";
     }else if(canvasEl.style.transform)canvasEl.style.transform="";
-    /* holographic / lava skins keep animatin
+    /* holographic / lava skins keep animating on the first-person arms */
+    if(arms&&weaponGroup&&weaponGroup.visible&&ANIM_SKINS.has(look.skin|0))animateHero(arms.g,performance.now()/1000);
+    _lbHP();
+  };
+})();
+
+/* ===== SOUND: everything is synthesised live with the Web Audio API (no audio files) ===== */
+(function(){
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  let ctx=null,master=null,noiseBuf=null,voices=0;
+  let vol=parseFloat(localStorage.getItem("warehousePewSfx"));if(!(vol>=0&&vol<=1))vol=.7;
+  const slider=document.getElementById("sfxVolume");
+  slider.value=Math.round(vol*100);
+  slider.addEventListener("input",()=>{
+    vol=slider.value/100;
+    try{localStorage.setItem("warehousePewSfx",String(vol));}catch(e){}
+    if(master)master.gain.value=vol;
+    if(vol>0)SFX.click();
+  });
+
+  function ensure(){
+    if(!ctx){
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return null;
+      try{ctx=new AC();}catch(e){return null;}
+      master=ctx.createGain();master.gain.value=vol;
+      const comp=ctx.createDynamicsCompressor();
+      comp.threshold.value=-16;comp.knee.value=18;comp.ratio.value=6;comp.attack.value=.003;comp.release.valu
