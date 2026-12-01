@@ -1,110 +1,4 @@
-.AudioContext||window.webkitAudioContext;
-      if(!AC)return null;
-      try{ctx=new AC();}catch(e){return null;}
-      master=ctx.createGain();master.gain.value=vol;
-      const comp=ctx.createDynamicsCompressor();
-      comp.threshold.value=-16;comp.knee.value=18;comp.ratio.value=6;comp.attack.value=.003;comp.release.value=.2;
-      master.connect(comp);comp.connect(ctx.destination);
-      noiseBuf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
-      const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-    }
-    if(ctx.state==="suspended")ctx.resume();
-    return ctx;
-  }
-  /* browsers only allow audio after a user gesture */
-  for(const ev of["pointerdown","keydown","mousedown"])addEventListener(ev,ensure,{capture:true});
-
-  const pitchMul=()=>(typeof timeSlowFactor==="number"&&timeSlowFactor<1)?.72:1;
-  /* v150 3D AUDIO: world sounds go through an HRTF panner (you can tell front from behind, not just left/right),
-     get muffled + quieter when a wall is between you and them, and pick up more room reverb the further away they are. */
-  let rev=null,revIn=null;
-  function reverb(){
-    if(rev)return revIn;
-    try{
-      const len=Math.floor(ctx.sampleRate*1.7),ir=ctx.createBuffer(2,len,ctx.sampleRate);
-      for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++){const t=i/len;d[i]=(Math.random()*2-1)*Math.pow(1-t,3.2)*(i<ctx.sampleRate*.012?.25:1);}}
-      rev=ctx.createConvolver();rev.buffer=ir;
-      revIn=ctx.createGain();revIn.gain.value=.55;
-      const hp=ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=180;
-      revIn.connect(hp);hp.connect(rev);rev.connect(master);
-    }catch(e){rev=1;revIn=null;}
-    return revIn;
-  }
-  let a3d=true;try{a3d=localStorage.getItem("wp3dAudio")!=="off";}catch(e){}
-  addEventListener("change",e=>{if(e.target&&e.target.id==="aud3dToggle")a3d=e.target.checked;},true);
-  const hrtfOK=()=>{try{return a3d&&!!ctx.createPanner&&settings.quality!=="low";}catch(e){return false;}};
-  function route(node,pan,sp){
-    if(sp&&sp.lz!==undefined&&a3d){
-      let n=node;
-      if(sp.occ>0){
-        const f=ctx.createBiquadFilter();f.type="lowpass";f.frequency.value=lerpF(9000,650,sp.occ);f.Q.value=.4;
-        const g=ctx.createGain();g.gain.value=1-.45*sp.occ;
-        n.connect(f);f.connect(g);n=g;
-      }
-      const wet=Math.min(.6,.06+.3*Math.min(1,sp.d/70)+.28*sp.occ),ri=wet>.04?reverb():null;
-      if(ri){const s=ctx.createGain();s.gain.value=wet;n.connect(s);s.connect(ri);}
-      if(hrtfOK()){
-        const p=ctx.createPanner();p.panningModel="HRTF";p.distanceModel="linear";p.refDistance=1;p.maxDistance=1e4;p.rolloffFactor=0;
-        const L=Math.hypot(sp.lx,sp.ly,sp.lz)||1,k=2/L;
-        if(p.positionX){p.positionX.value=sp.lx*k;p.positionY.value=sp.ly*k;p.positionZ.value=sp.lz*k;}else p.setPosition(sp.lx*k,sp.ly*k,sp.lz*k);
-        n.connect(p);p.connect(master);return;
-      }
-      if(ctx.createStereoPanner){const s2=ctx.createStereoPanner();s2.pan.value=clamp(pan||0,-1,1);n.connect(s2);s2.connect(master);}else n.connect(master);
-      return;
-    }
-    if(pan&&ctx.createStereoPanner){const sp2=ctx.createStereoPanner();sp2.pan.value=clamp(pan,-1,1);node.connect(sp2);sp2.connect(master);}
-    else node.connect(master);
-  }
-  const lerpF=(a,b,t)=>a+(b-a)*t;
-  function env(g,t,v,a,d){
-    g.gain.setValueAtTime(.0001,t);
-    g.gain.linearRampToValueAtTime(Math.max(.0002,v),t+a);
-    g.gain.exponentialRampToValueAtTime(.0001,t+d);
-  }
-  /* o: f,f2 (Hz sweep), d (s), v (volume), type, at (delay), pan, a (attack), fm:[hz,depth] */
-  function tone(o){
-    if(!ensure()||vol<=0||voices>48)return;
-    const t=ctx.currentTime+(o.at||0),pm=pitchMul(),d=o.d;
-    const osc=ctx.createOscillator(),g=ctx.createGain();
-    osc.type=o.type||"sine";
-    osc.frequency.setValueAtTime(o.f*pm,t);
-    if(o.f2)osc.frequency.exponentialRampToValueAtTime(Math.max(20,o.f2*pm),t+d);
-    env(g,t,o.v,o.a||.004,d);
-    osc.connect(g);route(g,o.pan,o.sp);
-    if(o.fm){
-      const lfo=ctx.createOscillator(),lg=ctx.createGain();
-      lfo.frequency.value=o.fm[0];lg.gain.value=o.fm[1]*pm;lfo.connect(lg);lg.connect(osc.frequency);
-      lfo.start(t);lfo.stop(t+d+.05);
-    }
-    voices++;osc.onended=()=>{voices--;};
-    osc.start(t);osc.stop(t+d+.05);
-  }
-  /* o: type (filter), f,f2, q, d, v, at, pan, a */
-  function noise(o){
-    if(!ensure()||vol<=0||voices>48)return;
-    const t=ctx.currentTime+(o.at||0),pm=pitchMul(),d=o.d;
-    const src=ctx.createBufferSource(),fl=ctx.createBiquadFilter(),g=ctx.createGain();
-    src.buffer=noiseBuf;
-    fl.type=o.type||"lowpass";fl.Q.value=o.q||.8;
-    fl.frequency.setValueAtTime(o.f*pm,t);
-    if(o.f2)fl.frequency.exponentialRampToValueAtTime(Math.max(30,o.f2*pm),t+d);
-    env(g,t,o.v,o.a||.003,d);
-    src.connect(fl);fl.connect(g);route(g,o.pan,o.sp);
-    voices++;src.onended=()=>{voices--;};
-    src.start(t,Math.random()*1.5);src.stop(t+d+.05);
-  }
-
-  /* position -> {gain, pan} relative to the player */
-  function spatial(pos,ref){
-    const c=camera.position,dx=pos.x-c.x,dz=pos.z-c.z,dy=(pos.y||0)-c.y;
-    const d=Math.hypot(dx,dy,dz),g=Math.pow(Math.max(0,1-d/(ref||95)),1.6);
-    const pan=d>1?(dx*Math.cos(yaw)+dz*-Math.sin(yaw))/d:0;
-    /* listener space: x = right, y = up, z = behind (Web Audio listeners face -z) */
-    const fw=dx*-Math.sin(yaw)+dz*-Math.cos(yaw),rt=dx*Math.cos(yaw)+dz*-Math.sin(yaw);
-    return{g,pan:pan*.85,lx:rt,ly:dy,lz:-fw,d,occ:g>.01?occlusion(pos,c,d):0};
-  }
-  /* is there geometry between the sound and your head? cached per source for 120 ms */
-  let occRay=null;const occC=new Map();
+ap();
   function occlusion(pos,c,d){
     if(d<2.5||typeof blockerMeshes==="undefined")return 0;
     const key=Math.round(pos.x*2)+","+Math.round(pos.z*2),n=performance.now(),e=occC.get(key);
@@ -1300,7 +1194,7 @@ function makePeer(id,offerer){
     if(s==="failed"&&!P.relayBad){useRelay(P,true);return;}
     if(s==="failed")connFail(P);if(s==="failed"||s==="closed")drop(id);else if(s==="disconnected")setTimeout(()=>{if(pc.connectionState==="disconnected")drop(id);},4000);};
   P.r.onopen=()=>{clearTimeout(joinTimer);attachMic(P);rsend(P,{t:"id",n:mp.name,l:look,h:mp.host?1:0,pv:PROTO});sendPack(P);rsend(P,{t:"mc",s:micState()});
-    if(mp.host){rsend(P,{t:"cfg",map:mapIndex,max:mp.max,room:mp.room,mode:mp.mode,tl:mp.timeLeft,live:started?1:0,ps:mp.pkSeed||0,mo:mp.mods||[],dl:mp.horde||0,ur:mp.unranked?1:0,cm:(window.__CMsend?window.__CMsend():0)});publish();}};
+    if(mp.host){rsend(P,{t:"cfg",map:mapIndex,max:mp.max,room:mp.room,mode:mp.mode,tl:mp.timeLeft,live:started?1:0,ps:mp.pkSeed||0,mo:mp.mods||[],dl:mp.horde||0,ur:mp.unranked?1:0,cm:(window.__CMsend?window.__CMsend():0),cu:(window.__CUsend?window.__CUsend():0)});publish();}};
   P.r.onmessage=e=>onData(P,e.data);P.g.onmessage=e=>onData(P,e.data);
   return P;
 }
@@ -1369,7 +1263,7 @@ function onData(P,raw){
   else if(m.t==="mb"&&window.WPGM)WPGM.remoteMineBoom(String(m.i));
   else if(m.t==="tm"&&P.h&&!mp.host&&m.m&&typeof m.m==="object"){mp.teams=m.m;hud();}
   else if(m.t==="mt"&&!mp.host&&mp.mode==="timed"&&!mp.over&&typeof m.r==="number")mp.timeLeft=m.r;
-  else if(m.t==="go"&&P.h&&!mp.host&&(!started||mp.over)){if(started)toLobby();if(m.dl)mp.horde=m.dl|0;if(m.ps){mp.pkSeed=m.ps;window.__pkSeed=m.ps;}if(Array.isArray(m.mo))mp.mods=m.mo.filter(x=>MP_MODS[x]);mp.timeLeft=+m.tl||0;mp.over=false;runCountdown(startGame);}
+  else if(m.t==="go"&&P.h&&!mp.host&&(!started||mp.over)){if(window.__CUrecv)window.__CUrecv(m.cu);if(started)toLobby();if(m.dl)mp.horde=m.dl|0;if(m.ps){mp.pkSeed=m.ps;window.__pkSeed=m.ps;}if(Array.isArray(m.mo))mp.mods=m.mo.filter(x=>MP_MODS[x]);mp.timeLeft=+m.tl||0;mp.over=false;runCountdown(startGame);}
   else if(m.t==="er"&&P.h&&!mp.host&&started&&!mp.over&&typeof m.x==="string")endMatch(m.x.slice(0,60),true);
   else if(m.t==="pks"&&P.h&&!mp.host&&typeof m.s==="number")pkrApply(m.s);
   else if(m.t==="pf"&&started&&mp.mode==="pkrace"&&!mp.over){const fs=stats.get(P.id);if(fs)fs.k++;addChat("SYS",P.name+" finished the course"+(typeof m.tm==="number"?" in "+m.tm+"s":""));endMatch(P.name+" WINS!");}
@@ -1377,7 +1271,7 @@ function onData(P,raw){
   else if(m.t==="mmod"){if(mp.host&&!started&&MP_MODS[m.mod]){mp.msugs=(mp.msugs||[]).filter(x=>!(x.id===P.id&&x.mod===m.mod));mp.msugs.push({id:P.id,n:P.name,mod:m.mod,on:!!m.on});addChat("SYS",P.name+" suggests mutator: "+MP_MODS[m.mod].n+(m.on?" ON":" OFF"));lobbyRender();}}
   else if(m.t==="mv"){if(mp.host&&!started&&maps[m.map])addChat("SYS",P.name+" suggests map: "+maps[m.map].name);}
   else if(m.t==="mc"){P.lm=+m.s;hud();}
-  else if(m.t==="cfg"&&P.h&&!mp.host){if(m.dl)mp.horde=m.dl|0;mp.max=m.max;mp.room=m.room;if(m.ps){mp.pkSeed=m.ps;window.__pkSeed=m.ps;}if(Array.isArray(m.mo))mp.mods=m.mo.filter(x=>MP_MODS[x]);
+  else if(m.t==="cfg"&&P.h&&!mp.host){if(window.__CUrecv)window.__CUrecv(m.cu);if(m.dl)mp.horde=m.dl|0;mp.max=m.max;mp.room=m.room;if(m.ps){mp.pkSeed=m.ps;window.__pkSeed=m.ps;}if(Array.isArray(m.mo))mp.mods=m.mo.filter(x=>MP_MODS[x]);
     if(MP_MODES[m.mode]){mp.mode=m.mode;mp.timeLeft=+m.tl||(MP_MODES[m.mode].time||0);}
     if(!started){const ch=mapIndex!==m.map;mapIndex=m.map;updateMapDisplay();if(ch&&!m.live&&maps[m.map])addChat("SYS","Host picked map: "+maps[m.map].name);if(m.live)startGame();else openLobby();}else if(mapIndex!==m.map){mapIndex=m.map;updateMapDisplay();rebuildMap();}}
   else if(m.t==="mk0"){const n=+m.n;if(MKR[m.id]&&Number.isInteger(n)&&n>0&&n<=8){P.mkIn=P.mkIn||{};P.mkIn[m.id]={n,parts:[],got:0};}}
@@ -1655,9 +1549,9 @@ const _ht=hudText;hudText=function(){
 /* ---------- co-op horde: 20 bots per player, same seeded layout on every client, kills synced ---------- */
 function coopSpawn(){
   for(const b of bots){scene.remove(b.group);if(b.bar)b.bar.remove();}
-  bots.length=0;const n=20*(mp.peers.size+1);mp.coopN=n;mp.coopDone=false;
+  bots.length=0;const __cu=window.__CUco&&window.__CUco.on?window.__CUco:null;const n=__cu?__cu.total():20*(mp.peers.size+1);mp.coopN=n;mp.coopDone=false;
   let h=7;for(const ch of mp.code)h=(h*31+ch.charCodeAt(0))>>>0;let s=h||1;const R0=Math.random;Math.random=()=>(s=(s*16807)%2147483647)/2147483647;
-  try{spawnBots(n);}finally{Math.random=R0;}
+  try{if(__cu)__cu.begin();spawnBots(n);}finally{if(__cu)__cu.end();Math.random=R0;}
   score=0;banner("CO-OP HORDE: "+n+" BOTS - LEVEL "+(difficultyIndex+1),2200);hud();updateHUD();
 }
 function coopCheck(){if(mp.mode!=="coop"||mp.over||mp.coopDone||!bots.length||bots.some(b=>b.alive))return;mp.coopDone=true;endMatch("HORDE CLEARED!",false);}
@@ -2083,7 +1977,7 @@ function lbSetMap(i){
   if(mp.host){
     if(i===mapIndex)return;
     mapIndex=i;updateMapDisplay();
-    bcast("r",{t:"cfg",map:mapIndex,max:mp.max,room:mp.room,mode:mp.mode,tl:mp.timeLeft,live:0,ps:mp.pkSeed||0,mo:mp.mods||[],dl:mp.horde||0,ur:mp.unranked?1:0,cm:(window.__CMsend?window.__CMsend():0)});
+    bcast("r",{t:"cfg",map:mapIndex,max:mp.max,room:mp.room,mode:mp.mode,tl:mp.timeLeft,live:0,ps:mp.pkSeed||0,mo:mp.mods||[],dl:mp.horde||0,ur:mp.unranked?1:0,cm:(window.__CMsend?window.__CMsend():0),cu:(window.__CUsend?window.__CUsend():0)});
     addChat("SYS","You picked map: "+maps[i].name);publish();lobbyRender();
   }else{
     bcast("r",{t:"mv",map:i});
@@ -2102,7 +1996,7 @@ function lbSetMode(k){
   if(L.length&&L.indexOf(mapIndex)<0){mapIndex=L[0];updateMapDisplay();}
   if(isTeam()){mp.teams[mp.id]=0;for(const P of mp.peers.values())if(P.idDone)assignTeam(P.id);}
   bcast("r",{t:"tm",m:mp.teams});
-  bcast("r",{t:"cfg",map:mapIndex,max:mp.max,room:mp.room,mode:mp.mode,tl:mp.timeLeft,live:0,ps:mp.pkSeed||0,mo:mp.mods||[],dl:mp.horde||0,ur:mp.unranked?1:0,cm:(window.__CMsend?window.__CMsend():0)});
+  bcast("r",{t:"cfg",map:mapIndex,max:mp.max,room:mp.room,mode:mp.mode,tl:mp.timeLeft,live:0,ps:mp.pkSeed||0,mo:mp.mods||[],dl:mp.horde||0,ur:mp.unranked?1:0,cm:(window.__CMsend?window.__CMsend():0),cu:(window.__CUsend?window.__CUsend():0)});
   addChat("SYS","You picked mode: "+MP_MODES[k].n);try{publish();}catch(e){}lobbyRender();hud();
 }
 g$("lbMode").onchange=e=>lbSetMode(e.target.value);
@@ -2113,7 +2007,7 @@ function lbToggleMod(k,want){
   const on=want===undefined?!has:!!want;if(on===has)return;
   mp.mods=on?[...(mp.mods||[]),k]:(mp.mods||[]).filter(x=>x!==k);
   mp.msugs=(mp.msugs||[]).filter(q=>q.mod!==k);
-  bcast("r",{t:"cfg",map:mapIndex,max:mp.max,room:mp.room,mode:mp.mode,tl:mp.timeLeft,live:0,ps:mp.pkSeed||0,mo:mp.mods||[],dl:mp.horde||0,ur:mp.unranked?1:0,cm:(window.__CMsend?window.__CMsend():0)});
+  bcast("r",{t:"cfg",map:mapIndex,max:mp.max,room:mp.room,mode:mp.mode,tl:mp.timeLeft,live:0,ps:mp.pkSeed||0,mo:mp.mods||[],dl:mp.horde||0,ur:mp.unranked?1:0,cm:(window.__CMsend?window.__CMsend():0),cu:(window.__CUsend?window.__CUsend():0)});
   addChat("SYS","You turned mutator "+MP_MODS[k].n+(on?" ON":" OFF"));try{publish();}catch(e){}lobbyRender();
 }
 g$("lbMods").onclick=e=>{const c=e.target.closest&&e.target.closest(".lbModChip");if(c&&!c.disabled)lbToggleMod(c.dataset.k);};
@@ -2121,7 +2015,7 @@ g$("lbMods").onclick=e=>{const c=e.target.closest&&e.target.closest(".lbModChip"
 g$("lbHorde").oninput=e=>{
   if(!mp.host||started)return;
   mp.horde=Math.min(10,Math.max(1,+e.target.value|0));lobbyRender();
-  clearTimeout(mp._hT);mp._hT=setTimeout(()=>{bcast("r",{t:"cfg",map:mapIndex,max:mp.max,room:mp.room,mode:mp.mode,tl:mp.timeLeft,live:0,ps:mp.pkSeed||0,mo:mp.mods||[],dl:mp.horde||0,ur:mp.unranked?1:0,cm:(window.__CMsend?window.__CMsend():0)});},250);
+  clearTimeout(mp._hT);mp._hT=setTimeout(()=>{bcast("r",{t:"cfg",map:mapIndex,max:mp.max,room:mp.room,mode:mp.mode,tl:mp.timeLeft,live:0,ps:mp.pkSeed||0,mo:mp.mods||[],dl:mp.horde||0,ur:mp.unranked?1:0,cm:(window.__CMsend?window.__CMsend():0),cu:(window.__CUsend?window.__CUsend():0)});},250);
 };
 function applyHorde(){if(mp.on&&mp.mode==="coop"&&mp.horde>0){if(mp._dl0===undefined)mp._dl0=difficultyIndex;difficultyIndex=Math.min(difficulties.length,mp.horde)-1;}}
 function restoreHorde(){if(mp._dl0!==undefined){difficultyIndex=mp._dl0;mp._dl0=undefined;}}
@@ -2137,7 +2031,7 @@ g$("lbLeave").onclick=()=>leave();
 g$("lbStart").onclick=()=>{
   if(!mp.host||started)return;
   mp.timeLeft=(MP_MODES[mp.mode]||{}).time||0;mp.over=false;
-  if(mp.mode==="pkrace")newPkSeed();bcast("r",{t:"go",tl:mp.timeLeft,ps:mp.pkSeed||0,mo:mp.mods||[],dl:mp.horde||0,ur:mp.unranked?1:0,cm:(window.__CMsend?window.__CMsend():0)});
+  if(mp.mode==="pkrace")newPkSeed();bcast("r",{t:"go",tl:mp.timeLeft,ps:mp.pkSeed||0,mo:mp.mods||[],dl:mp.horde||0,ur:mp.unranked?1:0,cm:(window.__CMsend?window.__CMsend():0),cu:(window.__CUsend?window.__CUsend():0)});
   runCountdown(startGame);
 };
 {
@@ -9430,4 +9324,143 @@ const SPECS=[
 {pat:"graveyard",name:"MOONLIT GRAVEYARD",desc:"Crooked tombstones, crypts and dead trees under a violet moon.",acc:0x9b6bff,sec:0x63ff9b,sky:0x1a1230,n:6,f:90,rig:[0x7a6ac0,0x201838,1.1,0xb4a8ff,.7,[20,40,-15]],
  floor:["#2a2a32",["#34343e","#1e1e26","#40404c"],34],wall:[0x2a2438,16],bands:[0x3a3050,0x2a2440],
  props:[["tomb",44,1.6,{}],["dead",14,2.4,{}],["crypt",5,7,{}],["pillar",8,2.4,{cols:[0x6a7078],cap:0x8a8f94,glow:0x9b6bff}],["rock",8,3,{cols:[0x4a4a56,0x3a3a46]}]],
- weather:{n:600,box:[60,14,60],vy:.15,wx:.6,wz:.5,sway:2.6,size:.26,c
+ weather:{n:600,box:[60,14,60],vy:.15,wx:.6,wz:.5,sway:2.6,size:.26,color:0xa6ffb8,opacity:.55,add:true}},
+{pat:"asteroid",name:"ASTEROID FIELD",desc:"A drifting rock platform under a black sky. Climb the boulders, mind the crystals.",acc:0xff8a3a,sec:0x42f5ff,sky:0x04050c,n:4,f:140,rig:[0x6a78a8,0x14161e,1.0,0xfff0d8,1.1,[40,50,20]],
+ floor:["#2a2a30",["#3a3a44","#1e1e24","#4a4a54","#ffffff"],35],wall:[0x14161e,18],bands:[0x2a2c3a,0x1e202c],
+ props:[["rock",34,3.4,{r:[2.4,5],cols:[0x5a5a64,0x4a4a54,0x6a6a74],moss:0x8a8a94,p:[1.9,2.8],T:[.3,.5],cap:1.4}],["crystal",14,2.4,{cols:[0xff8a3a,0x42f5ff,0xff42e6]}],["container",4,6,{cols:[0x5a6a7a,0x6a5a4a]}]],
+ weather:{n:500,box:[80,40,80],vy:.05,wx:.3,wz:.2,sway:0,size:.18,color:0xffffff,opacity:.9,add:true}},
+{pat:"synth",name:"SYNTHWAVE GRID",desc:"A neon wireframe plain with glowing pylons and a giant setting sun.",acc:0xff2fa0,sec:0x2ff3ff,sky:0x180a30,n:20,f:200,rig:[0xb48aff,0x20104a,1.3,0xff8ad8,.9,[-30,40,-40]],
+ floor:["#0e0820",["#140c2c"],36,[20,28],(g,n)=>{g.strokeStyle="rgba(47,243,255,.85)";g.lineWidth=3;for(let i=0;i<=n;i+=n/4){g.beginPath();g.moveTo(i,0);g.lineTo(i,n);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(n,i);g.stroke();}}],wall:[0x14082c,16],bands:[0xff2fa0,0x2ff3ff],
+ props:[["neon",22,2.2,{}],["block",10,3,{cols:[0x1a1038,0x2a1850],h:[2,5]}],["arch",4,6,{cols:[0x1a1038],glow:0xff2fa0}]],
+ extra(K){const sun=deco(box(0,22,-K.HZ+1.5,56,56,.6,0,GL(0xff4aa8,1.1),false));for(let i=0;i<6;i++)deco(box(0,6+i*3.4,-K.HZ+1.7,58,.5+i*.25,.4,0,Mt(0x180a30,1),false));},
+ weather:null},
+{pat:"pyramids",name:"PYRAMID PLATEAU",desc:"Three stepped pyramids you can walk right up, with obelisks and ruined colonnades.",acc:0xffd447,sec:0xd2b07a,sky:0xe8bc7a,n:24,f:230,rig:[0xffe6b8,0x9a7a48,1.7,0xffd08a,1.3,[-40,45,15]],
+ floor:["#d9b678",["#e6c88a","#c4a064","#f0d9a0"],37],wall:[0xa88050,16],bands:[0xc4a064,0xa88050],
+ props:[["pyramid",3,19,{}],["pillar",16,3,{cols:[0xd8c49a],cap:0xe8d8b0}],["rock",10,3.4,{cols:[0xc4a064,0xb89458]}],["crate",8,2.4,{}]],
+ weather:{n:1200,box:[70,22,70],vy:-.5,wx:9,wz:3,sway:1,size:.2,color:0xe6c88a,opacity:.45}},
+{pat:"arctic",name:"ARCTIC BASE",desc:"A research outpost: containers, radar dishes and ice boulders in a whiteout.",acc:0x42f5ff,sec:0xff8a3a,sky:0xc8d8e8,n:6,f:90,rig:[0xe8f2fb,0x90a4b8,1.7,0xffffff,.9,[25,40,20]],
+ floor:["#f2f6fa",["#ffffff","#dce8f2","#cddbe8"],38],wall:[0x8a9cb0,14],bands:[0xa8b8c8,0x8a9cb0],
+ props:[["container",16,6.2,{cols:[0xc0502a,0x2a6ac0,0xd8d8e0,0x3a8a4a]}],["dish",5,3,{}],["rock",14,3.2,{cols:[0xbcd8ea,0xa4c4dc],moss:0xffffff}],["lamp",8,1.6,{glow:0x42f5ff}],["barrel",10,1.8,{}]],
+ weather:{n:2000,box:[60,24,60],vy:-2.2,wx:7,wz:2,sway:1,size:.18,color:0xffffff,opacity:.8}},
+{pat:"blocks",name:"BLOCK TOWN",desc:"A kid's bedroom floor of giant toy blocks, stairs and bright primary colours.",acc:0xffd23a,sec:0x3a7bff,sky:0xbfe6ff,n:30,f:230,rig:[0xffffff,0xb8c8d8,1.8,0xffffff,1.0,[20,50,25]],
+ floor:["#f4e8c8",["#ffffff","#e8d8b0"],39,[10,14],(g,n)=>{g.strokeStyle="rgba(120,90,50,.25)";g.lineWidth=2;for(let i=0;i<=n;i+=n/8){g.beginPath();g.moveTo(i,0);g.lineTo(i,n);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(n,i);g.stroke();}}],wall:[0xe84a4a,12],bands:[0x3a7bff,0xffd23a],
+ props:[["block",40,4,{h:[2,7]}],["cloudpillar",6,3,{cols:[0xe84a4a,0x3a7bff,0xffd23a,0x3ac96b]}],["arch",3,6,{cols:[0xe84a4a,0x3a7bff]}]],weather:null},
+{pat:"dino",name:"DINO JUNGLE",desc:"Giant ferns, nests of eggs and towering trees from before time.",acc:0x7dff3a,sec:0xffb02e,sky:0x8fc27a,n:6,f:100,rig:[0xd8f0b8,0x2a4a1a,1.5,0xfff0c0,1.0,[25,40,15]],
+ floor:["#3f5a2a",["#4f6a34","#2f4a1f","#5f7a3a","#6a5a34"],40],wall:[0x2f4a22,18],bands:[0x3a5a2a,0x2a4a1e],
+ props:[["tree",20,4,{h:[10,16],leaf:[0x3a8a2a,0x2f7a22],trunk:0x6a4a2a}],["fern",24,2.6,{}],["egg",12,2,{}],["rock",14,3.4,{cols:[0x7a7a6a,0x6a6a5a],moss:0x4a8a3a}]],
+ weather:{n:600,box:[60,18,60],vy:.2,wx:.5,wz:.4,sway:2,size:.22,color:0xd8ff7a,opacity:.6,add:true}},
+{pat:"west",name:"DUSTY FRONTIER",desc:"A one-street western town: saloon fronts, water towers and rolling dust.",acc:0xc0763a,sec:0xffd27a,sky:0xe2b98a,n:14,f:180,rig:[0xffe2bc,0x8a6a48,1.6,0xffc888,1.2,[-35,40,10]],
+ floor:["#c8a070",["#d8b080","#b89060","#e0c090"],41],wall:[0x8a6a48,14],bands:[0xa88058,0x8a6a48],
+ props:[["building",12,10,{cols:[0x8a5a34,0x9a6a3e,0x7a4a2a],h:[6,10],w:[8,12],d:[8,12],roof:0x6a3a22}],["barrel",14,1.8,{}],["crate",10,2.4,{}],["hay",8,2.4,{}],["rock",8,3,{cols:[0xb89060,0xa88050]}]],
+ extra(K){P.tank(K,-30,-20,{});K.hold(-30,-20,5);P.tank(K,32,30,{});K.hold(32,30,5);},
+ weather:{n:1000,box:[70,20,70],vy:-.2,wx:14,wz:3,sway:1,size:.22,color:0xd8b888,opacity:.5}},
+{pat:"reef",name:"SUNKEN REEF CITY",desc:"Coral spires and drowned columns in deep blue water, with rising bubbles.",acc:0x42f5ff,sec:0xff6a8a,sky:0x0e4a78,n:4,f:80,rig:[0x6ac8ff,0x0a2a44,1.4,0xa8e8ff,.9,[10,40,10]],
+ floor:["#c8c4a0",["#d8d4b0","#b8b490","#a8a480"],42],wall:[0x0a3a5a,16],bands:[0x0e5a8a,0x0a4a74],
+ props:[["coral",34,3,{}],["pillar",14,3,{cols:[0xa8b0b8],cap:0xc8d0d8,h:[4,9]}],["rock",12,3.2,{cols:[0x5a7a8a,0x4a6a7a],moss:0x3aaa9a}],["crate",6,2.4,{cols:[0x6a5a3a]}]],
+ weather:{n:900,box:[60,24,60],vy:2.2,wx:0,wz:0,sway:1.2,size:.24,color:0xcfeeff,opacity:.7,add:true}},
+{pat:"autumn",name:"AUTUMN PARK",desc:"Orange and red trees, benches, a fountain plaza and drifting leaves.",acc:0xff8a2a,sec:0xc83a2a,sky:0xe0b88a,n:16,f:170,rig:[0xffe6c8,0x7a5a3a,1.6,0xffc890,1.1,[-30,42,20]],
+ floor:["#6a8a3a",["#7a9a44","#5a7a30","#c8782a","#b8582a"],43],wall:[0x6a4a2e,12],bands:[0x8a5a2e,0x6a4a2e],
+ props:[["tree",26,4.4,{h:[6,11],leaf:[0xd8681a,0xc83a2a,0xe8a02a,0xb8481a]}],["bench",14,2.2,{}],["lamp",10,1.6,{}],["rock",8,3,{cols:[0x8a8a84,0x7a7a74],moss:0x6a8a3a}]],
+ extra(K){const st=Mt(0xb8b8b0,.8),w=Mt(0x4aa8e0,.1,.3);box(0,.5,0,10,1,10,0,st,true);flat(0,1.02,0,8.4,8.4,w);box(0,2,0,1.6,3,1.6,0,st,true);K.hold(0,0,9);},
+ weather:{n:700,box:[60,20,60],vy:-1.6,wx:3,wz:2,sway:2,size:.3,color:0xe8802a,opacity:.9}},
+{pat:"mill",name:"STEEL MILL",desc:"Furnaces, pipe runs and glowing slag under a smoky orange sky.",acc:0xff7a2a,sec:0x6a7078,sky:0x3a2a28,n:8,f:130,rig:[0xffb890,0x2a1a14,1.2,0xff9a5a,.8,[15,35,-20]],
+ floor:["#3a3634",["#4a4644","#2a2624","#5a5654"],44],wall:[0x4a4038,16],bands:[0x5a4a3e,0x4a4038],
+ props:[["furnace",9,7,{}],["pipe",14,3,{}],["container",8,6,{cols:[0x6a5a4a,0x5a6a7a]}],["barrel",12,1.8,{cols:[0x8a4a2a,0x6a6a72]}],["pillar",8,2.4,{cols:[0x5a5048],cap:0x6a6058,glow:0xff7a2a}]],
+ weather:{n:600,box:[60,20,60],vy:.9,wx:.8,wz:.4,sway:2,size:.22,color:0xff9a3a,opacity:.8,add:true}},
+{pat:"rooftops",name:"CYBER ROOFTOPS",desc:"Dense neon towers and rain. Tight streets, lots of cover.",acc:0x2ff3ff,sec:0xff2fa0,sky:0x0a0e24,n:8,f:150,rig:[0x6a82c8,0x141830,1.3,0xa8b8ff,.8,[20,40,10]],
+ floor:["#14162a",["#1e203a","#0e1020","#2a2c4a"],45],wall:[0x0c0e20,20],bands:[0x2ff3ff,0xff2fa0],
+ props:[["building",18,10,{cols:[0x1a1e38,0x22264a,0x14182e],h:[9,18],w:[6,11],d:[6,11],glow:[0x2ff3ff,0xff2fa0,0xffd447]}],["neon",10,2.2,{}],["container",6,6,{cols:[0x3a3e5a,0x2a2e4a]}],["lamp",8,1.6,{glow:0x2ff3ff}]],
+ weather:{n:1500,box:[50,24,50],vy:-14,wx:1,wz:0,sway:0,size:.12,color:0x9ab4ff,opacity:.55}},
+{pat:"cloudgarden",name:"CLOUD GARDENS",desc:"Pastel pillars, arches and fluffy cloud tufts floating in a bright sky.",acc:0xffb3e6,sec:0x9ad8ff,sky:0xcfe6ff,n:40,f:250,rig:[0xffffff,0xd8e4f0,1.9,0xfff6e8,.9,[30,55,20]],
+ floor:["#f6f8ff",["#ffffff","#e8eefa","#fde8f4"],46],wall:[0xdfe9ff,12],bands:[0xffd1e8,0xcfe8ff],
+ props:[["cloudpillar",26,3,{}],["arch",6,6,{cols:[0xffffff],glow:0xffb3e6}],["tree",10,4,{h:[4,7],leaf:[0xffb3e6,0xffd1e8,0xcfe8ff],trunk:0xd8c8b0}],["lamp",8,1.6,{glow:0xffb3e6}]],
+ weather:{n:500,box:[60,20,60],vy:.4,wx:.3,wz:.2,sway:2,size:.3,color:0xffffff,opacity:.7}}
+];
+function make(S){return function(){
+  LC=0;const K=mkKit(9000+S.floor[2]*13),f=S.floor;
+  ground(K,f[0],f[1],f[2],f[3],f[4]);
+  K.walls(Mt(S.wall[0],.95),S.wall[1]);
+  K.bands(S.bands,2,5,2.6);
+  if(S.extra)S.extra(K);
+  for(const[t,n,r,o]of S.props)scatter(K,n,r,(x,z)=>P[t](K,x,z,o));
+  K.flush(.92);
+  if(S.weather)scene.add(S.weather.vy<-6?makeRainWx():makeWeather(S.weather));
+};}
+for(const S of SPECS){
+  THEMES[S.pat]={sky:S.sky,n:S.n,f:S.f,build:make(S),lights(){const r=S.rig;lightRig(r[0],r[1],r[2],r[3],r[4],r[5]);}};
+  maps.push({name:S.name,description:S.desc,accent:S.acc,secondary:S.sec,pattern:S.pat});
+}
+window.__M16=SPECS.map(s=>s.pat);
+try{updateMapDisplay();}catch(e){}
+})();
+
+</script>
+<script id="v142mods">
+/* v142: 10 more multiplayer modifiers (definitions live in MP_MODS in the main script; behaviour here, driven by WPMP.mods) */
+(function(){
+"use strict";
+const has=k=>{try{return !!(window.WPMP&&WPMP.on&&WPMP.mods&&WPMP.mods.includes(k));}catch(e){return false;}};
+const _sk=window.__wpSK;
+window.__wpSK=function(){let v=1;try{v=_sk?_sk():1;}catch(e){}return has("slow")?v*.7:v;};
+const _gk=window.__wpGK;
+window.__wpGK=function(){let v=1;try{v=_gk?_gk():1;}catch(e){}return has("heavy")?v*2:v;};
+const _hp=hurtPlayer;
+let bleedLeft=0,inBleed=false;
+hurtPlayer=function(n){try{if(has("tough"))n=Math.max(1,Math.ceil(n/2));if(has("bleed")&&!inBleed&&n>0&&!(WPMP.prot&&performance.now()<WPMP.prot))bleedLeft=Math.min(60,bleedLeft+n*.6);}catch(e){}return _hp.call(this,n);};
+let prevLS=0,prevG=true,prevDead=false,bT=0,wob=false,tt=0;
+const _uv=updateView;
+updateView=function(dt){
+ const r=_uv.apply(this,arguments);
+ try{
+  if(!window.WPMP||!WPMP.on||!started||paused||gameOver){if(wob){camera.rotation.z=0;wob=false;}return r;}
+  const now=performance.now();
+  if(has("rapid")){if(lastShot!==prevLS){const w=weapons[weaponIndex];if(w&&lastShot>prevLS)lastShot-=(w.fireRate||0)*.5;prevLS=lastShot;}}else prevLS=lastShot;
+  if(has("hijump")){if(prevG&&!playerGrounded&&verticalVelocity>4)verticalVelocity*=1.5;}
+  prevG=playerGrounded;
+  const alive=!WPMP.dead&&!WPMP.over&&health>0;
+  if(has("glass")&&alive&&health>50){health=50;updateHUD();}
+  if(!has("bleed")||!alive){bleedLeft=0;}else if(bleedLeft>0){bT+=dt;if(bT>=.5){bT=0;const d=Math.min(bleedLeft,3);bleedLeft-=d;inBleed=true;try{hurtPlayer(d);}finally{inBleed=false;}}}
+  if(has("shield")){const d=!!WPMP.dead;if(prevDead&&!d)WPMP.prot=Math.max(WPMP.prot||0,now+6000);prevDead=d;}else prevDead=!!WPMP.dead;
+  if(has("wobble")){tt+=dt;camera.rotation.z=Math.sin(tt*1.1)*.06+Math.sin(tt*2.3)*.02;wob=true;}else if(wob){camera.rotation.z=0;wob=false;}
+ }catch(e){}
+ return r;
+};
+})();
+
+</script>
+<script id="v143cm">
+/* ===== v143 MAP CREATOR ("Creative"): fly around the real map in 1st or 3rd person, place pieces on a snapping grid, save/import .pewmap files,
+   play them in single player and multiplayer (no RP / coins on custom maps). Custom maps live in ONE reserved map slot so every client's map index matches. ===== */
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const MAXP=600,SPAWN={x0:-14,x1:14,z0:74,z1:102};
+const COLS=[0xe84a4a,0xff9a2e,0xffd23a,0x3ac96b,0x2ad8c8,0x3a7bff,0x8a5cff,0xff5ac8,0xf2f2f2,0x8a9099,0x3a3f4a,0x8a5a34];
+const COLN=["Red","Orange","Yellow","Green","Teal","Blue","Purple","Pink","White","Grey","Dark","Wood"];
+const hex=n=>"#"+n.toString(16).padStart(6,"0");
+const PRE=[
+ {n:"Day",sky:0x8fc6ee,wall:0x5a6a7a,rig:[0xdce8f5,0x7a8a60,1.6,0xfff4d8,1.1,[30,50,20]]},
+ {n:"Dusk",sky:0xe0956a,wall:0x6a4a40,rig:[0xffd0a0,0x7a5040,1.5,0xff9a5a,1.2,[-40,30,20]]},
+ {n:"Night",sky:0x0a1030,wall:0x1c2238,rig:[0x6a82c8,0x141830,1.05,0xa8b8ff,.75,[20,40,10]]},
+ {n:"Desert",sky:0xf0c98a,wall:0xb08a58,rig:[0xfff0d0,0xb08a58,1.7,0xffe2a8,1.25,[30,45,-10]]},
+ {n:"Snow",sky:0xc8d8e8,wall:0x8a9cb0,rig:[0xe8f2fb,0x90a4b8,1.7,0xffffff,.9,[25,40,20]]},
+ {n:"Neon",sky:0x180a30,wall:0x14082c,rig:[0xb48aff,0x20104a,1.3,0xff8ad8,.9,[-30,40,-40]]}
+];
+const FLOORS=["#6f8a55","#8a6a50","#2a3040","#d8b878","#eef3f8","#1a1030","#4a4a52","#3a6a3a"];
+const WALLH=[10,14,20];
+const WEA=["None","Snow","Dust","Embers","Rain"];
+const WSPEC=[null,
+ {n:1700,box:[60,26,60],vy:-3.2,wx:2,wz:1,sway:1.4,size:.2,color:0xffffff,opacity:.85},
+ {n:1000,box:[70,20,70],vy:-.2,wx:12,wz:3,sway:1,size:.2,color:0xd8b888,opacity:.5},
+ {n:600,box:[60,20,60],vy:.9,wx:.8,wz:.4,sway:2,size:.22,color:0xff9a3a,opacity:.8,add:true},
+ {n:1500,box:[50,24,50],vy:-14,wx:1,wz:0,sway:0,size:.12,color:0x9ab4ff,opacity:.55}];
+/* piece parts: [cx, cy(centre above base), cz, sx, sy, sz, flags]  flags: 1 glow, 2 no collision, 4 sphere(radius=sx), 8 light */
+const stairs=[];for(let i=0;i<8;i++)stairs.push([0,(i+1)*.55/2,-2.8+(i+.5)*.7,4,(i+1)*.55,.7,0]);
+const RAMP=[];for(let i=0;i<12;i++)RAMP.push([0,(i+1)*.22/2,-3.6+(i+.5)*.6,6,(i+1)*.22,.6,0]);
+const PIECES=[
+ {n:"Floor tile",i:"▦",p:[[0,.3,0,8,.6,8,0]]},
+ {n:"Wall",i:"┃",p:[[0,2,0,8,4,.8,0]]},
+ {n:"Tall wall",i:"█",p:[[0,4,0,8,8,.8,0]]},
+ {n:"Low cover",i:"▄",p:[[0,.7,0,4,1.4,.8,0]]},
+ {n:"Crate",i:"▣",p:[[0,1.5,0,3,3,3,0]]},
+ {n:"Big

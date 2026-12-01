@@ -1,143 +1,4 @@
-olor:0xa6ffb8,opacity:.55,add:true}},
-{pat:"asteroid",name:"ASTEROID FIELD",desc:"A drifting rock platform under a black sky. Climb the boulders, mind the crystals.",acc:0xff8a3a,sec:0x42f5ff,sky:0x04050c,n:4,f:140,rig:[0x6a78a8,0x14161e,1.0,0xfff0d8,1.1,[40,50,20]],
- floor:["#2a2a30",["#3a3a44","#1e1e24","#4a4a54","#ffffff"],35],wall:[0x14161e,18],bands:[0x2a2c3a,0x1e202c],
- props:[["rock",34,3.4,{r:[2.4,5],cols:[0x5a5a64,0x4a4a54,0x6a6a74],moss:0x8a8a94,p:[1.9,2.8],T:[.3,.5],cap:1.4}],["crystal",14,2.4,{cols:[0xff8a3a,0x42f5ff,0xff42e6]}],["container",4,6,{cols:[0x5a6a7a,0x6a5a4a]}]],
- weather:{n:500,box:[80,40,80],vy:.05,wx:.3,wz:.2,sway:0,size:.18,color:0xffffff,opacity:.9,add:true}},
-{pat:"synth",name:"SYNTHWAVE GRID",desc:"A neon wireframe plain with glowing pylons and a giant setting sun.",acc:0xff2fa0,sec:0x2ff3ff,sky:0x180a30,n:20,f:200,rig:[0xb48aff,0x20104a,1.3,0xff8ad8,.9,[-30,40,-40]],
- floor:["#0e0820",["#140c2c"],36,[20,28],(g,n)=>{g.strokeStyle="rgba(47,243,255,.85)";g.lineWidth=3;for(let i=0;i<=n;i+=n/4){g.beginPath();g.moveTo(i,0);g.lineTo(i,n);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(n,i);g.stroke();}}],wall:[0x14082c,16],bands:[0xff2fa0,0x2ff3ff],
- props:[["neon",22,2.2,{}],["block",10,3,{cols:[0x1a1038,0x2a1850],h:[2,5]}],["arch",4,6,{cols:[0x1a1038],glow:0xff2fa0}]],
- extra(K){const sun=deco(box(0,22,-K.HZ+1.5,56,56,.6,0,GL(0xff4aa8,1.1),false));for(let i=0;i<6;i++)deco(box(0,6+i*3.4,-K.HZ+1.7,58,.5+i*.25,.4,0,Mt(0x180a30,1),false));},
- weather:null},
-{pat:"pyramids",name:"PYRAMID PLATEAU",desc:"Three stepped pyramids you can walk right up, with obelisks and ruined colonnades.",acc:0xffd447,sec:0xd2b07a,sky:0xe8bc7a,n:24,f:230,rig:[0xffe6b8,0x9a7a48,1.7,0xffd08a,1.3,[-40,45,15]],
- floor:["#d9b678",["#e6c88a","#c4a064","#f0d9a0"],37],wall:[0xa88050,16],bands:[0xc4a064,0xa88050],
- props:[["pyramid",3,19,{}],["pillar",16,3,{cols:[0xd8c49a],cap:0xe8d8b0}],["rock",10,3.4,{cols:[0xc4a064,0xb89458]}],["crate",8,2.4,{}]],
- weather:{n:1200,box:[70,22,70],vy:-.5,wx:9,wz:3,sway:1,size:.2,color:0xe6c88a,opacity:.45}},
-{pat:"arctic",name:"ARCTIC BASE",desc:"A research outpost: containers, radar dishes and ice boulders in a whiteout.",acc:0x42f5ff,sec:0xff8a3a,sky:0xc8d8e8,n:6,f:90,rig:[0xe8f2fb,0x90a4b8,1.7,0xffffff,.9,[25,40,20]],
- floor:["#f2f6fa",["#ffffff","#dce8f2","#cddbe8"],38],wall:[0x8a9cb0,14],bands:[0xa8b8c8,0x8a9cb0],
- props:[["container",16,6.2,{cols:[0xc0502a,0x2a6ac0,0xd8d8e0,0x3a8a4a]}],["dish",5,3,{}],["rock",14,3.2,{cols:[0xbcd8ea,0xa4c4dc],moss:0xffffff}],["lamp",8,1.6,{glow:0x42f5ff}],["barrel",10,1.8,{}]],
- weather:{n:2000,box:[60,24,60],vy:-2.2,wx:7,wz:2,sway:1,size:.18,color:0xffffff,opacity:.8}},
-{pat:"blocks",name:"BLOCK TOWN",desc:"A kid's bedroom floor of giant toy blocks, stairs and bright primary colours.",acc:0xffd23a,sec:0x3a7bff,sky:0xbfe6ff,n:30,f:230,rig:[0xffffff,0xb8c8d8,1.8,0xffffff,1.0,[20,50,25]],
- floor:["#f4e8c8",["#ffffff","#e8d8b0"],39,[10,14],(g,n)=>{g.strokeStyle="rgba(120,90,50,.25)";g.lineWidth=2;for(let i=0;i<=n;i+=n/8){g.beginPath();g.moveTo(i,0);g.lineTo(i,n);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(n,i);g.stroke();}}],wall:[0xe84a4a,12],bands:[0x3a7bff,0xffd23a],
- props:[["block",40,4,{h:[2,7]}],["cloudpillar",6,3,{cols:[0xe84a4a,0x3a7bff,0xffd23a,0x3ac96b]}],["arch",3,6,{cols:[0xe84a4a,0x3a7bff]}]],weather:null},
-{pat:"dino",name:"DINO JUNGLE",desc:"Giant ferns, nests of eggs and towering trees from before time.",acc:0x7dff3a,sec:0xffb02e,sky:0x8fc27a,n:6,f:100,rig:[0xd8f0b8,0x2a4a1a,1.5,0xfff0c0,1.0,[25,40,15]],
- floor:["#3f5a2a",["#4f6a34","#2f4a1f","#5f7a3a","#6a5a34"],40],wall:[0x2f4a22,18],bands:[0x3a5a2a,0x2a4a1e],
- props:[["tree",20,4,{h:[10,16],leaf:[0x3a8a2a,0x2f7a22],trunk:0x6a4a2a}],["fern",24,2.6,{}],["egg",12,2,{}],["rock",14,3.4,{cols:[0x7a7a6a,0x6a6a5a],moss:0x4a8a3a}]],
- weather:{n:600,box:[60,18,60],vy:.2,wx:.5,wz:.4,sway:2,size:.22,color:0xd8ff7a,opacity:.6,add:true}},
-{pat:"west",name:"DUSTY FRONTIER",desc:"A one-street western town: saloon fronts, water towers and rolling dust.",acc:0xc0763a,sec:0xffd27a,sky:0xe2b98a,n:14,f:180,rig:[0xffe2bc,0x8a6a48,1.6,0xffc888,1.2,[-35,40,10]],
- floor:["#c8a070",["#d8b080","#b89060","#e0c090"],41],wall:[0x8a6a48,14],bands:[0xa88058,0x8a6a48],
- props:[["building",12,10,{cols:[0x8a5a34,0x9a6a3e,0x7a4a2a],h:[6,10],w:[8,12],d:[8,12],roof:0x6a3a22}],["barrel",14,1.8,{}],["crate",10,2.4,{}],["hay",8,2.4,{}],["rock",8,3,{cols:[0xb89060,0xa88050]}]],
- extra(K){P.tank(K,-30,-20,{});K.hold(-30,-20,5);P.tank(K,32,30,{});K.hold(32,30,5);},
- weather:{n:1000,box:[70,20,70],vy:-.2,wx:14,wz:3,sway:1,size:.22,color:0xd8b888,opacity:.5}},
-{pat:"reef",name:"SUNKEN REEF CITY",desc:"Coral spires and drowned columns in deep blue water, with rising bubbles.",acc:0x42f5ff,sec:0xff6a8a,sky:0x0e4a78,n:4,f:80,rig:[0x6ac8ff,0x0a2a44,1.4,0xa8e8ff,.9,[10,40,10]],
- floor:["#c8c4a0",["#d8d4b0","#b8b490","#a8a480"],42],wall:[0x0a3a5a,16],bands:[0x0e5a8a,0x0a4a74],
- props:[["coral",34,3,{}],["pillar",14,3,{cols:[0xa8b0b8],cap:0xc8d0d8,h:[4,9]}],["rock",12,3.2,{cols:[0x5a7a8a,0x4a6a7a],moss:0x3aaa9a}],["crate",6,2.4,{cols:[0x6a5a3a]}]],
- weather:{n:900,box:[60,24,60],vy:2.2,wx:0,wz:0,sway:1.2,size:.24,color:0xcfeeff,opacity:.7,add:true}},
-{pat:"autumn",name:"AUTUMN PARK",desc:"Orange and red trees, benches, a fountain plaza and drifting leaves.",acc:0xff8a2a,sec:0xc83a2a,sky:0xe0b88a,n:16,f:170,rig:[0xffe6c8,0x7a5a3a,1.6,0xffc890,1.1,[-30,42,20]],
- floor:["#6a8a3a",["#7a9a44","#5a7a30","#c8782a","#b8582a"],43],wall:[0x6a4a2e,12],bands:[0x8a5a2e,0x6a4a2e],
- props:[["tree",26,4.4,{h:[6,11],leaf:[0xd8681a,0xc83a2a,0xe8a02a,0xb8481a]}],["bench",14,2.2,{}],["lamp",10,1.6,{}],["rock",8,3,{cols:[0x8a8a84,0x7a7a74],moss:0x6a8a3a}]],
- extra(K){const st=Mt(0xb8b8b0,.8),w=Mt(0x4aa8e0,.1,.3);box(0,.5,0,10,1,10,0,st,true);flat(0,1.02,0,8.4,8.4,w);box(0,2,0,1.6,3,1.6,0,st,true);K.hold(0,0,9);},
- weather:{n:700,box:[60,20,60],vy:-1.6,wx:3,wz:2,sway:2,size:.3,color:0xe8802a,opacity:.9}},
-{pat:"mill",name:"STEEL MILL",desc:"Furnaces, pipe runs and glowing slag under a smoky orange sky.",acc:0xff7a2a,sec:0x6a7078,sky:0x3a2a28,n:8,f:130,rig:[0xffb890,0x2a1a14,1.2,0xff9a5a,.8,[15,35,-20]],
- floor:["#3a3634",["#4a4644","#2a2624","#5a5654"],44],wall:[0x4a4038,16],bands:[0x5a4a3e,0x4a4038],
- props:[["furnace",9,7,{}],["pipe",14,3,{}],["container",8,6,{cols:[0x6a5a4a,0x5a6a7a]}],["barrel",12,1.8,{cols:[0x8a4a2a,0x6a6a72]}],["pillar",8,2.4,{cols:[0x5a5048],cap:0x6a6058,glow:0xff7a2a}]],
- weather:{n:600,box:[60,20,60],vy:.9,wx:.8,wz:.4,sway:2,size:.22,color:0xff9a3a,opacity:.8,add:true}},
-{pat:"rooftops",name:"CYBER ROOFTOPS",desc:"Dense neon towers and rain. Tight streets, lots of cover.",acc:0x2ff3ff,sec:0xff2fa0,sky:0x0a0e24,n:8,f:150,rig:[0x6a82c8,0x141830,1.3,0xa8b8ff,.8,[20,40,10]],
- floor:["#14162a",["#1e203a","#0e1020","#2a2c4a"],45],wall:[0x0c0e20,20],bands:[0x2ff3ff,0xff2fa0],
- props:[["building",18,10,{cols:[0x1a1e38,0x22264a,0x14182e],h:[9,18],w:[6,11],d:[6,11],glow:[0x2ff3ff,0xff2fa0,0xffd447]}],["neon",10,2.2,{}],["container",6,6,{cols:[0x3a3e5a,0x2a2e4a]}],["lamp",8,1.6,{glow:0x2ff3ff}]],
- weather:{n:1500,box:[50,24,50],vy:-14,wx:1,wz:0,sway:0,size:.12,color:0x9ab4ff,opacity:.55}},
-{pat:"cloudgarden",name:"CLOUD GARDENS",desc:"Pastel pillars, arches and fluffy cloud tufts floating in a bright sky.",acc:0xffb3e6,sec:0x9ad8ff,sky:0xcfe6ff,n:40,f:250,rig:[0xffffff,0xd8e4f0,1.9,0xfff6e8,.9,[30,55,20]],
- floor:["#f6f8ff",["#ffffff","#e8eefa","#fde8f4"],46],wall:[0xdfe9ff,12],bands:[0xffd1e8,0xcfe8ff],
- props:[["cloudpillar",26,3,{}],["arch",6,6,{cols:[0xffffff],glow:0xffb3e6}],["tree",10,4,{h:[4,7],leaf:[0xffb3e6,0xffd1e8,0xcfe8ff],trunk:0xd8c8b0}],["lamp",8,1.6,{glow:0xffb3e6}]],
- weather:{n:500,box:[60,20,60],vy:.4,wx:.3,wz:.2,sway:2,size:.3,color:0xffffff,opacity:.7}}
-];
-function make(S){return function(){
-  LC=0;const K=mkKit(9000+S.floor[2]*13),f=S.floor;
-  ground(K,f[0],f[1],f[2],f[3],f[4]);
-  K.walls(Mt(S.wall[0],.95),S.wall[1]);
-  K.bands(S.bands,2,5,2.6);
-  if(S.extra)S.extra(K);
-  for(const[t,n,r,o]of S.props)scatter(K,n,r,(x,z)=>P[t](K,x,z,o));
-  K.flush(.92);
-  if(S.weather)scene.add(S.weather.vy<-6?makeRainWx():makeWeather(S.weather));
-};}
-for(const S of SPECS){
-  THEMES[S.pat]={sky:S.sky,n:S.n,f:S.f,build:make(S),lights(){const r=S.rig;lightRig(r[0],r[1],r[2],r[3],r[4],r[5]);}};
-  maps.push({name:S.name,description:S.desc,accent:S.acc,secondary:S.sec,pattern:S.pat});
-}
-window.__M16=SPECS.map(s=>s.pat);
-try{updateMapDisplay();}catch(e){}
-})();
-
-</script>
-<script id="v142mods">
-/* v142: 10 more multiplayer modifiers (definitions live in MP_MODS in the main script; behaviour here, driven by WPMP.mods) */
-(function(){
-"use strict";
-const has=k=>{try{return !!(window.WPMP&&WPMP.on&&WPMP.mods&&WPMP.mods.includes(k));}catch(e){return false;}};
-const _sk=window.__wpSK;
-window.__wpSK=function(){let v=1;try{v=_sk?_sk():1;}catch(e){}return has("slow")?v*.7:v;};
-const _gk=window.__wpGK;
-window.__wpGK=function(){let v=1;try{v=_gk?_gk():1;}catch(e){}return has("heavy")?v*2:v;};
-const _hp=hurtPlayer;
-let bleedLeft=0,inBleed=false;
-hurtPlayer=function(n){try{if(has("tough"))n=Math.max(1,Math.ceil(n/2));if(has("bleed")&&!inBleed&&n>0&&!(WPMP.prot&&performance.now()<WPMP.prot))bleedLeft=Math.min(60,bleedLeft+n*.6);}catch(e){}return _hp.call(this,n);};
-let prevLS=0,prevG=true,prevDead=false,bT=0,wob=false,tt=0;
-const _uv=updateView;
-updateView=function(dt){
- const r=_uv.apply(this,arguments);
- try{
-  if(!window.WPMP||!WPMP.on||!started||paused||gameOver){if(wob){camera.rotation.z=0;wob=false;}return r;}
-  const now=performance.now();
-  if(has("rapid")){if(lastShot!==prevLS){const w=weapons[weaponIndex];if(w&&lastShot>prevLS)lastShot-=(w.fireRate||0)*.5;prevLS=lastShot;}}else prevLS=lastShot;
-  if(has("hijump")){if(prevG&&!playerGrounded&&verticalVelocity>4)verticalVelocity*=1.5;}
-  prevG=playerGrounded;
-  const alive=!WPMP.dead&&!WPMP.over&&health>0;
-  if(has("glass")&&alive&&health>50){health=50;updateHUD();}
-  if(!has("bleed")||!alive){bleedLeft=0;}else if(bleedLeft>0){bT+=dt;if(bT>=.5){bT=0;const d=Math.min(bleedLeft,3);bleedLeft-=d;inBleed=true;try{hurtPlayer(d);}finally{inBleed=false;}}}
-  if(has("shield")){const d=!!WPMP.dead;if(prevDead&&!d)WPMP.prot=Math.max(WPMP.prot||0,now+6000);prevDead=d;}else prevDead=!!WPMP.dead;
-  if(has("wobble")){tt+=dt;camera.rotation.z=Math.sin(tt*1.1)*.06+Math.sin(tt*2.3)*.02;wob=true;}else if(wob){camera.rotation.z=0;wob=false;}
- }catch(e){}
- return r;
-};
-})();
-
-</script>
-<script id="v143cm">
-/* ===== v143 MAP CREATOR ("Creative"): fly around the real map in 1st or 3rd person, place pieces on a snapping grid, save/import .pewmap files,
-   play them in single player and multiplayer (no RP / coins on custom maps). Custom maps live in ONE reserved map slot so every client's map index matches. ===== */
-(function(){
-"use strict";
-const $=id=>document.getElementById(id);
-const MAXP=600,SPAWN={x0:-14,x1:14,z0:74,z1:102};
-const COLS=[0xe84a4a,0xff9a2e,0xffd23a,0x3ac96b,0x2ad8c8,0x3a7bff,0x8a5cff,0xff5ac8,0xf2f2f2,0x8a9099,0x3a3f4a,0x8a5a34];
-const COLN=["Red","Orange","Yellow","Green","Teal","Blue","Purple","Pink","White","Grey","Dark","Wood"];
-const hex=n=>"#"+n.toString(16).padStart(6,"0");
-const PRE=[
- {n:"Day",sky:0x8fc6ee,wall:0x5a6a7a,rig:[0xdce8f5,0x7a8a60,1.6,0xfff4d8,1.1,[30,50,20]]},
- {n:"Dusk",sky:0xe0956a,wall:0x6a4a40,rig:[0xffd0a0,0x7a5040,1.5,0xff9a5a,1.2,[-40,30,20]]},
- {n:"Night",sky:0x0a1030,wall:0x1c2238,rig:[0x6a82c8,0x141830,1.05,0xa8b8ff,.75,[20,40,10]]},
- {n:"Desert",sky:0xf0c98a,wall:0xb08a58,rig:[0xfff0d0,0xb08a58,1.7,0xffe2a8,1.25,[30,45,-10]]},
- {n:"Snow",sky:0xc8d8e8,wall:0x8a9cb0,rig:[0xe8f2fb,0x90a4b8,1.7,0xffffff,.9,[25,40,20]]},
- {n:"Neon",sky:0x180a30,wall:0x14082c,rig:[0xb48aff,0x20104a,1.3,0xff8ad8,.9,[-30,40,-40]]}
-];
-const FLOORS=["#6f8a55","#8a6a50","#2a3040","#d8b878","#eef3f8","#1a1030","#4a4a52","#3a6a3a"];
-const WALLH=[10,14,20];
-const WEA=["None","Snow","Dust","Embers","Rain"];
-const WSPEC=[null,
- {n:1700,box:[60,26,60],vy:-3.2,wx:2,wz:1,sway:1.4,size:.2,color:0xffffff,opacity:.85},
- {n:1000,box:[70,20,70],vy:-.2,wx:12,wz:3,sway:1,size:.2,color:0xd8b888,opacity:.5},
- {n:600,box:[60,20,60],vy:.9,wx:.8,wz:.4,sway:2,size:.22,color:0xff9a3a,opacity:.8,add:true},
- {n:1500,box:[50,24,50],vy:-14,wx:1,wz:0,sway:0,size:.12,color:0x9ab4ff,opacity:.55}];
-/* piece parts: [cx, cy(centre above base), cz, sx, sy, sz, flags]  flags: 1 glow, 2 no collision, 4 sphere(radius=sx), 8 light */
-const stairs=[];for(let i=0;i<8;i++)stairs.push([0,(i+1)*.55/2,-2.8+(i+.5)*.7,4,(i+1)*.55,.7,0]);
-const RAMP=[];for(let i=0;i<12;i++)RAMP.push([0,(i+1)*.22/2,-3.6+(i+.5)*.6,6,(i+1)*.22,.6,0]);
-const PIECES=[
- {n:"Floor tile",i:"▦",p:[[0,.3,0,8,.6,8,0]]},
- {n:"Wall",i:"┃",p:[[0,2,0,8,4,.8,0]]},
- {n:"Tall wall",i:"█",p:[[0,4,0,8,8,.8,0]]},
- {n:"Low cover",i:"▄",p:[[0,.7,0,4,1.4,.8,0]]},
- {n:"Crate",i:"▣",p:[[0,1.5,0,3,3,3,0]]},
- {n:"Big block",i:"⬛",p:[[0,3,0,6,6,6,0]]},
+ block",i:"⬛",p:[[0,3,0,6,6,6,0]]},
  {n:"Pillar",i:"❙",p:[[0,4,0,1.6,8,1.6,0]]},
  {n:"Container",i:"▭",p:[[0,1.5,0,3,3,8,0]]},
  {n:"Stairs",i:"↗",p:stairs},
@@ -2704,7 +2565,7 @@ function surface(){
   const o=window.__wpWX,LK=lookNow(),g=LK?LK.gl:(GLOSS[pat]!==undefined?GLOSS[pat]:.1);
   if(o&&o.vy<-6)return{wet:1,gloss:Math.max(g,.08)};
   if(window.__wxWet>.15)return{wet:Math.min(1,window.__wxWet),gloss:Math.max(g,.08*window.__wxWet)};   /* raining: wet ground with puddles */
-  return{wet:(LK&&LK.wet)?1:0,gloss:g};
+  return{wet:(LK&&LK.wet&&!window.__wxOwn)?1:0,gloss:g};
 }
 /* ---------------- frame ---------------- */
 let inner=null,ok=true,fails=0;
@@ -10267,4 +10128,209 @@ body #pauseMenu .menuButtons button,body #settingsMenu .menuButtons button,body 
 body #pauseMenu .menuButtons button:hover,body #settingsMenu .menuButtons button:hover,body #aboutClose:hover,#wpMenu2:hover,#esMenu:hover,
 body #pauseMenu .menuButtons button:focus-visible,body #settingsMenu .menuButtons button:focus-visible,body #aboutClose:focus-visible,#wpMenu2:focus-visible,#esMenu:focus-visible{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.34)}
 body #pauseMenu #resumeButton,body #settingsMenu #closeSettingsButton,body #aboutClose,body #wpAgain,body.esSolo #esBtn,body #wpCont{background:var(--st-acc)!important;border-color:transparent!important;color:#0a0620!important;font-size:14px}
-body #pauseMenu #resumeButton:hover,body #settingsMenu #closeSettingsButton:hover,body #aboutClose:hover,body #wpAgain:hover,body.esSolo #esBtn:hover,body #wpCont:hover{transfor
+body #pauseMenu #resumeButton:hover,body #settingsMenu #closeSettingsButton:hover,body #aboutClose:hover,body #wpAgain:hover,body.esSolo #esBtn:hover,body #wpCont:hover{transform:translateY(-1px);filter:brightness(1.08)}
+body #pauseMenu .menuButtons button.danger{color:#ff8ea3;border-color:rgba(255,93,122,.3);background:transparent}
+body #pauseMenu .menuButtons button.danger:hover{background:rgba(255,93,122,.12);border-color:rgba(255,93,122,.6)}
+.stKbd{font:800 10px var(--ui-disp,"Segoe UI",Arial,sans-serif);letter-spacing:.12em;padding:3px 7px;border-radius:6px;background:rgba(10,6,32,.22);border:1px solid rgba(10,6,32,.35)}
+/* ---------- PAUSE ---------- */
+body #pauseMenu .menuBox{width:min(430px,92vw)!important;padding:30px 30px 24px!important;text-align:left!important}
+body #pauseMenu .menuBox>p,body #pauseMenu .escHint{display:none!important}
+#pzInfo{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin:18px 0 20px;border:1px solid var(--st-line);border-radius:12px;overflow:hidden;background:var(--st-line)}
+#pzInfo div{background:#100e2a;padding:10px 12px;min-width:0}
+#pzInfo span{display:block;font:700 9.5px var(--ui-disp,"Segoe UI",Arial,sans-serif);letter-spacing:.24em;color:var(--st-dim)}
+#pzInfo b{display:block;margin-top:5px;font:800 13px var(--ui-disp,"Segoe UI",Arial,sans-serif);letter-spacing:.06em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body #pauseMenu .menuButtons{display:grid!important;grid-template-columns:1fr 1fr;gap:10px!important;margin:0!important}
+body #pauseMenu #resumeButton{grid-column:1/-1;min-height:56px;justify-content:space-between}
+body #pauseMenu .menuButtons button.danger{grid-column:1/-1;min-height:42px;margin-top:4px}
+/* ---------- SETTINGS ---------- */
+body #settingsMenu .menuBox{width:min(900px,94vw)!important;height:min(640px,90vh);max-height:none!important;padding:26px 28px 20px!important;display:grid!important;grid-template-columns:200px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;column-gap:26px;text-align:left!important}
+body #settingsMenu .escHint{display:none!important}
+body #settingsMenu .menuBox>.stEye{grid-column:1/-1;grid-row:1}
+body #settingsMenu .menuBox>h2{grid-column:1/-1;grid-row:2;padding-bottom:18px;border-bottom:1px solid var(--st-line)}
+body #settingsMenu .stTabs{grid-column:1;grid-row:3;flex-direction:column!important;align-self:start;gap:4px!important;margin:18px 0 0!important;padding:0!important;background:none!important;border:0!important}
+body #settingsMenu .stTabs button{flex:none!important;text-align:left;padding:12px 14px!important;border-radius:10px!important;font:800 12px var(--ui-disp,"Segoe UI",Arial,sans-serif)!important;letter-spacing:.2em!important;color:var(--st-dim)!important;background:transparent!important;border:0!important;border-left:3px solid transparent!important;box-shadow:none!important}
+body #settingsMenu .stTabs button:hover{color:#fff!important;background:rgba(255,255,255,.05)!important}
+body #settingsMenu .stTabs button.on{color:#fff!important;background:rgba(66,245,255,.1)!important;border-left-color:#42f5ff!important}
+body #settingsMenu .menuBox>.settingsSection{grid-column:2;grid-row:3;min-height:0!important;overflow-y:auto;padding:10px 6px 10px 0;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent}
+body #settingsMenu .menuBox>.menuButtons,body #settingsMenu .menuBox>.buttonRow{grid-column:1/-1;grid-row:4}
+body #settingsMenu .menuBox>*:not(.stEye):not(h2):not(.stTabs):not(.settingsSection):not(.menuButtons){grid-column:2}
+body #settingsMenu .menuButtons{display:flex!important;justify-content:flex-end;gap:10px!important;margin:0!important;padding-top:16px;border-top:1px solid var(--st-line)}
+body #settingsMenu .settingRow{margin:0!important;padding:14px 4px!important;border:0!important;border-bottom:1px solid var(--st-line)!important;border-radius:0!important;background:none!important;font:600 15px var(--ui-font,"Segoe UI",Arial,sans-serif)!important;color:var(--st-txt)!important}
+body #settingsMenu .settingRow:hover{background:rgba(255,255,255,.03)!important}
+body #settingsMenu .settingRow select{appearance:auto;min-width:170px;padding:9px 10px!important;border-radius:9px!important;border:1px solid rgba(255,255,255,.16)!important;background:#15133a!important;color:#fff!important;font:600 14px var(--ui-font,"Segoe UI",Arial,sans-serif)!important;box-shadow:none!important}
+body #settingsMenu .settingRow input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:44px;height:24px;border-radius:999px;background:#2a2850;border:1px solid rgba(255,255,255,.16);position:relative;cursor:pointer;transition:background .15s;margin:0;box-shadow:none}
+body #settingsMenu .settingRow input[type=checkbox]::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#c9d2ee;transition:transform .15s,background .15s}
+body #settingsMenu .settingRow input[type=checkbox]:checked{background:linear-gradient(90deg,#42f5ff,#ff42e6);border-color:transparent}
+body #settingsMenu .settingRow input[type=checkbox]:checked::after{transform:translateX(20px);background:#fff}
+body #settingsMenu .settingRow input[type=range]{accent-color:#42f5ff;width:170px!important}
+body #settingsMenu .keyButton{border-radius:8px!important;border:1px solid rgba(255,255,255,.18)!important;background:#15133a!important;color:#fff!important;box-shadow:none!important;min-width:86px}
+/* ---------- ABOUT ---------- */
+body #aboutBox{width:min(940px,94vw)!important;height:min(660px,90vh);max-height:none!important;padding:26px 28px 20px!important}
+body #aboutTabs{gap:0!important;margin:18px 0 16px!important;padding:0!important;background:none!important;border-radius:0!important;border-bottom:1px solid var(--st-line);overflow-x:auto;scrollbar-width:none;flex:none}
+body #aboutTabs::-webkit-scrollbar{display:none}
+body #aboutTabs button{flex:0 0 auto!important;padding:12px 18px!important;border-radius:0!important;background:none!important;color:var(--st-dim)!important;border:0!important;border-bottom:2px solid transparent!important;margin-bottom:-1px;font:800 12px var(--ui-disp,"Segoe UI",Arial,sans-serif)!important;letter-spacing:.22em!important;box-shadow:none!important}
+body #aboutTabs button:hover{color:#fff!important}
+body #aboutTabs button.on{color:#fff!important;border-bottom-color:#42f5ff!important}
+body #aboutList{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))!important;gap:12px!important;padding:2px 6px 2px 0!important;align-content:start;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent;flex:1 1 auto;min-height:0}
+body .abCard{padding:16px 18px!important;border-radius:14px!important;border:1px solid var(--st-line)!important;border-left:1px solid var(--st-line)!important;background:#100e2a!important}
+body .abCard h4{display:flex;align-items:center;gap:10px;margin:0 0 10px!important;font:800 14px var(--ui-disp,"Segoe UI",Arial,sans-serif)!important;letter-spacing:.12em!important;color:#fff!important}
+body .abCard h4::before{content:"";flex:none;width:10px;height:10px;border-radius:3px;background:var(--c,#42f5ff);box-shadow:0 0 10px var(--c,#42f5ff)}
+body .abCard .st{display:flex!important;flex-wrap:wrap;gap:6px;margin:0 0 10px!important;font:700 11px var(--ui-disp,"Segoe UI",Arial,sans-serif)!important;letter-spacing:.08em!important;color:#cfd8f5!important}
+body .abCard .st .chip{padding:5px 9px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--st-line);white-space:nowrap;text-transform:uppercase}
+body .abCard .st .chip b{color:#fff;font-weight:800}
+body .abCard p{margin:6px 0 0!important;font:500 14px/1.45 var(--ui-font,"Segoe UI",Arial,sans-serif)!important;color:#c9d2ee!important}
+body .abCard p b{font-weight:600!important;color:#ffd447!important}
+body #aboutClose{margin:16px 0 0 auto!important;align-self:flex-end!important;min-width:150px}
+/* ---------- RESULTS (solo): step 1 of 2 ---------- */
+body.esSolo #endScr .scan{opacity:.35}
+body.esSolo .esCard{border-radius:14px!important;background:rgba(13,11,34,.82)!important;border-color:var(--st-line)!important;backdrop-filter:none!important}
+body.esSolo .esCard span{letter-spacing:.24em;color:var(--st-dim)}
+body.esWait #esBtns{display:none!important}
+body.rkUp #esBtns{display:none!important}
+#wpRankBtns #wpAgain[style*="block"]{display:flex!important}
+body.esSolo #endScr #wpCont{position:relative!important;left:auto!important;bottom:auto!important;transform:none!important;margin:24px auto auto!important;flex:none;min-height:54px;padding:0 44px!important;border-radius:14px!important;font:800 15px var(--ui-disp,"Segoe UI",Arial,sans-serif)!important;letter-spacing:.24em!important;box-shadow:0 12px 40px rgba(66,245,255,.3)!important;animation:none!important;align-items:center;gap:12px}
+body.esSolo #wpCont[style*="block"]{display:flex!important}
+body.esSolo #wpCont small{display:inline-block!important;margin:0!important;opacity:1!important;font:800 10px var(--ui-disp,"Segoe UI",Arial,sans-serif)!important;letter-spacing:.12em!important;padding:3px 7px;border-radius:6px;background:rgba(10,6,32,.22);border:1px solid rgba(10,6,32,.35)}
+/* ---------- RANK: step 2 of 2 ---------- */
+body #wpRankScr{background:rgba(5,4,16,.9)!important;backdrop-filter:blur(10px)!important;gap:0!important;padding:16px;box-sizing:border-box}
+body #wpRankCard{width:min(520px,94vw);min-width:0!important;padding:30px 32px 26px!important;border-width:1px!important;text-align:center;font:600 14px/1.4 var(--ui-font,"Segoe UI",Arial,sans-serif)!important}
+body #wpRankCard.up{box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 60px rgba(99,255,155,.18)!important}
+body #wpRankCard.down{box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 60px rgba(255,93,122,.16)!important}
+body #wpRankCard.up::before{background:linear-gradient(90deg,#63ff9b,#42f5ff)}
+body #wpRankCard.down::before{background:linear-gradient(90deg,#ff9b6a,#ff5d7a)}
+body #wpRankCard .stEye{justify-content:center;margin-bottom:10px}
+body #wpRankCard .rcT{font:800 clamp(22px,3.4vw,30px)/1.1 var(--ui-disp,"Segoe UI",Arial,sans-serif)!important;letter-spacing:.14em!important}
+body #wpRankCard .rcRow{margin:22px 0 14px!important;gap:24px!important}
+body #wpRankCard .rcN{font:800 15px var(--ui-disp,"Segoe UI",Arial,sans-serif)!important;letter-spacing:.16em!important}
+body #wpRankCard .rcRP{margin:14px 0 12px!important;font:700 13px var(--ui-disp,"Segoe UI",Arial,sans-serif)!important;letter-spacing:.14em!important;color:var(--st-dim)}
+body #wpRankCard .rcRP b{display:block;margin-bottom:4px;font:800 clamp(30px,5vw,42px)/1 var(--ui-disp,"Segoe UI",Arial,sans-serif);letter-spacing:.04em}
+body #wpRankCard .rcBar{height:8px!important;border-radius:999px!important;background:rgba(255,255,255,.1)!important}
+body #wpRankCard .rcS{margin-top:10px!important;font:700 11px var(--ui-disp,"Segoe UI",Arial,sans-serif)!important;letter-spacing:.14em!important;color:var(--st-dim)!important}
+body #wpRankCard .rcNote{display:inline-block;margin:14px 4px 0!important;padding:6px 12px;border-radius:999px;background:rgba(255,212,71,.1);border:1px solid rgba(255,212,71,.3);font:700 11px var(--ui-disp,"Segoe UI",Arial,sans-serif)!important;letter-spacing:.1em!important;color:#ffd447!important}
+body #wpRankCard .rcTag{margin-top:14px!important;font:700 10px var(--ui-disp,"Segoe UI",Arial,sans-serif)!important;letter-spacing:.3em!important;color:var(--st-dim)!important}
+#wpRankBtns{display:flex;gap:10px;justify-content:center;margin-top:18px;width:min(520px,94vw)}
+#wpRankBtns #wpAgain{flex:1 1 60%;min-height:54px;gap:12px}
+#wpRankBtns #wpMenu2{flex:1 1 40%;min-height:54px}
+/* ---------- phones and tablets ---------- */
+@media (max-width:760px),(max-height:520px){
+  body #settingsMenu .menuBox{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;height:min(94vh,640px);padding:16px 16px 12px!important}
+  body #settingsMenu .menuBox>h2{padding-bottom:10px;font-size:18px!important}
+  body #settingsMenu .stTabs{grid-column:1;grid-row:3;flex-direction:row!important;margin:8px 0 0!important;overflow-x:auto;scrollbar-width:none}
+  body #settingsMenu .stTabs button{border-left:0!important;border-bottom:2px solid transparent!important;border-radius:0!important;padding:10px 12px!important;white-space:nowrap}
+  body #settingsMenu .stTabs button.on{border-bottom-color:#42f5ff!important;background:none!important}
+  body #settingsMenu .menuBox>.settingsSection{grid-column:1;grid-row:4}
+  body #settingsMenu .menuBox>.menuButtons{grid-row:5;padding-top:10px}
+  body #settingsMenu .menuBox>*:not(.stEye):not(h2):not(.stTabs):not(.settingsSection):not(.menuButtons){grid-column:1}
+  body #settingsMenu .settingRow{padding:11px 2px!important;font-size:14px!important}
+  body #settingsMenu .menuButtons button{min-height:42px}
+  body #aboutBox{height:min(94vh,660px);padding:16px 16px 12px!important}
+  body #aboutBox h2{font-size:18px!important}
+  body #aboutTabs{margin:8px 0 10px!important}
+  body #aboutClose{margin-top:10px!important;min-height:42px}
+  body #pauseMenu .menuBox{padding:18px 18px 14px!important;max-height:96vh;overflow-y:auto}
+  #pzInfo{margin:10px 0 12px}
+  body #pauseMenu #resumeButton{min-height:46px}
+  body #pauseMenu .menuButtons button{min-height:42px}
+  body #wpRankCard{padding:16px 18px 14px!important}
+  body #wpRankCard .rcRow{margin:8px 0 6px!important;zoom:.6}
+  body #wpRankCard .rcRP{margin:6px 0 8px!important}
+  body #wpRankCard .rcRP b{font-size:26px}
+  body #wpRankCard .rcTag,body #wpRankCard .rcS{display:none}
+  #wpRankBtns{margin-top:10px}#wpRankBtns #wpAgain,#wpRankBtns #wpMenu2{min-height:44px}
+}
+@media (max-height:520px) and (min-width:620px){
+  body #pauseMenu .menuBox{width:min(620px,94vw)!important}
+  body #pauseMenu .menuButtons{grid-template-columns:repeat(4,1fr)}
+  body #pauseMenu #resumeButton{grid-column:span 2}
+  body #pauseMenu .menuButtons button.danger{grid-column:span 2;margin-top:0;min-height:46px}
+  body #wpRankScr{flex-direction:row!important;align-items:center;gap:14px!important}
+  #wpRankBtns{flex-direction:column;width:200px;margin-top:0}
+  body #wpRankCard{width:min(440px,60vw)}
+}
+/* touch HUD: every size is counted in --u, which is 1% of the screen height on a phone and stops growing on tablets */
+#mbRoot{--u:min(1vh,5.4px)}
+#mbRoot .mbb{width:calc(var(--n)*var(--u))!important;height:calc(var(--n)*var(--u))!important;--s:calc(var(--n)*var(--u))!important}
+@media (min-height:560px){
+  body.mbOn #nhLeft{transform:scale(.8)!important}
+  body.mbOn #nhAmmo{transform:scale(.85)!important;right:calc(110px + env(safe-area-inset-right,0px))!important;top:calc(16px + env(safe-area-inset-top,0px))!important}
+  body.mbOn #nhBar{transform:translateX(-50%) scale(1)!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important}
+  body.mbOn #banner{font-size:clamp(18px,2.6vw,30px)!important}
+}
+@media (max-width:700px){body.mbOn #nhLeft{transform:scale(.44)!important}body.mbOn #nhAmmo{transform:scale(.5)!important}}
+/* menus on small and upright screens */
+@media (max-width:620px){
+  body #startBox.hm{grid-template-columns:minmax(0,1fr)!important;height:auto!important;max-height:none!important}
+  #hmShare{position:fixed;right:10px;bottom:10px;z-index:25;margin:0}
+  #hmShare::before{display:none}
+}
+@media (orientation:portrait) and (max-width:900px){
+  body #start{overflow-y:auto!important;align-items:flex-start!important}
+  body #startBox.hm{grid-template-columns:minmax(0,1fr)!important;width:96vw!important;height:auto!important;max-height:none!important;margin:10px auto 70px!important}
+  body #startBox.hm .mmLeft,body #startBox.hm .mmRight{overflow:visible!important;max-height:none!important}
+}
+/* ---------- nothing sits on top of anything else ---------- */
+/* rank screen: the results underneath are put away, not left ghosting through */
+body.rkUp #endScr>*:not(canvas){visibility:hidden!important}
+/* the "now playing" tag shared a corner with the login badge (menu) and the ammo panel (in a round): it gets the top right */
+body #npTag{top:10px!important;bottom:auto!important;right:14px!important;left:auto!important}
+body.mbOn #npTag{display:none!important}
+@media (max-height:520px),(max-width:700px){body #npTag{display:none!important}}
+/* touch HUD */
+body.mbOn #nhLeft{top:calc(48px + env(safe-area-inset-top,0px))!important}
+@media (min-height:560px){body.mbOn #nhAmmo{top:calc(84px + env(safe-area-inset-top,0px))!important}}
+@media (orientation:portrait){#mbRoot.act #mbRot{background:#06030f!important;z-index:30!important}body.mbOn #wpRotate{display:none!important}}
+/* phones: GLOBAL CHAT and the login badge get their own strip under the menu instead of floating over its buttons */
+@media (max-height:520px) and (orientation:landscape){
+  body #start{align-items:flex-start!important}
+  body #startBox.hm{height:calc(100vh - 46px)!important;max-height:none!important;margin-top:3px!important}
+}
+@media (orientation:portrait) and (max-width:900px){
+  body #start{overflow:hidden!important}
+  body #startBox.hm{display:block!important;height:calc(100vh - 104px)!important;max-height:none!important;margin:50px auto 0!important;overflow-y:auto!important}
+  body #startBox.hm .mmLeft,body #startBox.hm .mmRight{height:auto!important;min-height:0!important;flex:none!important}
+  body #startBox.hm #hmNav{position:sticky;top:0;background:#1a0c3a}
+  body #wpRotate{top:8px!important;bottom:auto!important}
+  #hmShare{right:auto;left:50%;transform:translateX(-50%);bottom:8px;animation:none}
+}
+@media (orientation:portrait) and (max-width:520px){#hmShare{display:none}}
+</style>
+<script id="v279ui">
+(function(){try{
+  const $=id=>document.getElementById(id);
+  const eye=(t,dot)=>{const d=document.createElement("div");d.className="stEye";d.innerHTML=(dot?"<i></i>":"")+"<span></span>";d.lastChild.textContent=t;return d;};
+  const kbd=t=>{const k=document.createElement("span");k.className="stKbd";k.textContent=t;return k;};
+  const touch=("ontouchstart" in window)||(navigator.maxTouchPoints||0)>0;
+  /* ---------- PAUSE: label, round facts, RESUME with its key ---------- */
+  const pm=$("pauseMenu"),pb=pm&&pm.querySelector(".menuBox");
+  if(pb){
+    const h=pb.querySelector("h2");if(h){h.textContent="TAKE A BREATHER";pb.insertBefore(eye("PAUSED",true),h);}
+    const info=document.createElement("div");info.id="pzInfo";info.innerHTML='<div><span>MODE</span><b id="pzM"></b></div><div><span>ARENA</span><b id="pzA"></b></div><div><span>TIME</span><b id="pzT"></b></div>';
+    if(h)h.after(info);
+    const rb=$("resumeButton");if(rb&&!touch){rb.appendChild(kbd("ESC"));}
+    const fmt=t=>{t=Math.max(0,t|0);return (t/60|0)+":"+String(t%60).padStart(2,"0");};
+    setInterval(()=>{if(pm.offsetWidth===0)return;try{
+      const ms=$("modeSelect"),o=ms&&[...ms.options].find(x=>x.value===gameMode);
+      let mode=o?o.textContent.replace(/\s*\(.*\)\s*$/,"").trim():String(gameMode||"");
+      try{if(window.WPMP&&WPMP.on){const q=$("mpMode"),qo=q&&[...q.options].find(x=>x.value===WPMP.mode);mode=qo?qo.textContent.replace(/\s*\(.*\)\s*$/,"").trim():"MULTIPLAYER";}}catch(e){}
+      $("pzM").textContent=mode.toUpperCase();$("pzA").textContent=String((maps[mapIndex]&&maps[mapIndex].name)||"").toUpperCase();$("pzT").textContent=fmt(typeof elapsed==="number"?elapsed:0);
+    }catch(e){}},500);
+  }
+  /* ---------- SETTINGS and ABOUT: small label above the heading ---------- */
+  const sb=$("settingsMenu")&&$("settingsMenu").querySelector(".menuBox");
+  if(sb){const h=sb.querySelector("h2");if(h)sb.insertBefore(eye("OPTIONS"),h);}
+  const ab=$("aboutBox");
+  if(ab){const h=ab.querySelector("h2");if(h){h.textContent="FIELD GUIDE";ab.insertBefore(eye("ABOUT"),h);}}
+  /* about cards: the stat line becomes separate chips, and the filler words go */
+  function chips(){
+    for(const st of document.querySelectorAll("#aboutList .abCard .st:not([data-c])")){
+      st.dataset.c="1";const parts=st.textContent.split("|").map(t=>t.trim()).filter(Boolean);if(parts.length<1)continue;
+      st.textContent="";
+      for(const p of parts){const c=document.createElement("span");c.className="chip";
+        const m=/^([A-Za-z][A-Za-z /]*?)\s+([\d.][\d.x ]*.*)$/.exec(p),n=/^([\d.][\d.x]*)\s+(.+)$/.exec(p);
+        if(m){c.append(m[1]+" ");const b=document.createElement("b");b.textContent=m[2];c.appendChild(b);}
+        else if(n){const b=document.createElement("b");b.textContent=n[1];c.append(b," "+n[2]);}
+        else c.textContent=p;
+        st.appendChild(c);}
+    }
+    for(const p of document.querySelectorAll("#aboutList .abCard p:not([data-c])")){p.dataset.c="1";
+      if(p.firstChild&&p.firstChild.nodeType===3)p.firstChild.nodeValue=p.firstChild.nodeValue.replace(/^What it does:\s*/i,"").replace(/^./,c=>c.toUpperCa

@@ -2171,6 +2171,26 @@ window.__icon3D=function(it){
 window.__v210Added=true;
 }catch(e){console.warn("v210 cosmetics",e);}})();
 </script>
+<script id="v296cx">
+/* v296: seasonal event cosmetics (appended at the end of each list so old saves keep their items).
+   They stay hidden until you earn them (win the event mode, or the daily spin). */
+(function(){try{
+const CX=window.CX,PI=Math.PI;if(!CX||!CX.D)return;const G=CX.G,D=CX.D;
+const add=(cat,list)=>{for(const e of list){D[cat].push(e);CX.names[cat].push(e[0]);}};
+add("helmet",[
+["Santa hat",c=>{const r=c.solid("#d41e2a","#5a0008"),w=c.solid("#ffffff","#bfcfe0");c.p(G.tor(.3,.06,18),w,0,.5,0,PI/2);c.p(G.cone(.28,.62,14),r,.04,.82,.05,.25,0,-.35);c.p(G.sph(.075,10),w,.25,1.07,.14);}],
+["Reindeer antlers",c=>{const b=c.solid("#7a4a22","#2a1406");c.sym(s=>{c.p(G.cyl(.026,.036,.44,6),b,s*.17,.7,0,0,0,-s*.38);c.p(G.cyl(.02,.026,.2,6),b,s*.31,.84,0,0,0,-s*1.15);c.p(G.cyl(.02,.026,.18,6),b,s*.27,.94,0,0,0,-s*.12);});c.p(G.sph(.06,10),c.solid("#ff2a2a","#ff2a2a"),0,.18,-.33);}],
+["Pumpkin head",c=>{const o=c.solid("#ff7a12","#6a2a00"),d=c.solid("#1a0d00","#ffb020");c.p(G.sph(.37,16),o,0,.24,0,0,0,0,1.15,.92,1.15);c.p(G.cyl(.04,.05,.14,6),c.solid("#4a6a20"),0,.62,0);c.sym(s=>c.p(G.cone(.075,.1,3),d,s*.14,.32,-.37,PI/2,0,0));c.p(G.box(.26,.06,.04),d,0,.13,-.38);}],
+["Flower crown",c=>{c.p(G.tor(.3,.035,20),c.solid("#3f9a3a"),0,.5,0,PI/2);const cols=["#ff6fb5","#ffd447","#ffffff","#b06bff","#ff8a5c","#7dd6ff"];for(let i=0;i<10;i++){const a=i/10*PI*2;c.p(G.sph(.065,8),c.solid(cols[i%6]),Math.cos(a)*.3,.54,Math.sin(a)*.3);}}],
+["Sun hat",c=>{const s=c.solid("#e8c77a","#5a4410");c.p(G.cyl(.62,.62,.03,22),s,0,.5,0);c.p(G.cyl(.27,.31,.24,18),s,0,.63,0);c.p(G.cyl(.315,.315,.06,18),c.solid("#ff5a7a"),0,.55,0);}]
+]);
+add("neck",[
+["Winter scarf",c=>{const r=c.solid("#d42a3a","#4a0a10"),w=c.solid("#f4f4f4");c.p(G.tor(.21,.065,14),r,0,.48,0,PI/2);c.p(G.box(.12,.42,.04),r,.12,.28,-.24,.12);c.p(G.box(.124,.05,.044),w,.125,.22,-.245,.12);c.p(G.box(.124,.05,.044),w,.12,.12,-.25,.12);}]
+]);
+CX.ev296={helmet:["Santa hat","Reindeer antlers","Pumpkin head","Flower crown","Sun hat"],neck:["Winter scarf"]};
+}catch(e){console.warn("v296 cosmetics",e);}})();
+</script>
+
 <script>
 /* custom-map modes (target range, parkour tower) have no ceiling */
 var THEMES={};   /* outdoor themed maps register here: {sky,n,f,lights(),build()} */
@@ -15225,4 +15245,110 @@ function lightBudgetTick(now){
 
   function ensure(){
     if(!ctx){
-      const AC=window
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return null;
+      try{ctx=new AC();}catch(e){return null;}
+      master=ctx.createGain();master.gain.value=vol;
+      const comp=ctx.createDynamicsCompressor();
+      comp.threshold.value=-16;comp.knee.value=18;comp.ratio.value=6;comp.attack.value=.003;comp.release.value=.2;
+      master.connect(comp);comp.connect(ctx.destination);
+      noiseBuf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
+      const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    }
+    if(ctx.state==="suspended")ctx.resume();
+    return ctx;
+  }
+  /* browsers only allow audio after a user gesture */
+  for(const ev of["pointerdown","keydown","mousedown"])addEventListener(ev,ensure,{capture:true});
+
+  const pitchMul=()=>(typeof timeSlowFactor==="number"&&timeSlowFactor<1)?.72:1;
+  /* v150 3D AUDIO: world sounds go through an HRTF panner (you can tell front from behind, not just left/right),
+     get muffled + quieter when a wall is between you and them, and pick up more room reverb the further away they are. */
+  let rev=null,revIn=null;
+  function reverb(){
+    if(rev)return revIn;
+    try{
+      const len=Math.floor(ctx.sampleRate*1.7),ir=ctx.createBuffer(2,len,ctx.sampleRate);
+      for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++){const t=i/len;d[i]=(Math.random()*2-1)*Math.pow(1-t,3.2)*(i<ctx.sampleRate*.012?.25:1);}}
+      rev=ctx.createConvolver();rev.buffer=ir;
+      revIn=ctx.createGain();revIn.gain.value=.55;
+      const hp=ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=180;
+      revIn.connect(hp);hp.connect(rev);rev.connect(master);
+    }catch(e){rev=1;revIn=null;}
+    return revIn;
+  }
+  let a3d=true;try{a3d=localStorage.getItem("wp3dAudio")!=="off";}catch(e){}
+  addEventListener("change",e=>{if(e.target&&e.target.id==="aud3dToggle")a3d=e.target.checked;},true);
+  const hrtfOK=()=>{try{return a3d&&!!ctx.createPanner&&settings.quality!=="low";}catch(e){return false;}};
+  function route(node,pan,sp){
+    if(sp&&sp.lz!==undefined&&a3d){
+      let n=node;
+      if(sp.occ>0){
+        const f=ctx.createBiquadFilter();f.type="lowpass";f.frequency.value=lerpF(9000,650,sp.occ);f.Q.value=.4;
+        const g=ctx.createGain();g.gain.value=1-.45*sp.occ;
+        n.connect(f);f.connect(g);n=g;
+      }
+      const wet=Math.min(.6,.06+.3*Math.min(1,sp.d/70)+.28*sp.occ),ri=wet>.04?reverb():null;
+      if(ri){const s=ctx.createGain();s.gain.value=wet;n.connect(s);s.connect(ri);}
+      if(hrtfOK()){
+        const p=ctx.createPanner();p.panningModel="HRTF";p.distanceModel="linear";p.refDistance=1;p.maxDistance=1e4;p.rolloffFactor=0;
+        const L=Math.hypot(sp.lx,sp.ly,sp.lz)||1,k=2/L;
+        if(p.positionX){p.positionX.value=sp.lx*k;p.positionY.value=sp.ly*k;p.positionZ.value=sp.lz*k;}else p.setPosition(sp.lx*k,sp.ly*k,sp.lz*k);
+        n.connect(p);p.connect(master);return;
+      }
+      if(ctx.createStereoPanner){const s2=ctx.createStereoPanner();s2.pan.value=clamp(pan||0,-1,1);n.connect(s2);s2.connect(master);}else n.connect(master);
+      return;
+    }
+    if(pan&&ctx.createStereoPanner){const sp2=ctx.createStereoPanner();sp2.pan.value=clamp(pan,-1,1);node.connect(sp2);sp2.connect(master);}
+    else node.connect(master);
+  }
+  const lerpF=(a,b,t)=>a+(b-a)*t;
+  function env(g,t,v,a,d){
+    g.gain.setValueAtTime(.0001,t);
+    g.gain.linearRampToValueAtTime(Math.max(.0002,v),t+a);
+    g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  }
+  /* o: f,f2 (Hz sweep), d (s), v (volume), type, at (delay), pan, a (attack), fm:[hz,depth] */
+  function tone(o){
+    if(!ensure()||vol<=0||voices>48)return;
+    const t=ctx.currentTime+(o.at||0),pm=pitchMul(),d=o.d;
+    const osc=ctx.createOscillator(),g=ctx.createGain();
+    osc.type=o.type||"sine";
+    osc.frequency.setValueAtTime(o.f*pm,t);
+    if(o.f2)osc.frequency.exponentialRampToValueAtTime(Math.max(20,o.f2*pm),t+d);
+    env(g,t,o.v,o.a||.004,d);
+    osc.connect(g);route(g,o.pan,o.sp);
+    if(o.fm){
+      const lfo=ctx.createOscillator(),lg=ctx.createGain();
+      lfo.frequency.value=o.fm[0];lg.gain.value=o.fm[1]*pm;lfo.connect(lg);lg.connect(osc.frequency);
+      lfo.start(t);lfo.stop(t+d+.05);
+    }
+    voices++;osc.onended=()=>{voices--;};
+    osc.start(t);osc.stop(t+d+.05);
+  }
+  /* o: type (filter), f,f2, q, d, v, at, pan, a */
+  function noise(o){
+    if(!ensure()||vol<=0||voices>48)return;
+    const t=ctx.currentTime+(o.at||0),pm=pitchMul(),d=o.d;
+    const src=ctx.createBufferSource(),fl=ctx.createBiquadFilter(),g=ctx.createGain();
+    src.buffer=noiseBuf;
+    fl.type=o.type||"lowpass";fl.Q.value=o.q||.8;
+    fl.frequency.setValueAtTime(o.f*pm,t);
+    if(o.f2)fl.frequency.exponentialRampToValueAtTime(Math.max(30,o.f2*pm),t+d);
+    env(g,t,o.v,o.a||.003,d);
+    src.connect(fl);fl.connect(g);route(g,o.pan,o.sp);
+    voices++;src.onended=()=>{voices--;};
+    src.start(t,Math.random()*1.5);src.stop(t+d+.05);
+  }
+
+  /* position -> {gain, pan} relative to the player */
+  function spatial(pos,ref){
+    const c=camera.position,dx=pos.x-c.x,dz=pos.z-c.z,dy=(pos.y||0)-c.y;
+    const d=Math.hypot(dx,dy,dz),g=Math.pow(Math.max(0,1-d/(ref||95)),1.6);
+    const pan=d>1?(dx*Math.cos(yaw)+dz*-Math.sin(yaw))/d:0;
+    /* listener space: x = right, y = up, z = behind (Web Audio listeners face -z) */
+    const fw=dx*-Math.sin(yaw)+dz*-Math.cos(yaw),rt=dx*Math.cos(yaw)+dz*-Math.sin(yaw);
+    return{g,pan:pan*.85,lx:rt,ly:dy,lz:-fw,d,occ:g>.01?occlusion(pos,c,d):0};
+  }
+  /* is there geometry between the sound and your head? cached per source for 120 ms */
+  let occRay=null;const occC=new M
